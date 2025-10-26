@@ -41,8 +41,8 @@ const LoginPage = ({ onBack }) => {
                 card: "shadow-xl"
               }
             }}
-            redirectUrl="/portfolio"
-            signUpUrl="/login"
+            forceRedirectUrl="/portfolio"
+            signUpUrl="/signup"
           />
         </div>
 

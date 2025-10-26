@@ -9,6 +9,7 @@ const OAuthCallback = () => {
   const [status, setStatus] = useState('processing'); // processing, success, error
   const [message, setMessage] = useState('');
   const [error, setError] = useState(null);
+  const [syncingHoldings, setSyncingHoldings] = useState(false);
   const hasProcessedRef = useRef(false);
   const navigate = useNavigate();
 
@@ -70,13 +71,35 @@ const OAuthCallback = () => {
 
       if (result.success) {
         setStatus('success');
-        setMessage('Successfully connected to Kite!');
+        setMessage('Successfully connected to Kite! Syncing your portfolio...');
         console.log('OAuth callback successful:', result);
         
-        // Redirect to portfolio after 2 seconds
+        // Sync holdings from Kite immediately after connection
+        try {
+          setSyncingHoldings(true);
+          console.log('Starting holdings sync...');
+          const syncResult = await brokerService.syncKiteHoldings();
+          
+          if (syncResult.success) {
+            console.log('Holdings synced successfully:', syncResult.data);
+            const holdingsCount = syncResult.data?.totalHoldings || syncResult.data?.holdings?.length || 0;
+            setMessage(`Successfully synced ${holdingsCount} holdings from Kite!`);
+          } else {
+            console.warn('Holdings sync completed with warnings:', syncResult);
+            setMessage('Connected to Kite, but some holdings may not have synced. Check your portfolio.');
+          }
+        } catch (syncError) {
+          console.error('Failed to sync holdings:', syncError);
+          // Don't fail the whole flow, just warn the user
+          setMessage('Connected to Kite successfully, but holdings sync failed. You can manually sync from your portfolio.');
+        } finally {
+          setSyncingHoldings(false);
+        }
+        
+        // Redirect to portfolio after 3 seconds (increased to allow for sync)
         setTimeout(() => {
           navigate('/portfolio');
-        }, 2000);
+        }, 3000);
       } else {
         console.error('Backend callback failed:', result);
         throw new Error(result.message || 'Failed to complete authentication with Kite');
@@ -111,7 +134,10 @@ const OAuthCallback = () => {
       case 'processing':
         return <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />;
       case 'success':
-        return <CheckCircle className="w-12 h-12 text-green-500" />;
+        // Show spinner if still syncing, otherwise checkmark
+        return syncingHoldings ? 
+          <Loader2 className="w-12 h-12 text-green-500 animate-spin" /> :
+          <CheckCircle className="w-12 h-12 text-green-500" />;
       case 'error':
         return <XCircle className="w-12 h-12 text-red-500" />;
       default:

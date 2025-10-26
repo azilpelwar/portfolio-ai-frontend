@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { portfolioService } from '../../services/portfolio';
+import { brokerService } from '../../services/broker';
 import { useAuth } from '../../contexts/AuthContext';
 import PortfolioSummary from './PortfolioSummary';
 import HoldingsTable from './HoldingsTable';
 import AddHoldingForm from './AddHoldingForm';
 import BrokerConnection from '../Broker/BrokerConnection';
+import { getActiveBrokers, getAllBrokers } from '../../config/brokers';
 
 const PortfolioPage = () => {
   const [portfolioData, setPortfolioData] = useState(null);
@@ -13,17 +15,46 @@ const PortfolioPage = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingHolding, setEditingHolding] = useState(null);
   const [error, setError] = useState(null);
+  const [brokerStatus, setBrokerStatus] = useState(null); // Shared broker status for all broker components
+  const [isLoadingBrokerStatus, setIsLoadingBrokerStatus] = useState(true); // Track broker status loading
+  
+  // Use refs to prevent duplicate calls (especially in React Strict Mode)
+  const hasLoadedPortfolio = React.useRef(false);
+  const hasLoadedBrokerStatus = React.useRef(false);
 
   // Load portfolio data on component mount
   useEffect(() => {
-    loadPortfolio();
+    const loadData = async () => {
+      // Only load once, even if React Strict Mode re-runs effect
+      if (!hasLoadedPortfolio.current) {
+        hasLoadedPortfolio.current = true;
+        await loadPortfolio();
+      }
+      
+      // Small delay before loading broker status to avoid auth token conflicts
+      if (!hasLoadedBrokerStatus.current) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        hasLoadedBrokerStatus.current = true;
+        await loadBrokerStatus();
+      }
+    };
+    
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadPortfolio = async () => {
+    // Prevent multiple simultaneous calls
+    if (isLoading) {
+      console.log('Portfolio already loading, skipping...');
+      return;
+    }
+    
     setIsLoading(true);
     setError(null);
     
     try {
+      console.log('📊 Loading portfolio data...');
       const response = await portfolioService.getPortfolio();
       
       // Transform API response to expected format
@@ -50,8 +81,9 @@ const PortfolioPage = () => {
       
       setPortfolioData(portfolioData);
       setError(null);
+      console.log('✅ Portfolio loaded successfully');
     } catch (error) {
-      console.error('Failed to load portfolio:', error);
+      console.error('❌ Failed to load portfolio:', error);
       const errorMessage = error.message || 'Failed to load portfolio data';
       setError(errorMessage);
       
@@ -102,14 +134,54 @@ const PortfolioPage = () => {
     setEditingHolding(holding);
   };
 
-  const handleBrokerHoldingsSynced = (holdings) => {
-    // Refresh portfolio data after broker sync
-    loadPortfolio();
+  const loadBrokerStatus = async () => {
+    // Prevent multiple simultaneous calls
+    if (isLoadingBrokerStatus && brokerStatus !== null) {
+      console.log('Broker status already loading, skipping...');
+      return;
+    }
+    
+    try {
+      setIsLoadingBrokerStatus(true);
+      console.log('🔌 Loading broker status...');
+      const status = await brokerService.getBrokerStatus();
+      setBrokerStatus(status);
+      console.log('✅ Broker status loaded successfully');
+    } catch (error) {
+      console.error('❌ Failed to load broker status:', error);
+      // Don't fail the whole page, just log the error
+      setBrokerStatus({ brokers: {} });
+    } finally {
+      setIsLoadingBrokerStatus(false);
+    }
   };
 
-  const handleBrokerConnectionChange = (isConnected) => {
+  const handleBrokerHoldingsSynced = (holdings, brokerId) => {
+    // Refresh portfolio data and broker status after sync
+    console.log(`✅ Holdings synced from ${brokerId}:`, holdings?.length || 0);
+    // Reset refs to allow refresh
+    hasLoadedPortfolio.current = false;
+    hasLoadedBrokerStatus.current = false;
+    // Delay to avoid race conditions
+    setTimeout(() => {
+      loadPortfolio();
+      loadBrokerStatus();
+    }, 300);
+  };
+
+  const handleBrokerConnectionChange = (isConnected, brokerId) => {
     // Handle broker connection status change
-    console.log('Broker connection status changed:', isConnected);
+    console.log(`🔌 ${brokerId} connection status changed:`, isConnected);
+    // Only refresh when connected, with delay to avoid race conditions
+    if (isConnected) {
+      // Reset refs to allow refresh
+      hasLoadedPortfolio.current = false;
+      hasLoadedBrokerStatus.current = false;
+      setTimeout(() => {
+        loadPortfolio();
+        loadBrokerStatus();
+      }, 500);
+    }
   };
 
   return (
@@ -147,16 +219,48 @@ const PortfolioPage = () => {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Broker Connection */}
+        {/* Broker Connections */}
         <div className="mb-8">
           <div className="mb-4">
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Broker Integration</h2>
-            <p className="text-sm text-gray-600">Connect your trading account to automatically sync holdings</p>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">Broker Integrations</h2>
+            <p className="text-sm text-gray-600">Connect your trading accounts to automatically sync holdings from multiple brokers</p>
           </div>
-          <BrokerConnection
-            onHoldingsSynced={handleBrokerHoldingsSynced}
-            onConnectionChange={handleBrokerConnectionChange}
-          />
+          
+          {/* Grid of broker connections - shows active and coming soon brokers */}
+          {isLoadingBrokerStatus ? (
+            <div className="text-center py-8">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600">Loading broker status...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Active brokers */}
+              {getActiveBrokers().map(broker => (
+                <BrokerConnection
+                  key={broker.id}
+                  brokerId={broker.id}
+                  brokerStatus={brokerStatus} // Pass shared broker status
+                  onHoldingsSynced={handleBrokerHoldingsSynced}
+                  onConnectionChange={handleBrokerConnectionChange}
+                />
+              ))}
+              
+              {/* Coming soon brokers - show first 2 */}
+              {getAllBrokers()
+                .filter(broker => broker.status === 'coming_soon')
+                .slice(0, 2)
+                .map(broker => (
+                  <BrokerConnection
+                    key={broker.id}
+                    brokerId={broker.id}
+                    brokerStatus={brokerStatus} // Pass shared broker status
+                    onHoldingsSynced={handleBrokerHoldingsSynced}
+                    onConnectionChange={handleBrokerConnectionChange}
+                  />
+                ))
+              }
+            </div>
+          )}
         </div>
 
         {/* Portfolio Summary */}

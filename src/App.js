@@ -7,6 +7,7 @@ import PortfolioPage from './components/Portfolio/PortfolioPage';
 import LandingPage from './components/LandingPage';
 import WaitlistPage from './components/WaitlistPage';
 import LoginPage from './components/Auth/LoginPage';
+import SignupPage from './components/Auth/SignupPage';
 import OAuthCallback from './components/Broker/OAuthCallback';
 import { MessageSquare, TrendingUp, Loader2 } from 'lucide-react';
 import './App.css';
@@ -152,6 +153,7 @@ function App() {
           {/* Public routes */}
           <Route path="/" element={<PublicApp />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
           
           {/* Protected routes */}
           <Route path="/portfolio" element={
