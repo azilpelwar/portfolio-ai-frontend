@@ -16,26 +16,251 @@ export const getApiUrl = (endpoint) => {
   return `${API_CONFIG.BASE_URL}${endpoint}`;
 };
 
-// Get Clerk session token
-export const getAuthToken = async () => {
+// Track token refresh state to prevent concurrent refreshes
+let isRefreshingToken = false;
+let tokenRefreshPromise = null;
+
+// In-memory token cache to avoid unnecessary Clerk API calls
+let cachedToken = null;
+let cachedTokenExpiration = null;
+let cachedTokenIssuedAt = null; // Track when token was issued (iat) to calculate lifetime
+
+/**
+ * Decode JWT token to extract expiration time and issued time
+ * @param {string} token - JWT token
+ * @returns {{exp: number|null, iat: number|null}} - Expiration and issued timestamps in milliseconds
+ */
+const getTokenTiming = (token) => {
+  try {
+    if (!token || typeof token !== 'string') return { exp: null, iat: null };
+    
+    // JWT tokens have 3 parts: header.payload.signature
+    const parts = token.split('.');
+    if (parts.length !== 3) return { exp: null, iat: null };
+    
+    // Decode the payload (second part) - handle base64url encoding
+    let payloadStr = parts[1];
+    // Replace URL-safe base64 characters
+    payloadStr = payloadStr.replace(/-/g, '+').replace(/_/g, '/');
+    // Add padding if needed
+    while (payloadStr.length % 4) {
+      payloadStr += '=';
+    }
+    
+    const payload = JSON.parse(atob(payloadStr));
+    
+    // Return expiration and issued times in milliseconds
+    // 'exp' and 'iat' are in seconds, convert to milliseconds
+    return {
+      exp: payload.exp ? payload.exp * 1000 : null,
+      iat: payload.iat ? payload.iat * 1000 : null
+    };
+  } catch (error) {
+    console.warn('Failed to decode token timing:', error);
+    return { exp: null, iat: null };
+  }
+};
+
+/**
+ * Decode JWT token to extract expiration time (backward compatibility)
+ * @param {string} token - JWT token
+ * @returns {number|null} - Expiration timestamp in milliseconds, or null if can't decode
+ */
+const getTokenExpiration = (token) => {
+  const { exp } = getTokenTiming(token);
+  return exp;
+};
+
+/**
+ * Check if token is close to expiring (within refresh threshold)
+ * @param {string} token - JWT token
+ * @param {number} refreshThresholdMs - Refresh if token expires within this time (default: 5 minutes)
+ * @returns {boolean} - True if token should be refreshed
+ */
+const shouldRefreshToken = (token, refreshThresholdMs = 5 * 60 * 1000) => {
+  const expiration = getTokenExpiration(token);
+  if (!expiration) return false; // Can't determine, use cached token
+  
+  const now = Date.now();
+  const timeUntilExpiration = expiration - now;
+  
+  // Refresh if token expires within the threshold (default: 5 minutes)
+  return timeUntilExpiration < refreshThresholdMs;
+};
+
+// Get Clerk session token with proactive refresh based on expiration time
+// Uses in-memory cache to avoid Clerk API calls on every navigation/component mount
+// Clerk recommendation: Use cached tokens, but refresh proactively before expiration
+export const getAuthToken = async (skipCache = false) => {
   if (typeof window !== 'undefined' && window.Clerk) {
     try {
-      const token = await window.Clerk.session?.getToken();
+      // If forcing skip cache (e.g., after error), skip our cache
+      if (skipCache) {
+        const freshToken = await window.Clerk.session?.getToken({ skipCache: true });
+        if (!freshToken) {
+          throw new Error('No authentication token available');
+        }
+        // Update cache with fresh token
+        cachedToken = freshToken;
+        const { exp, iat } = getTokenTiming(freshToken);
+        cachedTokenExpiration = exp;
+        cachedTokenIssuedAt = iat;
+        return freshToken;
+      }
+      
+      // Check our in-memory cache first to avoid Clerk API calls
+      const now = Date.now();
+      if (cachedToken && cachedTokenExpiration) {
+        const timeUntilExpiration = cachedTokenExpiration - now;
+        
+        // Calculate token lifetime (from when it was issued to expiration)
+        // Use cached iat if available, otherwise estimate conservatively
+        let tokenLifetime;
+        if (cachedTokenIssuedAt && cachedTokenExpiration) {
+          // Exact lifetime: expiration - issued
+          tokenLifetime = cachedTokenExpiration - cachedTokenIssuedAt;
+        } else {
+          // Estimate: assume token was just issued, so lifetime = time until expiration
+          // This is conservative (smaller than actual lifetime for older tokens)
+          tokenLifetime = Math.max(timeUntilExpiration, 60 * 1000); // At least 60 seconds
+        }
+        
+        // Use percentage-based thresholds that work for any token lifetime
+        // Refresh proactively when < 50% of lifetime remains (gives buffer before expiry)
+        // Don't use token if < 25% of lifetime remains (too close to expiry)
+        const refreshThresholdPercent = 0.50; // Refresh when < 50% of lifetime left
+        const minValidPercent = 0.25; // Don't use token if < 25% of lifetime left
+        const refreshThresholdMs = tokenLifetime * refreshThresholdPercent;
+        const minValidTime = tokenLifetime * minValidPercent;
+        
+        // If token has > 50% of lifetime remaining, return cached token (NO Clerk API call)
+        if (timeUntilExpiration > refreshThresholdMs) {
+          // IMPORTANT: Return cached token WITHOUT calling Clerk - this avoids all network calls
+          return cachedToken;
+        }
+        
+        // If token has 25-50% of lifetime remaining, proactively refresh
+        // Check BOTH flag and promise to prevent race conditions
+        const shouldStartRefresh = timeUntilExpiration > minValidTime && 
+                                   timeUntilExpiration <= refreshThresholdMs && 
+                                   !isRefreshingToken && 
+                                   !tokenRefreshPromise;
+        
+        if (shouldStartRefresh) {
+          // Set flag and promise atomically to prevent race conditions
+          isRefreshingToken = true;
+          tokenRefreshPromise = (async () => {
+            try {
+              const freshToken = await window.Clerk.session?.getToken({ skipCache: true });
+              if (freshToken) {
+                cachedToken = freshToken;
+                const { exp, iat } = getTokenTiming(freshToken);
+                cachedTokenExpiration = exp;
+                cachedTokenIssuedAt = iat;
+                return freshToken;
+              }
+              return null;
+            } catch (refreshError) {
+              console.warn('⚠️ Proactive refresh failed:', refreshError);
+              throw refreshError;
+            } finally {
+              isRefreshingToken = false;
+              tokenRefreshPromise = null;
+            }
+          })();
+          
+          try {
+            const freshToken = await tokenRefreshPromise;
+            if (freshToken) {
+              return freshToken;
+            }
+          } catch (refreshError) {
+            // Refresh failed, but token still has time left - use cached token
+            if (timeUntilExpiration > minValidTime) {
+              return cachedToken;
+            }
+          }
+        } else if (isRefreshingToken || tokenRefreshPromise) {
+          // Another call is already refreshing - return cached token immediately (don't wait)
+          // The refresh will update the cache in the background for future calls
+          if (cachedToken && timeUntilExpiration > 0) {
+            return cachedToken;
+          }
+          // If token expired, wait for refresh to complete
+          try {
+            await tokenRefreshPromise;
+            if (cachedToken) {
+              return cachedToken;
+            }
+          } catch (refreshError) {
+            // Refresh failed, fall through to get new token
+          }
+        } else if (timeUntilExpiration > 0) {
+          // Token still valid (less than 5 min but refresh already happened or not needed)
+          // Just return cached token to avoid unnecessary calls
+          return cachedToken;
+        } else {
+          // Token expired (less than 25% of lifetime or negative), clear cache
+          cachedToken = null;
+          cachedTokenExpiration = null;
+          cachedTokenIssuedAt = null;
+        }
+      }
+      
+      // Cache is empty or expired, get token from Clerk
+      // Note: Even with skipCache: false, Clerk may make a network call on first use or for validation
+      // This is why we use our own cache to avoid unnecessary calls
+      const token = await window.Clerk.session?.getToken({ skipCache: false });
       if (!token) {
         throw new Error('No authentication token available');
       }
+      
+      // Update cache immediately to avoid future Clerk calls
+      cachedToken = token;
+      const { exp, iat } = getTokenTiming(token);
+      cachedTokenExpiration = exp;
+      cachedTokenIssuedAt = iat;
+      
+      // Check if we should proactively refresh (even though we just got it)
+      if (shouldRefreshToken(token)) {
+        try {
+          const freshToken = await window.Clerk.session?.getToken({ skipCache: true });
+          if (freshToken) {
+            cachedToken = freshToken;
+            const { exp: freshExp, iat: freshIat } = getTokenTiming(freshToken);
+            cachedTokenExpiration = freshExp;
+            cachedTokenIssuedAt = freshIat;
+            return freshToken;
+          }
+        } catch (refreshError) {
+          console.warn('⚠️ Proactive refresh failed:', refreshError);
+          // Return the token we got
+        }
+      }
+      
       return token;
     } catch (error) {
-      console.error('Failed to get auth token:', error);
+      console.error('❌ Failed to get auth token:', error);
+      // Clear cache on error
+      cachedToken = null;
+      cachedTokenExpiration = null;
+      cachedTokenIssuedAt = null;
       throw new Error('Authentication token unavailable. Please sign in again.');
     }
   }
   throw new Error('Clerk not initialized');
 };
 
-// Get authorization headers with JWT token
+// Clear token cache (useful for logout or session changes)
+export const clearTokenCache = () => {
+  cachedToken = null;
+  cachedTokenExpiration = null;
+  cachedTokenIssuedAt = null;
+};
+
+// Get authorization headers with JWT token (uses cached token by default)
 export const getAuthHeaders = async () => {
-  const token = await getAuthToken();
+  const token = await getAuthToken(false); // Use cached token - reduce Clerk API calls
   return {
     'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json'
@@ -43,28 +268,71 @@ export const getAuthHeaders = async () => {
 };
 
 // Handle API errors with auth retry logic
+// This is a fallback mechanism - primary token refresh happens proactively in getAuthToken()
 export const handleApiError = async (error, retryFn) => {
-  // If 401, token might be expired - try refreshing once
-  if (error.status === 401) {
-    console.log('Token expired, attempting to refresh...');
-    try {
-      // Force token refresh
-      if (window.Clerk?.session) {
-        await window.Clerk.session.getToken({ skipCache: true });
-        // Retry the request once
+  // If 401 or 403, token might have expired despite proactive refresh (race condition)
+  // Or token validation failed - try refreshing once as fallback
+  // 403 can occur when token is expired or invalid in some auth systems
+  if (error.status === 401 || error.status === 403) {
+    // If already refreshing, wait for existing refresh to complete
+    if (isRefreshingToken && tokenRefreshPromise) {
+      try {
+        await tokenRefreshPromise;
+        // Retry the request once with fresh token
         if (retryFn) {
           return await retryFn();
         }
+      } catch (refreshError) {
+        // Refresh failed, redirect to login
+        window.location.href = '/login';
+        throw new Error('Session expired. Please sign in again.');
+      }
+      return;
+    }
+    
+    // Start a new refresh
+    isRefreshingToken = true;
+    tokenRefreshPromise = (async () => {
+      try {
+        // Force token refresh with cache skip
+        if (window.Clerk?.session) {
+          const freshToken = await window.Clerk.session.getToken({ skipCache: true });
+          // Update cache with fresh token
+          if (freshToken) {
+            cachedToken = freshToken;
+            const { exp, iat } = getTokenTiming(freshToken);
+            cachedTokenExpiration = exp;
+            cachedTokenIssuedAt = iat;
+          }
+          return freshToken;
+        }
+      } catch (refreshError) {
+        console.error('Token refresh failed:', refreshError);
+        // Clear cache on refresh failure
+        cachedToken = null;
+        cachedTokenExpiration = null;
+        cachedTokenIssuedAt = null;
+        throw refreshError;
+      } finally {
+        isRefreshingToken = false;
+        tokenRefreshPromise = null;
+      }
+    })();
+    
+    try {
+      await tokenRefreshPromise;
+      // Retry the request once with fresh token
+      if (retryFn) {
+        return await retryFn();
       }
     } catch (refreshError) {
-      console.error('Token refresh failed:', refreshError);
-      // Redirect to login
+      // Refresh failed, redirect to login
       window.location.href = '/login';
       throw new Error('Session expired. Please sign in again.');
     }
   }
   
-  // If 403, user not authorized
+  // If 403 after retry, it's likely a permission issue
   if (error.status === 403) {
     throw new Error('You do not have permission to perform this action.');
   }

@@ -74,8 +74,20 @@ export const brokerService = {
       });
       
       if (!response.ok) {
-        const error = new Error(`Failed to sync Kite holdings: ${response.statusText}`);
+        // Try to parse error response body for details and message
+        let errorDetails = null;
+        let errorMessage = null;
+        try {
+          const errorBody = await response.json();
+          errorDetails = errorBody.details || null;
+          errorMessage = errorBody.message || errorBody.error || null;
+        } catch (e) {
+          // If response body is not JSON, ignore
+        }
+        
+        const error = new Error(errorMessage || `Failed to sync Kite holdings: ${response.statusText}`);
         error.status = response.status;
+        error.details = errorDetails;
         throw error;
       }
       
@@ -87,6 +99,13 @@ export const brokerService = {
     } catch (error) {
       console.error('Failed to sync Kite holdings:', error);
       if (error.status) {
+        // If error has details with requiresReconnection, preserve it
+        if (error.details) {
+          const apiError = new Error(error.message || 'Failed to sync holdings from Kite');
+          apiError.status = error.status;
+          apiError.details = error.details;
+          throw apiError;
+        }
         return await handleApiError(error, makeRequest);
       }
       throw new Error('Failed to sync holdings from Kite. Please try again.');
@@ -216,6 +235,203 @@ export const brokerService = {
         return await handleApiError(error, makeRequest);
       }
       throw new Error('Failed to complete Wealthsimple authentication. Please try again.');
+    }
+  },
+
+  // ============= PLAID INTEGRATION =============
+  
+  // Create Plaid Link Token
+  async createPlaidLinkToken() {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'create_link_token'
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to create Plaid link token: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to create Plaid link token:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to initialize Plaid connection. Please try again.');
+    }
+  },
+
+  // Exchange Plaid Public Token
+  async exchangePlaidPublicToken(publicToken) {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'exchange_token',
+          public_token: publicToken
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to exchange Plaid token: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to exchange Plaid token:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to connect Plaid account. Please try again.');
+    }
+  },
+
+  // Get Plaid Connected Institutions
+  async getPlaidInstitutions() {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'get_institutions'
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to get Plaid institutions: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to get Plaid institutions:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to load connected institutions. Please try again.');
+    }
+  },
+
+  // Sync Plaid Holdings for Specific Institution
+  async syncPlaidHoldings(itemId) {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'sync_holdings',
+          item_id: itemId
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to sync Plaid holdings: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to sync Plaid holdings:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to sync holdings. Please try again.');
+    }
+  },
+
+  // Sync All Plaid Holdings
+  async syncAllPlaidHoldings() {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'sync_all'
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to sync all Plaid holdings: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to sync all Plaid holdings:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to sync all holdings. Please try again.');
+    }
+  },
+
+  // Disconnect Plaid Institution
+  async disconnectPlaidInstitution(itemId) {
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'disconnect',
+          item_id: itemId
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to disconnect Plaid institution: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
+      }
+      
+      return await response.json();
+    };
+
+    try {
+      return await makeRequest();
+    } catch (error) {
+      console.error('Failed to disconnect Plaid institution:', error);
+      if (error.status) {
+        return await handleApiError(error, makeRequest);
+      }
+      throw new Error('Failed to disconnect institution. Please try again.');
     }
   }
 };

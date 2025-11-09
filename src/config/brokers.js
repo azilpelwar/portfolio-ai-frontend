@@ -56,6 +56,24 @@ export const BROKER_CONFIGS = {
     status: 'coming_soon'
   },
   
+  plaid: {
+    id: 'plaid',
+    name: 'US/Canadian Brokers',
+    displayName: 'US/Canadian Broker',
+    provider: 'Powered by Plaid',
+    country: 'US/Canada',
+    logo: 'P',
+    colors: {
+      primary: 'from-blue-500 to-teal-500',
+      primaryHover: 'from-blue-600 to-teal-600',
+      statusBg: 'bg-blue-50',
+      statusBorder: 'border-blue-200',
+      statusText: 'text-blue-600'
+    },
+    features: ['TD Ameritrade', 'Schwab', 'Wealthsimple', 'Questrade', 'Many More'],
+    status: 'active'
+  },
+  
   // Add more brokers here as needed
   // robinhood: { ... },
   // interactive_brokers: { ... },

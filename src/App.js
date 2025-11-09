@@ -2,14 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { UserButton } from '@clerk/clerk-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import ChatInterface from './components/Chat/ChatInterface';
+import DashboardPage from './components/Dashboard/DashboardPage';
 import PortfolioPage from './components/Portfolio/PortfolioPage';
+import BrokersPage from './components/Broker/BrokersPage';
+import FamilyPage from './components/Family/FamilyPage';
+import ChatInterface from './components/Chat/ChatInterface';
+import SettingsPage from './components/Settings/SettingsPage';
 import LandingPage from './components/LandingPage';
 import WaitlistPage from './components/WaitlistPage';
 import LoginPage from './components/Auth/LoginPage';
 import SignupPage from './components/Auth/SignupPage';
 import OAuthCallback from './components/Broker/OAuthCallback';
-import { MessageSquare, TrendingUp, Loader2 } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Link2, Users, MessageSquare, Settings, Loader2 } from 'lucide-react';
 import './App.css';
 
 // Protected Route Component
@@ -19,10 +23,10 @@ function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading CapitalPulse...</p>
+          <Loader2 className="w-8 h-8 animate-spin text-primary-500 mx-auto mb-4" />
+          <p className="text-neutral-600 font-medium">Loading CapitalPulse...</p>
         </div>
       </div>
     );
@@ -35,16 +39,21 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-// Authenticated App Component with Router-based Navigation
-function AuthenticatedApp() {
+// Authenticated App Component with Navigation (wraps page content)
+function AuthenticatedApp({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   // Determine current page from URL
   const getCurrentPage = useCallback(() => {
-    if (location.pathname === '/chat') return 'chat';
-    return 'portfolio';
+    const path = location.pathname;
+    if (path === '/dashboard') return 'dashboard';
+    if (path === '/portfolio') return 'portfolio';
+    if (path === '/brokers') return 'brokers';
+    if (path === '/family') return 'family';
+    if (path === '/chat') return 'chat';
+    if (path === '/settings') return 'settings';
+    return 'dashboard';
   }, [location.pathname]);
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
@@ -58,68 +67,105 @@ function AuthenticatedApp() {
     navigate(`/${page}`);
   };
 
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'portfolio', label: 'Portfolio', icon: TrendingUp },
+    { id: 'brokers', label: 'Brokers', icon: Link2 },
+    { id: 'family', label: 'Family', icon: Users },
+    { id: 'chat', label: 'AI Chat', icon: MessageSquare },
+    { id: 'settings', label: 'Settings', icon: Settings }
+  ];
+
   return (
     <div className="App">
       {/* Navigation */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav className="bg-white/80 backdrop-blur-md border-b border-neutral-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-6">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleNavigate('dashboard')}>
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center shadow-sm">
                 <span className="text-white font-bold text-sm">C</span>
               </div>
-              <span className="text-xl font-bold text-gray-900">CapitalPulse</span>
+              <span className="text-xl font-bold text-neutral-900">CapitalPulse</span>
             </div>
-            
-            <div className="flex items-center space-x-8">
-              <button
-                onClick={() => handleNavigate('portfolio')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  currentPage === 'portfolio'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={20} />
-                  Portfolio
-                </div>
-              </button>
-              <button
-                onClick={() => handleNavigate('chat')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  currentPage === 'chat'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <MessageSquare size={20} />
-                  AI Chat
-                </div>
-              </button>
-              
+
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center gap-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleNavigate(item.id)}
+                    className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2 ${
+                      currentPage === item.id
+                        ? 'bg-primary-50 text-primary-600'
+                        : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
+                    }`}
+                  >
+                    <Icon size={18} />
+                    <span className="hidden lg:inline">{item.label}</span>
+                  </button>
+                );
+              })}
+
               {/* User Profile Button */}
-              <div className="flex items-center pl-4 border-l border-gray-200">
-                <UserButton 
+              <div className="flex items-center pl-4 ml-4 border-l border-neutral-200">
+                <UserButton
                   appearance={{
                     elements: {
-                      avatarBox: "w-10 h-10",
+                      avatarBox: "w-9 h-9",
                       userButtonPopoverCard: "shadow-lg",
-                      userButtonPopoverActionButton: "hover:bg-gray-50"
+                      userButtonPopoverActionButton: "hover:bg-neutral-50"
                     }
                   }}
                   afterSignOutUrl="/"
-                  showName={true}
                 />
               </div>
             </div>
+
+            {/* Mobile User Button */}
+            <div className="flex md:hidden items-center">
+              <UserButton
+                appearance={{
+                  elements: {
+                    avatarBox: "w-9 h-9"
+                  }
+                }}
+                afterSignOutUrl="/"
+              />
+            </div>
           </div>
+        </div>
+      </nav>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-neutral-200 shadow-lg z-50">
+        <div className="grid grid-cols-6 gap-1 px-2 py-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavigate(item.id)}
+                className={`flex flex-col items-center justify-center py-2 rounded-lg transition-colors ${
+                  currentPage === item.id
+                    ? 'text-primary-600 bg-primary-50'
+                    : 'text-neutral-600'
+                }`}
+              >
+                <Icon size={20} />
+                <span className="text-xs mt-1">{item.label.split(' ')[0]}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Page Content - render based on route */}
-      {currentPage === 'portfolio' ? <PortfolioPage /> : <ChatInterface />}
+      {/* Page Content */}
+      <div className="pb-20 md:pb-0">
+        {children}
+      </div>
     </div>
   );
 }
@@ -144,6 +190,17 @@ function PublicApp() {
   return <LandingPage onNavigate={handleNavigate} />;
 }
 
+// Wrapper component that includes navigation
+function ProtectedLayout({ children }) {
+  return (
+    <ProtectedRoute>
+      <AuthenticatedApp>
+        {children}
+      </AuthenticatedApp>
+    </ProtectedRoute>
+  );
+}
+
 // Main App Component with Router
 function App() {
   return (
@@ -155,16 +212,36 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           
-          {/* Protected routes */}
+          {/* Protected routes with navigation */}
+          <Route path="/dashboard" element={
+            <ProtectedLayout>
+              <DashboardPage />
+            </ProtectedLayout>
+          } />
           <Route path="/portfolio" element={
-            <ProtectedRoute>
-              <AuthenticatedApp />
-            </ProtectedRoute>
+            <ProtectedLayout>
+              <PortfolioPage />
+            </ProtectedLayout>
+          } />
+          <Route path="/brokers" element={
+            <ProtectedLayout>
+              <BrokersPage />
+            </ProtectedLayout>
+          } />
+          <Route path="/family" element={
+            <ProtectedLayout>
+              <FamilyPage />
+            </ProtectedLayout>
           } />
           <Route path="/chat" element={
-            <ProtectedRoute>
-              <AuthenticatedApp />
-            </ProtectedRoute>
+            <ProtectedLayout>
+              <ChatInterface />
+            </ProtectedLayout>
+          } />
+          <Route path="/settings" element={
+            <ProtectedLayout>
+              <SettingsPage />
+            </ProtectedLayout>
           } />
           
           {/* Broker OAuth callback */}

@@ -24,7 +24,9 @@ const OAuthCallback = () => {
         navigate('/login');
       }
     }
-  }, [authLoading, user?.id]);
+    // Only run when authLoading changes from true to false and user exists
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading]);
 
   const handleOAuthCallback = async () => {
     try {

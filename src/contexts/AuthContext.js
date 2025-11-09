@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { useUser, useClerk } from '@clerk/clerk-react';
+import { clearTokenCache } from '../config/api';
 
 const AuthContext = createContext();
 
@@ -16,6 +17,8 @@ export const AuthProvider = ({ children }) => {
   const { signOut } = useClerk();
 
   const logout = async () => {
+    // Clear token cache on logout
+    clearTokenCache();
     await signOut();
   };
 

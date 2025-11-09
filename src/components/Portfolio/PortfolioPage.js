@@ -1,13 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { portfolioService } from '../../services/portfolio';
-import { brokerService } from '../../services/broker';
-import { useAuth } from '../../contexts/AuthContext';
 import PortfolioSummary from './PortfolioSummary';
 import HoldingsTable from './HoldingsTable';
 import AddHoldingForm from './AddHoldingForm';
-import BrokerConnection from '../Broker/BrokerConnection';
-import { getActiveBrokers, getAllBrokers } from '../../config/brokers';
+import PortfolioSelector from './PortfolioSelector';
+import HoldingsFilters from './HoldingsFilters';
 
 const PortfolioPage = () => {
   const [portfolioData, setPortfolioData] = useState(null);
@@ -15,46 +13,36 @@ const PortfolioPage = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingHolding, setEditingHolding] = useState(null);
   const [error, setError] = useState(null);
-  const [brokerStatus, setBrokerStatus] = useState(null); // Shared broker status for all broker components
-  const [isLoadingBrokerStatus, setIsLoadingBrokerStatus] = useState(true); // Track broker status loading
+  const [selectedPortfolio, setSelectedPortfolio] = useState(1);
+  const [filters, setFilters] = useState({
+    search: '',
+    assetType: 'All',
+    currency: 'All',
+    sortBy: 'value-desc'
+  });
   
-  // Use refs to prevent duplicate calls (especially in React Strict Mode)
-  const hasLoadedPortfolio = React.useRef(false);
-  const hasLoadedBrokerStatus = React.useRef(false);
+  const hasLoadedPortfolio = useRef(false);
+  const isLoadingRef = useRef(false);
 
-  // Load portfolio data on component mount
   useEffect(() => {
-    const loadData = async () => {
-      // Only load once, even if React Strict Mode re-runs effect
-      if (!hasLoadedPortfolio.current) {
-        hasLoadedPortfolio.current = true;
-        await loadPortfolio();
-      }
-      
-      // Small delay before loading broker status to avoid auth token conflicts
-      if (!hasLoadedBrokerStatus.current) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        hasLoadedBrokerStatus.current = true;
-        await loadBrokerStatus();
-      }
-    };
-    
-    loadData();
+    if (!hasLoadedPortfolio.current) {
+      hasLoadedPortfolio.current = true;
+      loadPortfolio();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadPortfolio = async () => {
     // Prevent multiple simultaneous calls
-    if (isLoading) {
-      console.log('Portfolio already loading, skipping...');
+    if (isLoadingRef.current) {
       return;
     }
     
+    isLoadingRef.current = true;
     setIsLoading(true);
     setError(null);
     
     try {
-      console.log('📊 Loading portfolio data...');
       const response = await portfolioService.getPortfolio();
       
       // Transform API response to expected format
@@ -81,7 +69,6 @@ const PortfolioPage = () => {
       
       setPortfolioData(portfolioData);
       setError(null);
-      console.log('✅ Portfolio loaded successfully');
     } catch (error) {
       console.error('❌ Failed to load portfolio:', error);
       const errorMessage = error.message || 'Failed to load portfolio data';
@@ -96,6 +83,7 @@ const PortfolioPage = () => {
       });
     } finally {
       setIsLoading(false);
+      isLoadingRef.current = false;
     }
   };
 
@@ -134,80 +122,96 @@ const PortfolioPage = () => {
     setEditingHolding(holding);
   };
 
-  const loadBrokerStatus = async () => {
-    // Prevent multiple simultaneous calls
-    if (isLoadingBrokerStatus && brokerStatus !== null) {
-      console.log('Broker status already loading, skipping...');
-      return;
-    }
+  // Filter and sort holdings based on current filters
+  const getFilteredHoldings = () => {
+    if (!portfolioData?.holdings) return [];
     
-    try {
-      setIsLoadingBrokerStatus(true);
-      console.log('🔌 Loading broker status...');
-      const status = await brokerService.getBrokerStatus();
-      setBrokerStatus(status);
-      console.log('✅ Broker status loaded successfully');
-    } catch (error) {
-      console.error('❌ Failed to load broker status:', error);
-      // Don't fail the whole page, just log the error
-      setBrokerStatus({ brokers: {} });
-    } finally {
-      setIsLoadingBrokerStatus(false);
+    let filtered = [...portfolioData.holdings];
+
+    // Search filter
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      filtered = filtered.filter(h => 
+        h.symbol?.toLowerCase().includes(searchLower) ||
+        h.name?.toLowerCase().includes(searchLower)
+      );
     }
+
+    // Asset type filter
+    if (filters.assetType && filters.assetType !== 'All') {
+      filtered = filtered.filter(h => 
+        h.assetType?.toLowerCase() === filters.assetType.toLowerCase() ||
+        (filters.assetType === 'Stocks' && !h.assetType) // Default to stocks if no type
+      );
+    }
+
+    // Currency filter
+    if (filters.currency && filters.currency !== 'All') {
+      filtered = filtered.filter(h => h.currency === filters.currency);
+    }
+
+    // Sort
+    if (filters.sortBy) {
+      switch (filters.sortBy) {
+        case 'value-desc':
+          filtered.sort((a, b) => (b.currentValue || 0) - (a.currentValue || 0));
+          break;
+        case 'value-asc':
+          filtered.sort((a, b) => (a.currentValue || 0) - (b.currentValue || 0));
+          break;
+        case 'symbol-asc':
+          filtered.sort((a, b) => (a.symbol || '').localeCompare(b.symbol || ''));
+          break;
+        case 'symbol-desc':
+          filtered.sort((a, b) => (b.symbol || '').localeCompare(a.symbol || ''));
+          break;
+        case 'gain-desc':
+          filtered.sort((a, b) => {
+            const gainA = (a.currentValue || 0) - (a.totalInvested || 0);
+            const gainB = (b.currentValue || 0) - (b.totalInvested || 0);
+            return gainB - gainA;
+          });
+          break;
+        default:
+          break;
+      }
+    }
+
+    return filtered;
   };
 
-  const handleBrokerHoldingsSynced = (holdings, brokerId) => {
-    // Refresh portfolio data and broker status after sync
-    console.log(`✅ Holdings synced from ${brokerId}:`, holdings?.length || 0);
-    // Reset refs to allow refresh
-    hasLoadedPortfolio.current = false;
-    hasLoadedBrokerStatus.current = false;
-    // Delay to avoid race conditions
-    setTimeout(() => {
-      loadPortfolio();
-      loadBrokerStatus();
-    }, 300);
-  };
-
-  const handleBrokerConnectionChange = (isConnected, brokerId) => {
-    // Handle broker connection status change
-    console.log(`🔌 ${brokerId} connection status changed:`, isConnected);
-    // Only refresh when connected, with delay to avoid race conditions
-    if (isConnected) {
-      // Reset refs to allow refresh
-      hasLoadedPortfolio.current = false;
-      hasLoadedBrokerStatus.current = false;
-      setTimeout(() => {
-        loadPortfolio();
-        loadBrokerStatus();
-      }, 500);
-    }
-  };
+  const filteredHoldings = getFilteredHoldings();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-50 animate-fade-in">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Portfolio Management</h1>
-              <p className="mt-1 text-sm text-gray-500">
-                Manage your investments across multiple currencies and brokers
-              </p>
+      <div className="bg-white shadow-sm border-b border-neutral-200">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <div>
+                <h1 className="text-3xl font-bold text-neutral-900">Portfolio</h1>
+                <p className="mt-1 text-sm text-neutral-600 font-medium">
+                  Manage your investment holdings
+                </p>
+              </div>
             </div>
             <div className="flex gap-3">
+              <PortfolioSelector
+                selectedId={selectedPortfolio}
+                onChange={setSelectedPortfolio}
+              />
               <button
                 onClick={loadPortfolio}
                 disabled={isLoading}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 hover:border-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-sm font-medium"
               >
                 <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
                 Refresh
               </button>
               <button
                 onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-all duration-200 flex items-center gap-2 shadow-sm hover:shadow-md font-medium"
               >
                 <Plus size={16} />
                 Add Holding
@@ -218,60 +222,30 @@ const PortfolioPage = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Broker Connections */}
-        <div className="mb-8">
-          <div className="mb-4">
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Broker Integrations</h2>
-            <p className="text-sm text-gray-600">Connect your trading accounts to automatically sync holdings from multiple brokers</p>
+      <div className="max-w-7xl mx-auto px-6 py-8">{error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-800 font-medium">{error}</p>
           </div>
-          
-          {/* Grid of broker connections - shows active and coming soon brokers */}
-          {isLoadingBrokerStatus ? (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-gray-600">Loading broker status...</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Active brokers */}
-              {getActiveBrokers().map(broker => (
-                <BrokerConnection
-                  key={broker.id}
-                  brokerId={broker.id}
-                  brokerStatus={brokerStatus} // Pass shared broker status
-                  onHoldingsSynced={handleBrokerHoldingsSynced}
-                  onConnectionChange={handleBrokerConnectionChange}
-                />
-              ))}
-              
-              {/* Coming soon brokers - show first 2 */}
-              {getAllBrokers()
-                .filter(broker => broker.status === 'coming_soon')
-                .slice(0, 2)
-                .map(broker => (
-                  <BrokerConnection
-                    key={broker.id}
-                    brokerId={broker.id}
-                    brokerStatus={brokerStatus} // Pass shared broker status
-                    onHoldingsSynced={handleBrokerHoldingsSynced}
-                    onConnectionChange={handleBrokerConnectionChange}
-                  />
-                ))
-              }
-            </div>
-          )}
-        </div>
+        )}
 
         {/* Portfolio Summary */}
-        <div className="mb-8">
+        <div className="mb-6">
           <PortfolioSummary portfolioData={portfolioData} isLoading={isLoading} />
         </div>
 
+        {/* Filters */}
+        <div className="mb-6">
+          <HoldingsFilters
+            filters={filters}
+            onFilterChange={setFilters}
+            totalHoldings={filteredHoldings.length}
+          />
+        </div>
+
         {/* Holdings Table */}
-        <div className="mb-8">
+        <div>
           <HoldingsTable
-            holdings={portfolioData?.holdings || []}
+            holdings={filteredHoldings}
             onEdit={handleEditHolding}
             onDelete={handleDeleteHolding}
             isLoading={isLoading}

@@ -84,14 +84,39 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+    <>
+      {/* Backdrop with blur */}
+      <div 
+        className="
+          fixed inset-0 z-40
+          bg-neutral-900/60 backdrop-blur-sm
+          animate-fade-in
+        "
+        onClick={onClose}
+      />
+      
+      {/* Modal */}
+      <div className="
+        fixed inset-0 z-50
+        flex items-center justify-center
+        p-4
+        animate-scale-in
+      ">
+        <div className="
+          bg-white
+          rounded-2xl
+          shadow-2xl
+          max-w-md w-full
+          max-h-[90vh] overflow-y-auto
+          border border-neutral-200
+          animate-scale-in
+        ">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">Add New Holding</h2>
+          <h2 className="text-xl font-semibold text-neutral-900">Add New Holding</h2>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-neutral-400 hover:text-neutral-600 transition-colors click-scale"
           >
             <X size={24} />
           </button>
@@ -101,15 +126,15 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Symbol */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-neutral-700 mb-1">
               Symbol *
             </label>
             <input
               type="text"
               value={formData.symbol}
               onChange={(e) => handleInputChange('symbol', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                errors.symbol ? 'border-red-300 focus:ring-red-500' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                errors.symbol ? 'border-red-300 focus:ring-red-500' : 'border-neutral-300 hover:border-neutral-400'
               }`}
               placeholder="AAPL"
               maxLength={10}
@@ -124,14 +149,14 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
 
           {/* Company Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-neutral-700 mb-1">
               Company Name
             </label>
             <input
               type="text"
               value={formData.companyName}
               onChange={(e) => handleInputChange('companyName', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-neutral-300 hover:border-neutral-400 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all duration-200"
               placeholder="Apple Inc."
             />
           </div>
@@ -139,7 +164,7 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
           {/* Shares and Price Row */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
                 Shares *
               </label>
               <input
@@ -147,8 +172,8 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
                 step="0.01"
                 value={formData.shares}
                 onChange={(e) => handleInputChange('shares', e.target.value)}
-                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.shares ? 'border-red-300 focus:ring-red-500' : 'border-gray-300'
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                  errors.shares ? 'border-red-300 focus:ring-red-500' : 'border-neutral-300 hover:border-neutral-400'
                 }`}
                 placeholder="100"
                 min="0.01"
@@ -162,7 +187,7 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
                 Avg Purchase Price *
               </label>
                               <input
@@ -170,8 +195,8 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
                   step="0.01"
                   value={formData.averagePurchasePrice}
                   onChange={(e) => handleInputChange('averagePurchasePrice', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                    errors.averagePurchasePrice ? 'border-red-300 focus:ring-red-500' : 'border-gray-300'
+                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                    errors.averagePurchasePrice ? 'border-red-300 focus:ring-red-500' : 'border-neutral-300 hover:border-neutral-400'
                   }`}
                   placeholder="150.00"
                   min="0.01"
@@ -188,13 +213,13 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
           {/* Currency and Broker Row */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
                 Currency
               </label>
               <select
                 value={formData.currency}
                 onChange={(e) => handleInputChange('currency', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-neutral-300 hover:border-neutral-400 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all duration-200"
               >
                 {currencies.map(currency => (
                   <option key={currency} value={currency}>{currency}</option>
@@ -203,13 +228,13 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 mb-1">
                 Broker
               </label>
               <select
                 value={formData.broker}
                 onChange={(e) => handleInputChange('broker', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-neutral-300 hover:border-neutral-400 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all duration-200"
               >
                 {brokers.map(broker => (
                   <option key={broker} value={broker}>{broker}</option>
@@ -220,13 +245,13 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-neutral-700 mb-1">
               Notes
             </label>
             <textarea
               value={formData.notes}
               onChange={(e) => handleInputChange('notes', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-neutral-300 hover:border-neutral-400 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all duration-200"
               placeholder="Optional notes about this holding..."
               rows={3}
             />
@@ -237,7 +262,7 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              className="flex-1 bg-primary-600 text-white py-2 px-4 rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 click-scale shadow-sm hover:shadow-md"
             >
               {isLoading ? (
                 <>
@@ -255,14 +280,15 @@ const AddHoldingForm = ({ isOpen, onClose, onSubmit, isLoading }) => {
               type="button"
               onClick={handleClose}
               disabled={isLoading}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-md hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors click-scale"
             >
               Cancel
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

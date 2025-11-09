@@ -19,25 +19,37 @@ const ChatInterface = () => {
   const [portfolioData, setPortfolioData] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const hasLoadedRef = useRef(false);
+  const isLoadingRef = useRef(false);
 
   // Load portfolio data on component mount
   useEffect(() => {
-    try {
-      validateConfig();
-      loadPortfolio();
-    } catch (error) {
-      console.error('Configuration error:', error.message);
-      // Set a default message to show configuration is needed
-      setMessages(prev => [...prev, {
-        id: Date.now(),
-        type: 'ai',
-        content: `⚠️ Configuration Error: ${error.message}\n\nPlease set up your environment variables:\n\n1. Copy env.example to .env.local\n2. Update with your actual API URLs\n3. Restart your development server\n\nSee CONFIGURATION.md for detailed instructions.`,
-        timestamp: new Date()
-      }]);
+    if (!hasLoadedRef.current) {
+      hasLoadedRef.current = true;
+      try {
+        validateConfig();
+        loadPortfolio();
+      } catch (error) {
+        console.error('Configuration error:', error.message);
+        // Set a default message to show configuration is needed
+        setMessages(prev => [...prev, {
+          id: Date.now(),
+          type: 'ai',
+          content: `⚠️ Configuration Error: ${error.message}\n\nPlease set up your environment variables:\n\n1. Copy env.example to .env.local\n2. Update with your actual API URLs\n3. Restart your development server\n\nSee CONFIGURATION.md for detailed instructions.`,
+          timestamp: new Date()
+        }]);
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadPortfolio = async () => {
+    // Prevent multiple simultaneous calls
+    if (isLoadingRef.current) {
+      return;
+    }
+    
+    isLoadingRef.current = true;
     try {
       const response = await portfolioService.getPortfolio();
       
@@ -84,6 +96,8 @@ const ChatInterface = () => {
         performance: { dailyChange: { USD: 0, CAD: 0, INR: 0 }, weeklyChange: { USD: 0, CAD: 0, INR: 0 } },
         lastUpdated: new Date().toISOString()
       });
+    } finally {
+      isLoadingRef.current = false;
     }
   };
 
@@ -184,13 +198,13 @@ const ChatInterface = () => {
 
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-neutral-50">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b px-6 py-4">
+      <div className="bg-white shadow-sm border-b border-neutral-200 px-6 py-4">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-8 w-8 text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900">Portfolio AI Assistant</h1>
+            <TrendingUp className="h-8 w-8 text-primary-600" />
+            <h1 className="text-2xl font-bold text-neutral-900">Portfolio AI Assistant</h1>
           </div>
         </div>
         
@@ -198,7 +212,7 @@ const ChatInterface = () => {
 
         {/* API Configuration */}
         <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-neutral-700 mb-2">
             AI Analysis API Gateway URL:
           </label>
           <input
@@ -206,9 +220,9 @@ const ChatInterface = () => {
             value={apiUrl}
             onChange={(e) => setApiUrl(e.target.value)}
             placeholder="https://your-api-id.execute-api.us-east-1.amazonaws.com/dev/analyze"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
-          <p className="text-xs text-gray-600 mt-1">
+          <p className="text-xs text-neutral-600 mt-1">
             Get this from your Serverless deployment output
           </p>
         </div>
@@ -229,19 +243,19 @@ const ChatInterface = () => {
               <div className={`flex gap-3 max-w-3xl ${message.type === 'user' ? 'flex-row-reverse' : ''}`}>
                 <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
                   message.type === 'user' 
-                    ? 'bg-blue-500 text-white' 
-                    : 'bg-gray-200 text-gray-600'
+                    ? 'bg-primary-500 text-white' 
+                    : 'bg-neutral-200 text-neutral-600'
                 }`}>
                   {message.type === 'user' ? <User size={16} /> : <Bot size={16} />}
                 </div>
                 <div className={`px-4 py-3 rounded-lg ${
                   message.type === 'user'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white border border-gray-200 text-gray-800'
+                    ? 'bg-primary-500 text-white'
+                    : 'bg-white border border-neutral-200 text-neutral-800'
                 }`}>
                   <div className="whitespace-pre-wrap">{message.content}</div>
                   <div className={`text-xs mt-2 ${
-                    message.type === 'user' ? 'text-blue-100' : 'text-gray-500'
+                    message.type === 'user' ? 'text-primary-100' : 'text-neutral-500'
                   }`}>
                     {message.timestamp.toLocaleTimeString()}
                   </div>
@@ -253,13 +267,13 @@ const ChatInterface = () => {
           {isLoading && (
             <div className="flex justify-start">
               <div className="flex gap-3 max-w-3xl">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-200 text-neutral-600 flex items-center justify-center">
                   <Bot size={16} />
                 </div>
-                <div className="px-4 py-3 rounded-lg bg-white border border-gray-200">
+                <div className="px-4 py-3 rounded-lg bg-white border border-neutral-200">
                   <div className="flex items-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-                    <span className="text-gray-600">AI is analyzing your portfolio...</span>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-500"></div>
+                    <span className="text-neutral-600">AI is analyzing your portfolio...</span>
                   </div>
                 </div>
               </div>
@@ -273,13 +287,13 @@ const ChatInterface = () => {
       {messages.length <= 1 && (
         <div className="px-6 py-2">
           <div className="max-w-4xl mx-auto">
-            <p className="text-sm text-gray-600 mb-3">Try asking:</p>
+            <p className="text-sm text-neutral-600 mb-3">Try asking:</p>
             <div className="flex flex-wrap gap-2">
               {suggestedQuestions.map((question, index) => (
                 <button
                   key={index}
                   onClick={() => setInputMessage(question)}
-                  className="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full transition-colors"
+                  className="px-3 py-1 text-sm bg-neutral-100 hover:bg-neutral-200 rounded-full transition-colors"
                 >
                   {question}
                 </button>
@@ -290,7 +304,7 @@ const ChatInterface = () => {
       )}
 
       {/* Input */}
-      <div className="bg-white border-t px-6 py-4">
+      <div className="bg-white border-t border-neutral-200 px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <textarea
@@ -298,14 +312,14 @@ const ChatInterface = () => {
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Ask me about your portfolio..."
-              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="flex-1 px-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
               rows="1"
               disabled={isLoading}
             />
             <button
               onClick={sendMessage}
               disabled={isLoading || !inputMessage.trim()}
-              className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+              className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 click-scale shadow-sm hover:shadow-md"
             >
               <Send size={16} />
               Send
