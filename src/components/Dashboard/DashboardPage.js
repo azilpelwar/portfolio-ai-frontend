@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { portfolioService } from '../../services/portfolio';
+import { usePortfolio } from '../../contexts/PortfolioContext';
 import QuickStatsCards from './QuickStatsCards';
 import CurrencyBreakdown from './CurrencyBreakdown';
 import RecentActivity from './RecentActivity';
@@ -9,67 +9,13 @@ import LoadingSkeleton, { SkeletonCard } from '../Common/LoadingSkeleton';
 import PageWrapper from '../Common/PageWrapper';
 
 const DashboardPage = () => {
-  const [portfolioData, setPortfolioData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { portfolioData, isLoading, error, loadPortfolio, refreshPortfolio } = usePortfolio();
   const hasLoadedRef = useRef(false);
-  const isLoadingRef = useRef(false);
-
-  const loadDashboardData = async () => {
-    // Prevent multiple simultaneous calls
-    if (isLoadingRef.current) {
-      return;
-    }
-    
-    isLoadingRef.current = true;
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await portfolioService.getPortfolio();
-      
-      const holdings = response.success ? response.data : [];
-      
-      // Calculate totals by currency
-      const totalValue = { USD: 0, CAD: 0, INR: 0 };
-      holdings.forEach(holding => {
-        const currency = holding.currency;
-        const currentValue = holding.currentValue || holding.totalInvested;
-        totalValue[currency] = (totalValue[currency] || 0) + currentValue;
-      });
-      
-      const portfolioData = {
-        holdings: holdings,
-        totalValue: totalValue,
-        performance: { 
-          dailyChange: { USD: 0, CAD: 0, INR: 0 }, 
-          weeklyChange: { USD: 0, CAD: 0, INR: 0 } 
-        },
-        lastUpdated: response.timestamp || new Date().toISOString()
-      };
-      
-      setPortfolioData(portfolioData);
-    } catch (error) {
-      console.error('❌ Failed to load dashboard:', error);
-      setError(error.message || 'Failed to load dashboard data');
-      
-      // Set default empty structure
-      setPortfolioData({
-        totalValue: { USD: 0, CAD: 0, INR: 0 },
-        holdings: [],
-        performance: { dailyChange: { USD: 0, CAD: 0, INR: 0 }, weeklyChange: { USD: 0, CAD: 0, INR: 0 } },
-        lastUpdated: new Date().toISOString()
-      });
-    } finally {
-      setIsLoading(false);
-      isLoadingRef.current = false;
-    }
-  };
 
   useEffect(() => {
     if (!hasLoadedRef.current) {
       hasLoadedRef.current = true;
-      loadDashboardData();
+      loadPortfolio();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,7 +33,7 @@ const DashboardPage = () => {
               </p>
             </div>
             <button
-              onClick={loadDashboardData}
+              onClick={refreshPortfolio}
               disabled={isLoading}
               className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 hover:border-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-sm font-medium"
             >

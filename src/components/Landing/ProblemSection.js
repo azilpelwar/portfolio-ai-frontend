@@ -38,7 +38,7 @@ const ProblemSection = () => {
           <div className="inline-block px-3 py-1.5 bg-red-50 text-red-700 rounded-full text-xs font-semibold mb-4 border border-red-100">
             The Problem
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
             The Challenge of Modern Investing
           </h2>
           <p className="text-lg text-neutral-600 max-w-2xl mx-auto">

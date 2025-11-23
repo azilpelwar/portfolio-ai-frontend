@@ -54,7 +54,7 @@ const PersonasSection = () => {
           <div className="inline-block px-3 py-1.5 bg-primary-100 text-primary-700 rounded-full text-xs font-semibold mb-4 border border-primary-200">
             Who It's For
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
             Perfect for...
           </h2>
           <p className="text-lg text-neutral-600 max-w-2xl mx-auto">
@@ -108,7 +108,7 @@ const PersonasSection = () => {
                     </h3>
                   </div>
                   
-                  <p className="text-sm text-neutral-600 leading-relaxed mb-4 text-center">
+                  <p className="text-sm text-neutral-600 leading-relaxed mb-4 text-left md:text-center">
                     {persona.description}
                   </p>
                   

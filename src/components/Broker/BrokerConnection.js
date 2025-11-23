@@ -22,6 +22,8 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
   const [hasNotifiedConnection, setHasNotifiedConnection] = useState(false); // Prevent duplicate notifications
   const [requiresReconnection, setRequiresReconnection] = useState(false); // Track if reconnection is required
   const hasInitialized = React.useRef(false); // Track if we've loaded status at least once
+  const isConnectingRef = React.useRef(false); // Track if we're actively connecting to prevent status override during reconnect
+  const connectionStatusRef = React.useRef('disconnected'); // Track current connection status in a ref
   
   // Plaid-specific state
   const [showPlaidLink, setShowPlaidLink] = useState(false);
@@ -53,13 +55,25 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
 
   // Define updateStatusFromData before useEffect that uses it
   const updateStatusFromData = (status, shouldNotify = false) => {
+    // Don't override status if we're actively connecting during a reconnect scenario
+    // This prevents race condition: when reconnect button is clicked (status is 'connected' but token expired),
+    // we set status to 'connecting', but if brokerStatus prop updates (from parent refresh), 
+    // it would try to set status back to 'connected' because the API still shows connected
+    // Only block if we're currently in 'connecting' state AND the flag is set (reconnect scenario)
+    // For regular retry (status is 'error'), we don't set the flag, so updates work normally
+    if (isConnectingRef.current && connectionStatusRef.current === 'connecting') {
+      return;
+    }
+    
     // Parse the broker status response correctly for this specific broker
     const brokerData = status?.brokers?.[brokerId];
     const isConnected = brokerData?.connected || false;
     const lastSyncTime = brokerData?.lastSyncAt || null;
     
     const previousStatus = connectionStatus;
-    setConnectionStatus(isConnected ? 'connected' : 'disconnected');
+    const newStatus = isConnected ? 'connected' : 'disconnected';
+    connectionStatusRef.current = newStatus; // Update ref immediately
+    setConnectionStatus(newStatus);
     setLastSync(lastSyncTime);
     
     // Store user info if connected
@@ -168,6 +182,7 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
       updateStatusFromData(status, true); // Notify on independent fetch
     } catch (error) {
       console.error(`Failed to check ${brokerConfig.name} status:`, error);
+      connectionStatusRef.current = 'disconnected';
       setConnectionStatus('disconnected');
       setUserInfo(null);
     } finally {
@@ -179,7 +194,19 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
     try {
       setIsLoading(true);
       setError(null);
-      setRequiresReconnection(false);
+      
+      // ALWAYS set flag when starting any connection attempt (connect, retry, or reconnect)
+      // This prevents updateStatusFromData from overriding our 'connecting' status
+      // when brokerStatus prop updates during the OAuth flow
+      isConnectingRef.current = true;
+      
+      // Reset reconnection flag if this was a reconnect scenario
+      if (requiresReconnection) {
+        setRequiresReconnection(false);
+      }
+      
+      // Update status to 'connecting'
+      connectionStatusRef.current = 'connecting';
       setConnectionStatus('connecting');
       
       // Call the appropriate broker auth method
@@ -200,6 +227,7 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
       
       if (authData?.authUrl) {
         // Redirect to broker OAuth page
+        // Component will unmount on redirect, so no need to reset flag
         window.location.href = authData.authUrl;
       } else {
         throw new Error('No authentication URL received');
@@ -207,9 +235,16 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
     } catch (error) {
       console.error(`Failed to initiate ${brokerConfig.name} auth:`, error);
       setError(error.message);
+      connectionStatusRef.current = 'error';
       setConnectionStatus('error');
+      setRequiresReconnection(false);
+      isConnectingRef.current = false;
     } finally {
       setIsLoading(false);
+      // Reset flag after a short delay to allow redirect or handle error
+      setTimeout(() => {
+        isConnectingRef.current = false;
+      }, 100);
     }
   };
 
@@ -279,6 +314,7 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
           throw new Error(`Disconnect not implemented for ${brokerId}`);
       }
       
+      connectionStatusRef.current = 'disconnected';
       setConnectionStatus('disconnected');
       setLastSync(null);
       setUserInfo(null);

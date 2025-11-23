@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Send, Bot, User, TrendingUp } from 'lucide-react';
-import { portfolioService } from '../../services/portfolio';
+import { usePortfolio } from '../../contexts/PortfolioContext';
 import { API_CONFIG, validateConfig, getAuthHeaders } from '../../config/api';
 
 const ChatInterface = () => {
+  const { portfolioData: contextPortfolioData, loadPortfolio } = usePortfolio();
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -16,11 +17,39 @@ const ChatInterface = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [apiUrl, setApiUrl] = useState(API_CONFIG.AI_API_URL || '');
 
-  const [portfolioData, setPortfolioData] = useState(null);
-
   const messagesEndRef = useRef(null);
   const hasLoadedRef = useRef(false);
-  const isLoadingRef = useRef(false);
+
+  // Transform portfolio data for AI analysis
+  const portfolioData = useMemo(() => {
+    if (!contextPortfolioData || !contextPortfolioData.holdings) {
+      return {
+        totalValue: { USD: 0, CAD: 0, INR: 0 },
+        holdings: [],
+        performance: { dailyChange: { USD: 0, CAD: 0, INR: 0 }, weeklyChange: { USD: 0, CAD: 0, INR: 0 } },
+        lastUpdated: new Date().toISOString()
+      };
+    }
+
+    // Transform holdings to match AI analyzer expectations
+    const transformedHoldings = contextPortfolioData.holdings.map(holding => ({
+      symbol: holding.symbol,
+      shares: holding.shares,
+      currentPrice: holding.averagePurchasePrice || holding.currentPrice, // AI expects currentPrice
+      currency: holding.currency,
+      value: holding.totalInvested || holding.currentValue, // AI expects value
+      companyName: holding.name || holding.symbol, // Add company name (use symbol as fallback)
+      gainLoss: 0, // No gain/loss data yet
+      gainLossPercent: 0
+    }));
+
+    return {
+      holdings: transformedHoldings,
+      totalValue: contextPortfolioData.totalValue,
+      performance: contextPortfolioData.performance,
+      lastUpdated: contextPortfolioData.lastUpdated
+    };
+  }, [contextPortfolioData]);
 
   // Load portfolio data on component mount
   useEffect(() => {
@@ -42,64 +71,6 @@ const ChatInterface = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const loadPortfolio = async () => {
-    // Prevent multiple simultaneous calls
-    if (isLoadingRef.current) {
-      return;
-    }
-    
-    isLoadingRef.current = true;
-    try {
-      const response = await portfolioService.getPortfolio();
-      
-      // Transform API response to expected format
-      const holdings = response.success ? response.data : [];
-      
-      // Transform holdings to match AI analyzer expectations
-      const transformedHoldings = holdings.map(holding => ({
-        symbol: holding.symbol,
-        shares: holding.shares,
-        currentPrice: holding.averagePurchasePrice, // AI expects currentPrice
-        currency: holding.currency,
-        value: holding.totalInvested, // AI expects value
-        companyName: holding.symbol, // Add company name (use symbol as fallback)
-        gainLoss: 0, // No gain/loss data yet
-        gainLossPercent: 0
-      }));
-      
-      // Calculate totals by currency
-      const totalValue = { USD: 0, CAD: 0, INR: 0 };
-      transformedHoldings.forEach(holding => {
-        const currency = holding.currency;
-        totalValue[currency] = (totalValue[currency] || 0) + holding.value;
-      });
-      
-      // Create the portfolio data structure both UI and AI expect
-      const portfolioData = {
-        holdings: transformedHoldings,
-        totalValue: totalValue,
-        performance: { 
-          dailyChange: { USD: 0, CAD: 0, INR: 0 }, 
-          weeklyChange: { USD: 0, CAD: 0, INR: 0 } 
-        },
-        lastUpdated: response.timestamp || new Date().toISOString()
-      };
-      
-      setPortfolioData(portfolioData);
-    } catch (error) {
-      console.error('Failed to load portfolio:', error);
-      // Set default empty portfolio structure
-      setPortfolioData({
-        totalValue: { USD: 0, CAD: 0, INR: 0 },
-        holdings: [],
-        performance: { dailyChange: { USD: 0, CAD: 0, INR: 0 }, weeklyChange: { USD: 0, CAD: 0, INR: 0 } },
-        lastUpdated: new Date().toISOString()
-      });
-    } finally {
-      isLoadingRef.current = false;
-    }
-  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

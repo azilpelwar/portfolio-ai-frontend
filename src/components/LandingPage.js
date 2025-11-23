@@ -17,11 +17,11 @@ const LandingPage = ({ onNavigate }) => {
     <div className="min-h-screen">
       {/* Navigation with enhanced styling */}
       <nav className="bg-white/90 backdrop-blur-lg border-b border-neutral-200/50 sticky top-0 z-50 shadow-sm">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex justify-start items-center h-16">
-            <div className="flex items-center gap-3 group cursor-pointer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex justify-start items-center h-14 sm:h-16">
+            <div className="flex items-center gap-2 sm:gap-3 group cursor-pointer">
               <div className="
-                w-9 h-9 rounded-lg 
+                w-8 h-8 sm:w-9 sm:h-9 rounded-lg 
                 bg-gradient-to-br from-primary-500 to-accent-500 
                 flex items-center justify-center 
                 shadow-md
@@ -29,7 +29,7 @@ const LandingPage = ({ onNavigate }) => {
                 transition-all duration-300
                 relative overflow-hidden
               ">
-                <DollarSign className="w-5 h-5 text-white relative z-10" />
+                <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-white relative z-10" />
                 <div className="
                   absolute inset-0
                   bg-gradient-to-r from-transparent via-white/30 to-transparent
@@ -38,7 +38,7 @@ const LandingPage = ({ onNavigate }) => {
                 "></div>
               </div>
               <span className="
-                text-xl font-bold text-neutral-900
+                text-lg sm:text-xl font-bold text-neutral-900
                 bg-gradient-to-r from-neutral-900 to-neutral-700
                 bg-clip-text
                 group-hover:from-primary-600 group-hover:to-accent-600

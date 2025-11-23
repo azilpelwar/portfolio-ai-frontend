@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { portfolioService } from '../../services/portfolio';
+import { usePortfolio } from '../../contexts/PortfolioContext';
 import PortfolioSummary from './PortfolioSummary';
 import HoldingsTable from './HoldingsTable';
 import AddHoldingForm from './AddHoldingForm';
@@ -8,11 +9,9 @@ import PortfolioSelector from './PortfolioSelector';
 import HoldingsFilters from './HoldingsFilters';
 
 const PortfolioPage = () => {
-  const [portfolioData, setPortfolioData] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { portfolioData, isLoading, error, loadPortfolio, refreshPortfolio } = usePortfolio();
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingHolding, setEditingHolding] = useState(null);
-  const [error, setError] = useState(null);
   const [selectedPortfolio, setSelectedPortfolio] = useState(1);
   const [filters, setFilters] = useState({
     search: '',
@@ -22,7 +21,6 @@ const PortfolioPage = () => {
   });
   
   const hasLoadedPortfolio = useRef(false);
-  const isLoadingRef = useRef(false);
 
   useEffect(() => {
     if (!hasLoadedPortfolio.current) {
@@ -32,65 +30,10 @@ const PortfolioPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadPortfolio = async () => {
-    // Prevent multiple simultaneous calls
-    if (isLoadingRef.current) {
-      return;
-    }
-    
-    isLoadingRef.current = true;
-    setIsLoading(true);
-    setError(null);
-    
-    try {
-      const response = await portfolioService.getPortfolio();
-      
-      // Transform API response to expected format
-      const holdings = response.success ? response.data : [];
-      
-      // Calculate totals by currency
-      const totalValue = { USD: 0, CAD: 0, INR: 0 };
-      holdings.forEach(holding => {
-        const currency = holding.currency;
-        const currentValue = holding.currentValue || holding.totalInvested; // Use current value if available, otherwise use invested amount
-        totalValue[currency] = (totalValue[currency] || 0) + currentValue;
-      });
-      
-      // Create the portfolio data structure the UI expects
-      const portfolioData = {
-        holdings: holdings,
-        totalValue: totalValue,
-        performance: { 
-          dailyChange: { USD: 0, CAD: 0, INR: 0 }, 
-          weeklyChange: { USD: 0, CAD: 0, INR: 0 } 
-        },
-        lastUpdated: response.timestamp || new Date().toISOString()
-      };
-      
-      setPortfolioData(portfolioData);
-      setError(null);
-    } catch (error) {
-      console.error('❌ Failed to load portfolio:', error);
-      const errorMessage = error.message || 'Failed to load portfolio data';
-      setError(errorMessage);
-      
-      // Set default empty portfolio structure
-      setPortfolioData({
-        totalValue: { USD: 0, CAD: 0, INR: 0 },
-        holdings: [],
-        performance: { dailyChange: { USD: 0, CAD: 0, INR: 0 }, weeklyChange: { USD: 0, CAD: 0, INR: 0 } },
-        lastUpdated: new Date().toISOString()
-      });
-    } finally {
-      setIsLoading(false);
-      isLoadingRef.current = false;
-    }
-  };
-
   const handleAddHolding = async (holdingData) => {
     try {
       await portfolioService.addHolding(holdingData);
-      await loadPortfolio(); // Reload portfolio data
+      await refreshPortfolio(); // Reload portfolio data
       setShowAddForm(false);
     } catch (error) {
       alert('Failed to add holding: ' + error.message);
@@ -100,7 +43,7 @@ const PortfolioPage = () => {
   const handleUpdateHolding = async (holdingData) => {
     try {
       await portfolioService.updateHolding(editingHolding.symbol, holdingData);
-      await loadPortfolio(); // Reload portfolio data
+      await refreshPortfolio(); // Reload portfolio data
       setEditingHolding(null);
     } catch (error) {
       alert('Failed to update holding: ' + error.message);
@@ -111,7 +54,7 @@ const PortfolioPage = () => {
     if (window.confirm(`Are you sure you want to delete ${symbol}?`)) {
       try {
         await portfolioService.deleteHolding(symbol);
-        await loadPortfolio(); // Reload portfolio data
+        await refreshPortfolio(); // Reload portfolio data
       } catch (error) {
         alert('Failed to delete holding: ' + error.message);
       }
@@ -202,7 +145,7 @@ const PortfolioPage = () => {
                 onChange={setSelectedPortfolio}
               />
               <button
-                onClick={loadPortfolio}
+                onClick={refreshPortfolio}
                 disabled={isLoading}
                 className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 hover:border-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-sm font-medium"
               >

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { UserButton } from '@clerk/clerk-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { PortfolioProvider } from './contexts/PortfolioContext';
 import DashboardPage from './components/Dashboard/DashboardPage';
 import PortfolioPage from './components/Portfolio/PortfolioPage';
 import BrokersPage from './components/Broker/BrokersPage';
@@ -206,7 +207,8 @@ function App() {
   return (
     <Router>
       <AuthProvider>
-        <Routes>
+        <PortfolioProvider>
+          <Routes>
           {/* Public routes */}
           <Route path="/" element={<PublicApp />} />
           <Route path="/login" element={<LoginPage />} />
@@ -247,6 +249,7 @@ function App() {
           {/* Broker OAuth callback */}
           <Route path="/auth/broker/callback" element={<OAuthCallback />} />
         </Routes>
+        </PortfolioProvider>
       </AuthProvider>
     </Router>
   );

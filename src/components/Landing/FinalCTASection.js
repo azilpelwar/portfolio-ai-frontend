@@ -34,10 +34,10 @@ const FinalCTASection = ({ onJoinWaitlist }) => {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6">
             Ready to simplify your investment tracking?
           </h2>
-          <p className="text-xl text-primary-100 mb-8 max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg md:text-xl text-primary-100 mb-8 max-w-2xl mx-auto">
             Join the waitlist and be among the first to experience intelligent portfolio management
             across multiple currencies and brokers.
           </p>
@@ -46,14 +46,14 @@ const FinalCTASection = ({ onJoinWaitlist }) => {
             onClick={onJoinWaitlist}
             className="
               inline-flex items-center justify-center 
-              px-10 py-5 
+              px-6 sm:px-10 py-4 sm:py-5 min-h-[44px]
               bg-white text-primary-600 font-bold 
               rounded-xl 
               hover:bg-neutral-100 
               transition-all duration-300
               transform hover:scale-110 hover:-translate-y-1
               shadow-2xl hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)]
-              text-lg mb-6
+              text-base sm:text-lg mb-6
               relative overflow-hidden
               group
               animate-bounce-slow
@@ -72,17 +72,17 @@ const FinalCTASection = ({ onJoinWaitlist }) => {
             "></span>
           </button>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 text-primary-100">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 text-primary-100 text-sm sm:text-base">
             <div className="flex items-center">
-              <CheckCircle className="w-5 h-5 mr-2" />
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
               <span>No credit card required</span>
             </div>
             <div className="flex items-center">
-              <CheckCircle className="w-5 h-5 mr-2" />
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
               <span>Early access priority</span>
             </div>
             <div className="flex items-center">
-              <CheckCircle className="w-5 h-5 mr-2" />
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
               <span>Launch updates</span>
             </div>
           </div>

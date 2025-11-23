@@ -33,7 +33,7 @@ const SolutionSection = () => {
           <div className="inline-block px-3 py-1.5 bg-primary-50 text-primary-700 rounded-full text-xs font-semibold mb-4 border border-primary-100">
             How It Works
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
             One Platform for Your Global Portfolio
           </h2>
           <p className="text-lg text-neutral-600 max-w-2xl mx-auto">

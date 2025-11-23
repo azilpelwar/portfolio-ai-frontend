@@ -253,8 +253,20 @@ export const brokerService = {
       });
       
       if (!response.ok) {
-        const error = new Error(`Failed to create Plaid link token: ${response.statusText}`);
+        // Try to parse error response body for specific error message
+        let errorMessage = null;
+        let errorDetails = null;
+        try {
+          const errorBody = await response.json();
+          errorMessage = errorBody.message || errorBody.error || null;
+          errorDetails = errorBody.details || null;
+        } catch (e) {
+          // If response body is not JSON, ignore
+        }
+        
+        const error = new Error(errorMessage || `Failed to create Plaid link token: ${response.statusText}`);
         error.status = response.status;
+        error.details = errorDetails;
         throw error;
       }
       
@@ -265,10 +277,49 @@ export const brokerService = {
       return await makeRequest();
     } catch (error) {
       console.error('Failed to create Plaid link token:', error);
-      if (error.status) {
-        return await handleApiError(error, makeRequest);
+      
+      // Check for network-level errors (failed to fetch, CORS, etc.)
+      if (error.message && (
+        error.message.includes('Failed to fetch') ||
+        error.message.includes('NetworkError') ||
+        error.message.includes('Network request failed') ||
+        error.name === 'TypeError' && error.message.includes('fetch')
+      )) {
+        // Network error - likely CORS, connection refused, or server unreachable
+        const apiUrl = getApiUrl('/plaid');
+        throw new Error(
+          `Network error: Unable to reach the API server. ` +
+          `Please check:\n` +
+          `1. API URL is correct: ${apiUrl}\n` +
+          `2. Server is running and accessible\n` +
+          `3. CORS is properly configured on the backend\n` +
+          `4. No firewall/proxy blocking the request\n\n` +
+          `Original error: ${error.message}`
+        );
       }
-      throw new Error('Failed to initialize Plaid connection. Please try again.');
+      
+      if (error.status) {
+        // If error has details, preserve it
+        if (error.details) {
+          const apiError = new Error(error.message || 'Failed to initialize Plaid connection');
+          apiError.status = error.status;
+          apiError.details = error.details;
+          throw apiError;
+        }
+        // For auth errors (401/403), let handleApiError handle retry logic
+        if (error.status === 401 || error.status === 403) {
+          try {
+            return await handleApiError(error, makeRequest);
+          } catch (authError) {
+            // handleApiError will throw if refresh fails, preserve that error
+            throw authError;
+          }
+        }
+        // For other HTTP errors, throw with the actual error message from API
+        throw new Error(error.message || 'Failed to initialize Plaid connection. Please try again.');
+      }
+      // Other errors (including network errors that weren't caught above)
+      throw new Error(error.message || 'Failed to initialize Plaid connection. Please check your connection and try again.');
     }
   },
 

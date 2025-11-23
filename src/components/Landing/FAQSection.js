@@ -42,7 +42,7 @@ const FAQSection = () => {
           <div className="inline-block px-3 py-1.5 bg-neutral-100 text-neutral-700 rounded-full text-xs font-semibold mb-4 border border-neutral-200">
             FAQ
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 mb-4 leading-tight">
             Frequently Asked Questions
           </h2>
           <p className="text-lg text-neutral-600">

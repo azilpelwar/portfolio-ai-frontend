@@ -32,7 +32,7 @@ const HeroSection = ({ onJoinWaitlist }) => {
             </div>
 
             {/* Headline - Enhanced */}
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-neutral-900 mb-6 leading-tight tracking-tight animate-fade-in">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-neutral-900 mb-6 leading-tight tracking-tight animate-fade-in">
               Your AI-Powered
               <br />
               <span className="bg-gradient-to-r from-primary-600 via-primary-500 to-accent-600 bg-clip-text text-transparent animate-gradient bg-[length:200%_auto]">
@@ -41,7 +41,7 @@ const HeroSection = ({ onJoinWaitlist }) => {
             </h1>
 
             {/* Subheadline - Enhanced */}
-            <p className="text-lg md:text-xl text-neutral-600 mb-8 leading-relaxed max-w-2xl animate-fade-in" style={{ animationDelay: '100ms' }}>
+            <p className="text-base sm:text-lg md:text-xl text-neutral-600 mb-8 leading-relaxed max-w-2xl animate-fade-in" style={{ animationDelay: '100ms' }}>
               Track investments across <span className="font-semibold text-primary-600">USD</span>, <span className="font-semibold text-accent-600">CAD</span> & <span className="font-semibold text-primary-600">INR</span>. Get AI-powered insights. Sync with <span className="font-semibold text-neutral-900">15,000+ brokers</span>. All in one beautiful dashboard.
             </p>
 
@@ -70,9 +70,9 @@ const HeroSection = ({ onJoinWaitlist }) => {
                 onClick={onJoinWaitlist}
                 className="
                   inline-flex items-center justify-center gap-2
-                  px-6 py-3 
+                  px-6 py-3.5 min-h-[44px]
                   bg-gradient-to-r from-primary-600 to-accent-600 
-                  text-white font-semibold
+                  text-white font-semibold text-base
                   rounded-xl 
                   hover:from-primary-700 hover:to-accent-700 
                   transition-all duration-300
@@ -91,8 +91,8 @@ const HeroSection = ({ onJoinWaitlist }) => {
                 onClick={onJoinWaitlist}
                 className="
                   inline-flex items-center justify-center gap-2
-                  px-6 py-3 
-                  bg-white text-neutral-900 font-semibold
+                  px-6 py-3.5 min-h-[44px]
+                  bg-white text-neutral-900 font-semibold text-base
                   rounded-xl border border-neutral-300
                   hover:border-primary-400 hover:bg-neutral-50
                   hover:shadow-lg 
@@ -109,14 +109,14 @@ const HeroSection = ({ onJoinWaitlist }) => {
             </div>
 
             {/* Trust Indicators - Enhanced */}
-            <div className="flex flex-wrap items-center gap-8 text-sm animate-fade-in" style={{ animationDelay: '400ms' }}>
-              <div className="flex items-center gap-2 px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full border border-neutral-200 shadow-sm">
-                <Shield className="w-5 h-5 text-accent-600" />
-                <span className="font-semibold text-neutral-700">Bank-level security</span>
+            <div className="flex flex-wrap items-center gap-4 sm:gap-8 text-sm animate-fade-in" style={{ animationDelay: '400ms' }}>
+              <div className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full border border-neutral-200 shadow-sm">
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-accent-600 flex-shrink-0" />
+                <span className="font-semibold text-neutral-700 text-xs sm:text-sm">Bank-level security</span>
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full border border-neutral-200 shadow-sm">
-                <Globe className="w-5 h-5 text-primary-600" />
-                <span className="font-semibold text-neutral-700">Multi-country support</span>
+              <div className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full border border-neutral-200 shadow-sm">
+                <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-primary-600 flex-shrink-0" />
+                <span className="font-semibold text-neutral-700 text-xs sm:text-sm">Multi-country support</span>
               </div>
             </div>
           </div>
