@@ -64,7 +64,17 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
       const response = await brokerService.syncPlaidHoldings(itemId);
       
       if (response.success) {
-        onHoldingsSynced?.(response.holdings, institutionName);
+        // Calculate holdings count
+        const holdingsCount = response.holdings ? (Array.isArray(response.holdings) ? response.holdings.length : response.holdingsSynced || 0) : 0;
+        
+        // Create syncResult object
+        const syncResult = {
+          holdingsSynced: holdingsCount,
+          message: response.message || (holdingsCount > 0 ? `Synced ${holdingsCount} holding(s)` : 'No holdings found'),
+          holdings: response.holdings
+        };
+        
+        onHoldingsSynced?.(response.holdings, institutionName, syncResult);
         
         // Update last sync time in local state
         setInstitutions(prev => 
@@ -94,7 +104,17 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
       const response = await brokerService.syncAllPlaidHoldings();
       
       if (response.success) {
-        onHoldingsSynced?.(response.holdings, 'All Institutions');
+        // Calculate holdings count
+        const holdingsCount = response.holdings ? (Array.isArray(response.holdings) ? response.holdings.length : response.holdingsSynced || 0) : 0;
+        
+        // Create syncResult object
+        const syncResult = {
+          holdingsSynced: holdingsCount,
+          message: response.message || (holdingsCount > 0 ? `Synced ${holdingsCount} holding(s) from all institutions` : 'No holdings found'),
+          holdings: response.holdings
+        };
+        
+        onHoldingsSynced?.(response.holdings, 'All Institutions', syncResult);
         
         // Refresh institutions list to update sync times
         await fetchInstitutions();
@@ -226,16 +246,45 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
             {/* Account Details */}
             {institution.accounts && institution.accounts.length > 0 && (
               <div className="mb-3 space-y-1">
-                {institution.accounts.map((account, idx) => (
-                  <div key={idx} className="text-xs text-gray-600 flex items-center justify-between">
-                    <span>
-                      {account.name} ({account.type})
-                    </span>
-                    {account.mask && (
-                      <span className="text-gray-400">****{account.mask}</span>
-                    )}
-                  </div>
-                ))}
+                {institution.accounts.map((account, idx) => {
+                  // Log full account object for debugging
+                  console.log(`Account ${idx} full object:`, JSON.stringify(account, null, 2));
+                  
+                  // Handle different possible field names for account name
+                  // Plaid typically uses: name, official_name
+                  // Backend might transform to: account_name, accountName
+                  const accountName = account.name || 
+                                     account.official_name || 
+                                     account.account_name || 
+                                     account.accountName ||
+                                     account.display_name ||
+                                     'Account';
+                  
+                  // Handle account type - Plaid uses: type and subtype
+                  // Backend might use: account_type, accountType
+                  const accountType = account.type || 
+                                      account.account_type || 
+                                      account.accountType ||
+                                      account.subtype || 
+                                      null; // Don't show "Unknown", just omit if not available
+                  
+                  // Log for debugging if name is missing
+                  if (!accountName || accountName === 'Account') {
+                    console.warn('Account missing name field. Available fields:', Object.keys(account));
+                    console.warn('Full account object:', account);
+                  }
+                  
+                  return (
+                    <div key={idx} className="text-xs text-gray-600 flex items-center justify-between">
+                      <span>
+                        {accountName}{accountType ? ` (${accountType})` : ''}
+                      </span>
+                      {account.mask && (
+                        <span className="text-gray-400">****{account.mask}</span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 

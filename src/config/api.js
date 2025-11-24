@@ -181,19 +181,32 @@ export const getAuthToken = async (skipCache = false) => {
             }
           }
         } else if (isRefreshingToken || tokenRefreshPromise) {
-          // Another call is already refreshing - return cached token immediately (don't wait)
-          // The refresh will update the cache in the background for future calls
-          if (cachedToken && timeUntilExpiration > 0) {
-            return cachedToken;
-          }
-          // If token expired, wait for refresh to complete
-          try {
-            await tokenRefreshPromise;
-            if (cachedToken) {
-              return cachedToken;
+          // Another call is already refreshing - wait for refresh to complete
+          // This ensures we get a fresh token instead of potentially expired cached token
+          if (!tokenRefreshPromise) {
+            isRefreshingToken = false;
+            // Fall through to get new token
+          } else {
+            let refreshSucceeded = false;
+            try {
+              const refreshedToken = await tokenRefreshPromise;
+              refreshSucceeded = !!refreshedToken;
+            } catch (refreshError) {
+              console.warn('Token refresh failed while waiting:', refreshError);
             }
-          } catch (refreshError) {
-            // Refresh failed, fall through to get new token
+            
+            // If refresh succeeded and we have cached token, return it immediately
+            // Otherwise, check if cached token is still valid (at least 5 minutes left)
+            if (cachedToken) {
+              if (refreshSucceeded) {
+                return cachedToken;
+              }
+              const currentTimeUntilExpiration = cachedTokenExpiration ? cachedTokenExpiration - Date.now() : 0;
+              if (currentTimeUntilExpiration > 5 * 60 * 1000) {
+                return cachedToken;
+              }
+            }
+            // Fall through to get new token if refresh failed or token is expired
           }
         } else if (timeUntilExpiration > 0) {
           // Token still valid (less than 5 min but refresh already happened or not needed)

@@ -49,8 +49,8 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
     }
   };
 
-  const handlePlaidHoldingsSynced = (holdings, institutionName) => {
-    onHoldingsSynced?.(holdings, `Plaid - ${institutionName}`);
+  const handlePlaidHoldingsSynced = (holdings, institutionName, syncResult) => {
+    onHoldingsSynced?.(holdings, `Plaid - ${institutionName}`, syncResult);
   };
 
   // Define updateStatusFromData before useEffect that uses it
@@ -272,7 +272,18 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
       
       if (syncData?.success) {
         setLastSync(new Date().toISOString());
-        onHoldingsSynced?.(syncData.holdings, brokerId);
+        
+        // Calculate holdings count
+        const holdingsCount = syncData.holdings ? (Array.isArray(syncData.holdings) ? syncData.holdings.length : syncData.holdingsSynced || 0) : 0;
+        
+        // Create syncResult object
+        const syncResult = {
+          holdingsSynced: holdingsCount,
+          message: syncData.message || (holdingsCount > 0 ? `Synced ${holdingsCount} holding(s)` : 'No holdings found'),
+          holdings: syncData.holdings
+        };
+        
+        onHoldingsSynced?.(syncData.holdings, brokerId, syncResult);
         setError(null);
         setRequiresReconnection(false);
       } else {
