@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Navig
 import { UserButton } from '@clerk/clerk-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PortfolioProvider } from './contexts/PortfolioContext';
-import DashboardPage from './components/Dashboard/DashboardPage';
+import OverviewPage from './components/Overview/OverviewPage';
 import PortfolioPage from './components/Portfolio/PortfolioPage';
 import BrokersPage from './components/Broker/BrokersPage';
 import FamilyPage from './components/Family/FamilyPage';
@@ -48,13 +48,13 @@ function AuthenticatedApp({ children }) {
   // Determine current page from URL
   const getCurrentPage = useCallback(() => {
     const path = location.pathname;
-    if (path === '/dashboard') return 'dashboard';
+    if (path === '/overview' || path === '/dashboard' || path === '/analytics') return 'overview';
     if (path === '/portfolio') return 'portfolio';
     if (path === '/brokers') return 'brokers';
     if (path === '/family') return 'family';
     if (path === '/chat') return 'chat';
     if (path === '/settings') return 'settings';
-    return 'dashboard';
+    return 'overview';
   }, [location.pathname]);
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
@@ -69,8 +69,8 @@ function AuthenticatedApp({ children }) {
   };
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'portfolio', label: 'Portfolio', icon: TrendingUp },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'portfolio', label: 'Holdings', icon: TrendingUp },
     { id: 'brokers', label: 'Brokers', icon: Link2 },
     { id: 'family', label: 'Family', icon: Users },
     { id: 'chat', label: 'AI Chat', icon: MessageSquare },
@@ -83,7 +83,7 @@ function AuthenticatedApp({ children }) {
       <nav className="bg-white/80 backdrop-blur-md border-b border-neutral-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleNavigate('dashboard')}>
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleNavigate('overview')}>
               <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center shadow-sm">
                 <span className="text-white font-bold text-sm">C</span>
               </div>
@@ -215,9 +215,9 @@ function App() {
           <Route path="/signup" element={<SignupPage />} />
           
           {/* Protected routes with navigation */}
-          <Route path="/dashboard" element={
+          <Route path="/overview" element={
             <ProtectedLayout>
-              <DashboardPage />
+              <OverviewPage />
             </ProtectedLayout>
           } />
           <Route path="/portfolio" element={
@@ -225,6 +225,10 @@ function App() {
               <PortfolioPage />
             </ProtectedLayout>
           } />
+          
+          {/* Redirects for old routes */}
+          <Route path="/dashboard" element={<Navigate to="/overview" replace />} />
+          <Route path="/analytics" element={<Navigate to="/overview" replace />} />
           <Route path="/brokers" element={
             <ProtectedLayout>
               <BrokersPage />

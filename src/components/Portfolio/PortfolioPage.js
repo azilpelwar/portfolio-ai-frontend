@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { portfolioService } from '../../services/portfolio';
 import { usePortfolio } from '../../contexts/PortfolioContext';
-import PortfolioSummary from './PortfolioSummary';
 import HoldingsTable from './HoldingsTable';
 import AddHoldingForm from './AddHoldingForm';
 import PortfolioSelector from './PortfolioSelector';
@@ -135,7 +134,7 @@ const PortfolioPage = () => {
               <div>
                 <h1 className="text-3xl font-bold text-neutral-900">Portfolio</h1>
                 <p className="mt-1 text-sm text-neutral-600 font-medium">
-                  Manage your investment holdings
+                  Add, edit, and manage your investment holdings
                 </p>
               </div>
             </div>
@@ -171,9 +170,11 @@ const PortfolioPage = () => {
           </div>
         )}
 
-        {/* Portfolio Summary */}
-        <div className="mb-6">
-          <PortfolioSummary portfolioData={portfolioData} isLoading={isLoading} />
+        {/* Page Description */}
+        <div className="mb-6 bg-white rounded-lg border border-neutral-200 p-4">
+          <p className="text-sm text-neutral-600">
+            Manage your investment holdings. Add new positions, update existing ones, or remove holdings you've sold.
+          </p>
         </div>
 
         {/* Filters */}
