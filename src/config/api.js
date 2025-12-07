@@ -273,11 +273,19 @@ export const clearTokenCache = () => {
 
 // Get authorization headers with JWT token (uses cached token by default)
 export const getAuthHeaders = async () => {
-  const token = await getAuthToken(false); // Use cached token - reduce Clerk API calls
-  return {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
-  };
+  try {
+    const token = await getAuthToken(false); // Use cached token - reduce Clerk API calls
+    return {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    };
+  } catch (error) {
+    // If Clerk isn't ready or token can't be obtained, throw a more descriptive error
+    if (error.message && error.message.includes('Clerk not initialized')) {
+      throw new Error('Authentication not ready. Please wait a moment and try again.');
+    }
+    throw error;
+  }
 };
 
 // Handle API errors with auth retry logic

@@ -5,102 +5,70 @@
 
 import { getApiUrl, getAuthHeaders, handleApiError } from '../config/api';
 
-/**
- * Fetch allocation data (currency, broker, account type, top holdings)
- */
-export async function fetchAllocationData() {
+async function fetchAnalytics(action, headers, signal) {
   const makeRequest = async () => {
-    const headers = await getAuthHeaders();
-    const response = await fetch(`${getApiUrl('/analytics')}?action=allocation`, {
+    const response = await fetch(`${getApiUrl('/analytics')}?action=${action}`, {
       method: 'GET',
-      headers
+      headers,
+      signal
     });
     
     if (!response.ok) {
-      const error = new Error(`Failed to fetch allocation data: ${response.statusText}`);
+      const error = new Error(`Failed to fetch ${action} data: ${response.statusText}`);
       error.status = response.status;
       throw error;
     }
     
-    return await response.json();
+    const data = await response.json();
+    
+    if (data.error) {
+      const error = new Error(data.message || data.error);
+      error.status = response.status;
+      throw error;
+    }
+    
+    return data;
   };
 
   try {
     return await makeRequest();
   } catch (error) {
-    return await handleApiError(error, makeRequest);
-  }
-}
-
-/**
- * Fetch performance data (P&L, winners, losers)
- */
-export async function fetchPerformanceData() {
-  const makeRequest = async () => {
-    const headers = await getAuthHeaders();
-    const response = await fetch(`${getApiUrl('/analytics')}?action=performance`, {
-      method: 'GET',
-      headers
-    });
-    
-    if (!response.ok) {
-      const error = new Error(`Failed to fetch performance data: ${response.statusText}`);
-      error.status = response.status;
+    if (error.name === 'AbortError') {
       throw error;
     }
-    
-    return await response.json();
-  };
-
-  try {
-    return await makeRequest();
-  } catch (error) {
-    return await handleApiError(error, makeRequest);
-  }
-}
-
-/**
- * Fetch summary statistics
- */
-export async function fetchSummaryData() {
-  const makeRequest = async () => {
-    const headers = await getAuthHeaders();
-    const response = await fetch(`${getApiUrl('/analytics')}?action=summary`, {
-      method: 'GET',
-      headers
-    });
-    
-    if (!response.ok) {
-      const error = new Error(`Failed to fetch summary data: ${response.statusText}`);
-      error.status = response.status;
-      throw error;
+    if (error.status === 401 || error.status === 403) {
+      const freshHeaders = await getAuthHeaders();
+      return fetchAnalytics(action, freshHeaders, signal);
     }
-    
-    return await response.json();
-  };
-
-  try {
-    return await makeRequest();
-  } catch (error) {
-    return await handleApiError(error, makeRequest);
-  }
-}
-
-/**
- * Fetch all analytics data at once
- */
-export async function fetchAllAnalytics() {
-  try {
-    const [allocation, performance, summary] = await Promise.all([
-      fetchAllocationData(),
-      fetchPerformanceData(),
-      fetchSummaryData()
-    ]);
-    
-    return { allocation, performance, summary };
-  } catch (error) {
-    console.error('Error fetching analytics:', error);
     throw error;
   }
+}
+
+export async function fetchAllocationData(signal) {
+  const headers = await getAuthHeaders();
+  return fetchAnalytics('allocation', headers, signal);
+}
+
+export async function fetchPerformanceData(signal) {
+  const headers = await getAuthHeaders();
+  return fetchAnalytics('performance', headers, signal);
+}
+
+export async function fetchSummaryData(signal) {
+  const headers = await getAuthHeaders();
+  return fetchAnalytics('summary', headers, signal);
+}
+
+export async function fetchAllAnalytics(signal) {
+  // Get token once for all requests to avoid race conditions
+  const headers = await getAuthHeaders();
+  
+  const [allocation, performance, summary] = await Promise.all([
+    fetchAnalytics('allocation', headers, signal),
+    fetchAnalytics('performance', headers, signal),
+    fetchAnalytics('summary', headers, signal)
+  ]);
+  
+  return { allocation, performance, summary };
 }
 

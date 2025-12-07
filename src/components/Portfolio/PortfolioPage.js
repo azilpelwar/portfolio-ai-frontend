@@ -6,6 +6,7 @@ import HoldingsTable from './HoldingsTable';
 import AddHoldingForm from './AddHoldingForm';
 import PortfolioSelector from './PortfolioSelector';
 import HoldingsFilters from './HoldingsFilters';
+import CurrencySwitch from '../Common/CurrencySwitch';
 
 const PortfolioPage = () => {
   const { portfolioData, isLoading, error, loadPortfolio, refreshPortfolio } = usePortfolio();
@@ -138,7 +139,8 @@ const PortfolioPage = () => {
                 </p>
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 items-center">
+              <CurrencySwitch />
               <PortfolioSelector
                 selectedId={selectedPortfolio}
                 onChange={setSelectedPortfolio}

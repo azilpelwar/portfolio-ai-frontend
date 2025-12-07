@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Navig
 import { UserButton } from '@clerk/clerk-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PortfolioProvider } from './contexts/PortfolioContext';
+import { CurrencyProvider } from './contexts/CurrencyContext';
 import OverviewPage from './components/Overview/OverviewPage';
 import PortfolioPage from './components/Portfolio/PortfolioPage';
 import BrokersPage from './components/Broker/BrokersPage';
@@ -207,8 +208,9 @@ function App() {
   return (
     <Router>
       <AuthProvider>
-        <PortfolioProvider>
-          <Routes>
+        <CurrencyProvider>
+          <PortfolioProvider>
+            <Routes>
           {/* Public routes */}
           <Route path="/" element={<PublicApp />} />
           <Route path="/login" element={<LoginPage />} />
@@ -253,7 +255,8 @@ function App() {
           {/* Broker OAuth callback */}
           <Route path="/auth/broker/callback" element={<OAuthCallback />} />
         </Routes>
-        </PortfolioProvider>
+          </PortfolioProvider>
+        </CurrencyProvider>
       </AuthProvider>
     </Router>
   );

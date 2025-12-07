@@ -7,6 +7,7 @@ import PerformanceCharts from '../Analytics/PerformanceCharts';
 import TopHoldingsChart from '../Analytics/TopHoldingsChart';
 import ExportButtons from '../Analytics/ExportButtons';
 import LoadingSkeleton, { SkeletonCard } from '../Common/LoadingSkeleton';
+import CurrencySwitch from '../Common/CurrencySwitch';
 import { fetchAllAnalytics } from '../../services/analytics';
 
 const OverviewPage = () => {
@@ -31,8 +32,29 @@ const OverviewPage = () => {
   };
 
   useEffect(() => {
-    loadAnalytics();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const abortController = new AbortController();
+    
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      
+      try {
+        const data = await fetchAllAnalytics(abortController.signal);
+        setAnalyticsData(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setError(err.message || 'Failed to load analytics data');
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    load();
+    
+    return () => {
+      abortController.abort();
+    };
   }, []);
 
   return (
@@ -47,7 +69,8 @@ const OverviewPage = () => {
                 Your complete portfolio snapshot with insights and analytics
               </p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 items-center">
+              <CurrencySwitch />
               <button
                 onClick={loadAnalytics}
                 disabled={isLoading}
@@ -93,7 +116,7 @@ const OverviewPage = () => {
           <>
             {/* Summary Stats Cards */}
             <div className="mb-8">
-              <SummaryStatsCards summary={analyticsData.summary} />
+              <SummaryStatsCards summary={analyticsData.summary} allocation={analyticsData.allocation} />
             </div>
 
             {/* Quick Actions */}

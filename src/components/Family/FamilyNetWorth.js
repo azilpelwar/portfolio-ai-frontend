@@ -1,20 +1,26 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { formatCurrency } from '../../utils/formatters';
 
 const FamilyNetWorth = ({ familyData }) => {
+  const { displayCurrency, convertAmount } = useCurrency();
   const totalNetWorth = familyData?.totalNetWorth || { USD: 0 };
   const monthlyChange = familyData?.monthlyChange || 0;
   const yearlyChange = familyData?.yearlyChange || 0;
+  const [convertedTotal, setConvertedTotal] = useState(0);
 
-  // Calculate total in USD equivalent (simplified conversion)
-  const getTotalUSD = () => {
-    const usd = totalNetWorth.USD || 0;
-    const cad = (totalNetWorth.CAD || 0) * 0.75;
-    const inr = (totalNetWorth.INR || 0) * 0.012;
-    return usd + cad + inr;
-  };
+  // Convert total to display currency
+  useEffect(() => {
+    let total = 0;
+    for (const [currency, amount] of Object.entries(totalNetWorth)) {
+      if (amount > 0) {
+        total += convertAmount(amount, currency, displayCurrency);
+      }
+    }
+    setConvertedTotal(total);
+  }, [totalNetWorth, displayCurrency, convertAmount]);
 
-  const totalUSD = getTotalUSD();
   const isMonthlyPositive = monthlyChange >= 0;
   const isYearlyPositive = yearlyChange >= 0;
 
@@ -22,9 +28,9 @@ const FamilyNetWorth = ({ familyData }) => {
     <div className="bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg shadow-lg p-8 text-white">
       <h2 className="text-lg font-medium mb-2 opacity-90">Family Net Worth</h2>
       <div className="text-5xl font-bold mb-4">
-        ${totalUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {formatCurrency(convertedTotal, displayCurrency)}
       </div>
-      <p className="text-sm opacity-90 mb-6">USD equivalent across all accounts</p>
+      <p className="text-sm opacity-90 mb-6">{displayCurrency} equivalent across all accounts</p>
 
       <div className="grid grid-cols-2 gap-4">
         {/* Monthly Change */}

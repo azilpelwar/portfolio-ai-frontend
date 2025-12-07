@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Edit, Trash2, ArrowUpDown, ArrowUp, ArrowDown, TrendingUp, TrendingDown } from 'lucide-react';
+import { formatCurrency as formatCurrencyUtil } from '../../utils/formatters';
 
 const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
   const [sortConfig, setSortConfig] = useState({
@@ -7,14 +8,8 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
     direction: 'asc'
   });
 
-  const formatCurrency = (amount, currency) => {
-    const formatters = {
-      USD: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }),
-      CAD: new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }),
-      INR: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-    };
-    
-    return formatters[currency]?.format(amount) || `${amount} ${currency}`;
+  const formatCurrency = (amount, currency, options = {}) => {
+    return formatCurrencyUtil(amount, currency, options);
   };
 
   const formatPercentage = (value) => {
@@ -209,18 +204,18 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-neutral-900 font-medium">
-                      {formatCurrency(holding.averagePurchasePrice, holding.currency)}
+                      {formatCurrency(holding.averagePurchasePrice, holding.currency, { showCode: true })}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-bold text-neutral-900">
-                      {formatCurrency(currentValue, holding.currency)}
+                      {formatCurrency(currentValue, holding.currency, { showCode: true })}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm">
                       <div className="font-semibold">
-                        {formatCurrency(gainLoss, holding.currency)}
+                        {formatCurrency(gainLoss, holding.currency, { showCode: true })}
                       </div>
                       <div className="text-xs">
                         {formatPercentage(gainLossPercent)}

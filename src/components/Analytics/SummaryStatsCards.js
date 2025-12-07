@@ -1,14 +1,66 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Briefcase } from 'lucide-react';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
+import { useCurrency } from '../../contexts/CurrencyContext';
 
-const SummaryStatsCards = ({ summary }) => {
+const SummaryStatsCards = ({ summary, allocation }) => {
+  const { displayCurrency, convertAmount, exchangeRates } = useCurrency();
+  
+  // Convert values to display currency
+  // The backend returns mixed-currency totals, so we need to use currency breakdown
+  // from allocation data if available, otherwise convert assuming USD
+  // Note: useMemo must be called before any early returns (React Hooks rules)
+  const convertedValues = useMemo(() => {
+    if (!summary) {
+      return { totalValue: 0, totalPnl: 0, totalInvested: 0 };
+    }
+    // If we have allocation data with currency breakdown, use it for accurate conversion
+    if (allocation?.byCurrency && allocation.byCurrency.length > 0) {
+      let totalValue = 0;
+      let totalInvested = 0;
+      let totalPnl = 0;
+
+      // Convert each currency's value to display currency
+      allocation.byCurrency.forEach((item) => {
+        const value = item.value || 0;
+        const convertedValue = convertAmount(value, item.currency, displayCurrency);
+        totalValue += convertedValue;
+      });
+
+      // For invested and PnL, we need to estimate from the totals
+      // Since we don't have currency breakdown for these, we'll use the ratio
+      // from totalValue to estimate
+      const originalTotalValue = allocation.byCurrency.reduce((sum, item) => sum + (item.value || 0), 0);
+      const conversionRatio = originalTotalValue > 0 ? totalValue / originalTotalValue : 1;
+
+      totalInvested = (summary.totalInvested || 0) * conversionRatio;
+      totalPnl = (summary.totalPnl || 0) * conversionRatio;
+
+      return { totalValue, totalPnl, totalInvested };
+    }
+
+    // Fallback: assume all values are in USD (not accurate but better than nothing)
+    const totalValue = summary.totalValue || 0;
+    const totalPnl = summary.totalPnl || 0;
+    const totalInvested = summary.totalInvested || 0;
+
+    return {
+      totalValue: convertAmount(totalValue, 'USD', displayCurrency),
+      totalPnl: convertAmount(totalPnl, 'USD', displayCurrency),
+      totalInvested: convertAmount(totalInvested, 'USD', displayCurrency)
+    };
+  }, [summary, summary?.totalValue, summary?.totalPnl, summary?.totalInvested, displayCurrency, convertAmount, exchangeRates, allocation]);
+
+  const convertedTotalValue = convertedValues.totalValue;
+  const convertedTotalPnl = convertedValues.totalPnl;
+  const convertedTotalInvested = convertedValues.totalInvested;
+
   if (!summary) return null;
 
   const cards = [
     {
       title: 'Total Value',
-      value: formatCurrency(summary.totalValue, 'USD'),
+      value: formatCurrency(convertedTotalValue, displayCurrency),
       change: summary.dayChange,
       changePercent: summary.dayChangePercentage,
       icon: DollarSign,
@@ -17,7 +69,7 @@ const SummaryStatsCards = ({ summary }) => {
     },
     {
       title: 'Total P&L',
-      value: formatCurrency(summary.totalPnl, 'USD'),
+      value: formatCurrency(convertedTotalPnl, displayCurrency),
       subtitle: `${formatPercent(summary.returnPercentage)} return`,
       icon: summary.totalPnl >= 0 ? TrendingUp : TrendingDown,
       bgColor: summary.totalPnl >= 0 ? 'bg-accent-50' : 'bg-red-50',
@@ -26,7 +78,7 @@ const SummaryStatsCards = ({ summary }) => {
     {
       title: 'Total Return',
       value: formatPercent(summary.returnPercentage),
-      subtitle: `On ${formatCurrency(summary.totalInvested, 'USD')} invested`,
+      subtitle: `On ${formatCurrency(convertedTotalInvested, displayCurrency)} invested`,
       icon: summary.returnPercentage >= 0 ? TrendingUp : TrendingDown,
       bgColor: summary.returnPercentage >= 0 ? 'bg-accent-50' : 'bg-red-50',
       iconColor: summary.returnPercentage >= 0 ? 'text-accent-600' : 'text-red-600'
@@ -87,6 +139,9 @@ const SummaryStatsCards = ({ summary }) => {
               <p className="text-2xl font-bold text-neutral-900 mb-1">{card.value}</p>
               {card.subtitle && (
                 <p className="text-sm text-neutral-500 mt-1">{card.subtitle}</p>
+              )}
+              {(card.title === 'Total Value' || card.title === 'Total P&L') && (
+                <p className="text-xs text-neutral-400 mt-1">{displayCurrency}</p>
               )}
             </div>
           </div>

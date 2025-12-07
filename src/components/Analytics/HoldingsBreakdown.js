@@ -27,7 +27,7 @@ const HoldingsBreakdown = ({ holdings }) => {
                 <td className="py-3 px-4 text-sm font-medium text-neutral-900">{holding.symbol}</td>
                 <td className="py-3 px-4 text-sm text-neutral-600">{holding.companyName || '-'}</td>
                 <td className="py-3 px-4 text-sm text-right text-neutral-900 font-medium">
-                  {formatCurrency(holding.value, holding.currency)}
+                  {formatCurrency(holding.value, holding.currency, { showCode: true })}
                 </td>
                 <td className="py-3 px-4 text-sm text-right text-neutral-600">
                   {formatPercent(holding.percentage)}
@@ -35,7 +35,7 @@ const HoldingsBreakdown = ({ holdings }) => {
                 <td className={`py-3 px-4 text-sm text-right font-medium ${
                   holding.pnl >= 0 ? 'text-accent-600' : 'text-red-600'
                 }`}>
-                  {formatCurrency(holding.pnl, holding.currency)}
+                  {formatCurrency(holding.pnl, holding.currency, { showCode: true })}
                 </td>
                 <td className={`py-3 px-4 text-sm text-right font-medium ${
                   holding.pnlPercentage >= 0 ? 'text-accent-600' : 'text-red-600'

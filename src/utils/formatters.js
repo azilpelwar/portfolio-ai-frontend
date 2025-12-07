@@ -2,9 +2,10 @@
  * Formatting utilities for currency and numbers
  */
 
-export function formatCurrency(value, currency = 'USD') {
+export function formatCurrency(value, currency = 'USD', options = {}) {
   if (value === null || value === undefined) return '$0.00';
   
+  const { showCode = false } = options;
   const absValue = Math.abs(value);
   const sign = value < 0 ? '-' : '';
   
@@ -23,7 +24,14 @@ export function formatCurrency(value, currency = 'USD') {
     maximumFractionDigits: 2
   });
   
-  return `${sign}${symbol}${formatted}`;
+  const formattedValue = `${sign}${symbol}${formatted}`;
+  
+  // Add currency code if requested
+  if (showCode) {
+    return `${formattedValue} ${currency}`;
+  }
+  
+  return formattedValue;
 }
 
 export function formatPercent(value, decimals = 2) {

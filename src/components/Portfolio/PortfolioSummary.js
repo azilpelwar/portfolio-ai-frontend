@@ -1,16 +1,13 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, BarChart3, Target, Users } from 'lucide-react';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { formatCurrency } from '../../utils/formatters';
+import CurrencySwitch from '../Common/CurrencySwitch';
 
 const PortfolioSummary = ({ portfolioData, isLoading }) => {
-  const formatCurrency = (amount, currency) => {
-    const formatters = {
-      USD: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }),
-      CAD: new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }),
-      INR: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-    };
-    
-    return formatters[currency]?.format(amount) || `${amount} ${currency}`;
-  };
+  const { displayCurrency, convertAmount, convertPortfolioTotals } = useCurrency();
+  const [convertedTotal, setConvertedTotal] = useState(0);
+  const [convertedTotals, setConvertedTotals] = useState({ USD: 0, CAD: 0, INR: 0 });
 
   const formatPercentage = (value) => {
     if (value === null || value === undefined) return 'N/A';
@@ -62,15 +59,37 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
     return portfolioData?.holdings?.length || 0;
   };
 
-  const getTotalValue = () => {
-    const totals = calculateTotals();
-    return Object.values(totals).reduce((sum, value) => sum + value, 0);
-  };
-
   const totals = calculateTotals();
   const topPerformers = getTopPerformers();
   const totalHoldings = getTotalHoldings();
-  const totalValue = getTotalValue();
+
+  // Convert totals to display currency
+  useEffect(() => {
+    const convertTotals = async () => {
+      if (!portfolioData?.holdings || portfolioData.holdings.length === 0) {
+        setConvertedTotal(0);
+        setConvertedTotals({ USD: 0, CAD: 0, INR: 0 });
+        return;
+      }
+
+      // Convert each currency total to display currency
+      const converted = {};
+      for (const [currency, amount] of Object.entries(totals)) {
+        if (amount > 0) {
+          converted[currency] = convertAmount(amount, currency, displayCurrency);
+        } else {
+          converted[currency] = 0;
+        }
+      }
+      setConvertedTotals(converted);
+
+      // Calculate total in display currency
+      const total = Object.values(converted).reduce((sum, value) => sum + value, 0);
+      setConvertedTotal(total);
+    };
+
+    convertTotals();
+  }, [totals, displayCurrency, convertAmount, portfolioData]);
 
   if (isLoading) {
     return (
@@ -89,6 +108,11 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
 
   return (
     <div className="space-y-6">
+      {/* Currency Switch */}
+      <div className="flex justify-end">
+        <CurrencySwitch />
+      </div>
+
       {/* Main Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Total Portfolio Value */}
@@ -131,8 +155,9 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
                 group-hover:text-primary-600
                 transition-colors duration-300
               ">
-                {formatCurrency(totalValue, 'USD')}
+                {formatCurrency(convertedTotal, displayCurrency)}
               </p>
+              <p className="text-xs text-neutral-500 mt-1">{displayCurrency}</p>
             </div>
           </div>
         </div>
@@ -190,7 +215,10 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
             <div>
               <p className="text-sm font-medium text-neutral-600">USD Holdings</p>
               <p className="text-2xl font-bold text-primary-600">
-                {formatCurrency(totals.USD || 0, 'USD')}
+                {formatCurrency(convertedTotals.USD || 0, displayCurrency)}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {formatCurrency(totals.USD || 0, 'USD', { showCode: true })}
               </p>
             </div>
             <div className="p-2 bg-primary-100 rounded-lg">
@@ -210,7 +238,10 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
             <div>
               <p className="text-sm font-medium text-neutral-600">CAD Holdings</p>
               <p className="text-2xl font-bold text-accent-600">
-                {formatCurrency(totals.CAD || 0, 'CAD')}
+                {formatCurrency(convertedTotals.CAD || 0, displayCurrency)}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {formatCurrency(totals.CAD || 0, 'CAD', { showCode: true })}
               </p>
             </div>
             <div className="p-2 bg-accent-100 rounded-lg">
@@ -230,7 +261,10 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
             <div>
               <p className="text-sm font-medium text-neutral-600">INR Holdings</p>
               <p className="text-2xl font-bold text-primary-600">
-                {formatCurrency(totals.INR || 0, 'INR')}
+                {formatCurrency(convertedTotals.INR || 0, displayCurrency)}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {formatCurrency(totals.INR || 0, 'INR', { showCode: true })}
               </p>
             </div>
             <div className="p-2 bg-primary-100 rounded-lg">
@@ -260,7 +294,7 @@ const PortfolioSummary = ({ portfolioData, isLoading }) => {
                   {formatPercentage(holding.gainLossPercent)}
                 </div>
                 <div className="text-sm text-neutral-600">
-                  {formatCurrency(holding.currentValue, holding.currency)}
+                  {formatCurrency(holding.currentValue, holding.currency, { showCode: true })}
                 </div>
               </div>
             ))}

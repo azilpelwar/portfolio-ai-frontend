@@ -1,17 +1,29 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { formatCurrency } from '../../utils/formatters';
 
 const FamilyMemberCard = ({ member }) => {
   const navigate = useNavigate();
+  const { displayCurrency, convertAmount } = useCurrency();
+  const [convertedTotal, setConvertedTotal] = useState(0);
 
-  const getTotalValue = () => {
-    if (!member.totalValue) return 0;
-    const usd = member.totalValue.USD || 0;
-    const cad = (member.totalValue.CAD || 0) * 0.75;
-    const inr = (member.totalValue.INR || 0) * 0.012;
-    return usd + cad + inr;
-  };
+  // Convert total to display currency
+  useEffect(() => {
+    if (!member.totalValue) {
+      setConvertedTotal(0);
+      return;
+    }
+    
+    let total = 0;
+    for (const [currency, amount] of Object.entries(member.totalValue)) {
+      if (amount > 0) {
+        total += convertAmount(amount, currency, displayCurrency);
+      }
+    }
+    setConvertedTotal(total);
+  }, [member.totalValue, displayCurrency, convertAmount]);
 
   const getRelationLabel = (relation) => {
     const labels = {
@@ -37,8 +49,6 @@ const FamilyMemberCard = ({ member }) => {
     return colors[relation] || colors.other;
   };
 
-  const totalValue = getTotalValue();
-
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-4">
@@ -58,9 +68,9 @@ const FamilyMemberCard = ({ member }) => {
       {/* Portfolio Value */}
       <div className="mb-4">
         <p className="text-3xl font-bold text-gray-900">
-          ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {formatCurrency(convertedTotal, displayCurrency)}
         </p>
-        <p className="text-sm text-gray-500">Total portfolio value</p>
+        <p className="text-sm text-gray-500">Total portfolio value ({displayCurrency})</p>
       </div>
 
       {/* Stats */}
