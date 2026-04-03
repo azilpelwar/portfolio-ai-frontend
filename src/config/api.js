@@ -180,7 +180,10 @@ export const getAuthToken = async (skipCache = false) => {
               return cachedToken;
             }
           }
-        } else if (isRefreshingToken || tokenRefreshPromise) {
+        }
+        
+        // If another call is already refreshing, wait for it to complete
+        if (isRefreshingToken || tokenRefreshPromise) {
           // Another call is already refreshing - wait for refresh to complete
           // This ensures we get a fresh token instead of potentially expired cached token
           if (!tokenRefreshPromise) {
@@ -221,37 +224,99 @@ export const getAuthToken = async (skipCache = false) => {
       }
       
       // Cache is empty or expired, get token from Clerk
-      // Note: Even with skipCache: false, Clerk may make a network call on first use or for validation
-      // This is why we use our own cache to avoid unnecessary calls
-      const token = await window.Clerk.session?.getToken({ skipCache: false });
-      if (!token) {
-        throw new Error('No authentication token available');
-      }
-      
-      // Update cache immediately to avoid future Clerk calls
-      cachedToken = token;
-      const { exp, iat } = getTokenTiming(token);
-      cachedTokenExpiration = exp;
-      cachedTokenIssuedAt = iat;
-      
-      // Check if we should proactively refresh (even though we just got it)
-      if (shouldRefreshToken(token)) {
+      // Check if another call is already fetching the token
+      if (tokenRefreshPromise) {
+        // Wait for existing fetch to complete
         try {
-          const freshToken = await window.Clerk.session?.getToken({ skipCache: true });
-          if (freshToken) {
-            cachedToken = freshToken;
-            const { exp: freshExp, iat: freshIat } = getTokenTiming(freshToken);
-            cachedTokenExpiration = freshExp;
-            cachedTokenIssuedAt = freshIat;
-            return freshToken;
+          const token = await tokenRefreshPromise;
+          if (token) {
+            return token;
           }
-        } catch (refreshError) {
-          console.warn('⚠️ Proactive refresh failed:', refreshError);
-          // Return the token we got
+        } catch (error) {
+          // If the promise rejected, clear it and try again
+          tokenRefreshPromise = null;
+          isRefreshingToken = false;
+          throw error;
         }
+        // If it returned null, clear it and continue to create a new one
+        tokenRefreshPromise = null;
       }
       
-      return token;
+      // Create promise synchronously before any await to prevent race conditions
+      // This ensures that concurrent calls will see the promise and wait for it
+      isRefreshingToken = true;
+      const currentPromise = (async () => {
+        try {
+          // Note: Even with skipCache: false, Clerk may make a network call on first use or for validation
+          // This is why we use our own cache to avoid unnecessary calls
+          const token = await window.Clerk.session?.getToken({ skipCache: false });
+          if (!token) {
+            throw new Error('No authentication token available');
+          }
+          
+          // Update cache immediately to avoid future Clerk calls
+          cachedToken = token;
+          const { exp, iat } = getTokenTiming(token);
+          cachedTokenExpiration = exp;
+          cachedTokenIssuedAt = iat;
+          
+          // Check if we should proactively refresh (even though we just got it)
+          if (shouldRefreshToken(token)) {
+            try {
+              const freshToken = await window.Clerk.session?.getToken({ skipCache: true });
+              if (freshToken) {
+                cachedToken = freshToken;
+                const { exp: freshExp, iat: freshIat } = getTokenTiming(freshToken);
+                cachedTokenExpiration = freshExp;
+                cachedTokenIssuedAt = freshIat;
+                return freshToken;
+              }
+            } catch (refreshError) {
+              console.warn('⚠️ Proactive refresh failed:', refreshError);
+              // Return the token we got
+            }
+          }
+          
+          return token;
+        } catch (error) {
+          // Clear promise on error so retry can work
+          if (tokenRefreshPromise === currentPromise) {
+            tokenRefreshPromise = null;
+            isRefreshingToken = false;
+          }
+          throw error;
+        }
+      })();
+      
+      // Assign the promise so concurrent callers can see it
+      // This must happen synchronously before any await to prevent race conditions
+      tokenRefreshPromise = currentPromise;
+      
+      // Wait for the token fetch to complete
+      try {
+        const token = await currentPromise;
+        if (!token) {
+          throw new Error('No authentication token available');
+        }
+        
+        // Clear the promise after a short delay to allow concurrent callers to get the token
+        // Only clear if this is still the current promise (not replaced by another refresh)
+        setTimeout(() => {
+          if (tokenRefreshPromise === currentPromise) {
+            tokenRefreshPromise = null;
+            isRefreshingToken = false;
+          }
+        }, 100);
+        
+        return token;
+      } catch (error) {
+        // Clear promise on error
+        if (tokenRefreshPromise === currentPromise) {
+          tokenRefreshPromise = null;
+          isRefreshingToken = false;
+        }
+        throw error;
+      }
     } catch (error) {
       console.error('❌ Failed to get auth token:', error);
       // Clear cache on error

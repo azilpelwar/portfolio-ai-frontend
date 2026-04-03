@@ -44,16 +44,31 @@ async function fetchAnalytics(action, headers, signal) {
   }
 }
 
+/**
+ * Fetches allocation data.
+ * NOTE: If fetching multiple analytics in parallel, use fetchAllAnalytics() instead
+ * to avoid multiple separate token fetches.
+ */
 export async function fetchAllocationData(signal) {
   const headers = await getAuthHeaders();
   return fetchAnalytics('allocation', headers, signal);
 }
 
+/**
+ * Fetches performance data.
+ * NOTE: If fetching multiple analytics in parallel, use fetchAllAnalytics() instead
+ * to avoid multiple separate token fetches.
+ */
 export async function fetchPerformanceData(signal) {
   const headers = await getAuthHeaders();
   return fetchAnalytics('performance', headers, signal);
 }
 
+/**
+ * Fetches summary data.
+ * NOTE: If fetching multiple analytics in parallel, use fetchAllAnalytics() instead
+ * to avoid multiple separate token fetches.
+ */
 export async function fetchSummaryData(signal) {
   const headers = await getAuthHeaders();
   return fetchAnalytics('summary', headers, signal);

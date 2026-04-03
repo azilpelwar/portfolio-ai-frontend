@@ -19,7 +19,7 @@ const CurrencySwitch = ({ className = '' }) => {
         onChange={(e) => setDisplayCurrency(e.target.value)}
         disabled={isLoadingRates}
         className="
-          px-3 py-1.5
+          pl-3 pr-8 py-1.5
           border border-neutral-300 rounded-lg
           bg-white text-neutral-900 text-sm font-medium
           hover:border-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent

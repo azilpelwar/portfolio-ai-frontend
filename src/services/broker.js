@@ -1,4 +1,4 @@
-import { getApiUrl, getAuthHeaders, handleApiError, clearTokenCache, getAuthToken } from '../config/api';
+import { getApiUrl, getAuthHeaders, handleApiError } from '../config/api';
 
 export const brokerService = {
   // Initiate Kite OAuth flow
@@ -358,51 +358,23 @@ export const brokerService = {
 
   // Get Plaid Connected Institutions
   async getPlaidInstitutions() {
-    const makeRequest = async (forceTokenRefresh = false) => {
-      try {
-        // Force token refresh if requested (for retry after CORS/auth error)
-        const headers = forceTokenRefresh 
-          ? {
-              'Authorization': `Bearer ${await getAuthToken(true)}`,
-              'Content-Type': 'application/json'
-            }
-          : await getAuthHeaders();
-        
-        const response = await fetch(getApiUrl('/plaid'), {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            action: 'get_institutions'
-          })
-        });
-        
-        if (!response.ok) {
-          const error = new Error(`Failed to get Plaid institutions: ${response.statusText}`);
-          error.status = response.status;
-          throw error;
-        }
-        
-        return await response.json();
-      } catch (fetchError) {
-        // Handle CORS errors (which occur when authorizer denies and no CORS headers are present)
-        // CORS errors don't have a status code, so we need to detect them differently
-        if (fetchError.name === 'TypeError' && fetchError.message.includes('fetch')) {
-          // This is likely a CORS error from authorizer denial (403 without CORS headers)
-          // Try refreshing token and retrying once
-          if (!forceTokenRefresh) {
-            console.warn('Possible CORS/auth error, refreshing token and retrying...');
-            // Clear token cache and force refresh
-            clearTokenCache();
-            // Retry with fresh token
-            return await makeRequest(true);
-          }
-          // If retry also fails, throw a more helpful error
-          const authError = new Error('Authentication failed. Please sign in again.');
-          authError.status = 403;
-          throw authError;
-        }
-        throw fetchError;
+    const makeRequest = async () => {
+      const headers = await getAuthHeaders();
+      const response = await fetch(getApiUrl('/plaid'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'get_institutions'
+        })
+      });
+      
+      if (!response.ok) {
+        const error = new Error(`Failed to get Plaid institutions: ${response.statusText}`);
+        error.status = response.status;
+        throw error;
       }
+      
+      return await response.json();
     };
 
     try {
@@ -410,7 +382,7 @@ export const brokerService = {
     } catch (error) {
       console.error('Failed to get Plaid institutions:', error);
       if (error.status) {
-        return await handleApiError(error, () => makeRequest(false));
+        return await handleApiError(error, makeRequest);
       }
       throw new Error('Failed to load connected institutions. Please try again.');
     }

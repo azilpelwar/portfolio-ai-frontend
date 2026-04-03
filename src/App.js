@@ -10,12 +10,14 @@ import BrokersPage from './components/Broker/BrokersPage';
 import FamilyPage from './components/Family/FamilyPage';
 import ChatInterface from './components/Chat/ChatInterface';
 import SettingsPage from './components/Settings/SettingsPage';
+import BankAccountsPage from './components/Bank/BankAccountsPage';
+import GmailOAuthCallback from './components/Bank/GmailOAuthCallback';
 import LandingPage from './components/LandingPage';
 import WaitlistPage from './components/WaitlistPage';
 import LoginPage from './components/Auth/LoginPage';
 import SignupPage from './components/Auth/SignupPage';
 import OAuthCallback from './components/Broker/OAuthCallback';
-import { LayoutDashboard, TrendingUp, Link2, Users, MessageSquare, Settings, Loader2 } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Link2, Users, MessageSquare, Settings, Loader2, Wallet } from 'lucide-react';
 import './App.css';
 
 // Protected Route Component
@@ -52,6 +54,7 @@ function AuthenticatedApp({ children }) {
     if (path === '/overview' || path === '/dashboard' || path === '/analytics') return 'overview';
     if (path === '/portfolio') return 'portfolio';
     if (path === '/brokers') return 'brokers';
+    if (path === '/bank-accounts') return 'bank-accounts';
     if (path === '/family') return 'family';
     if (path === '/chat') return 'chat';
     if (path === '/settings') return 'settings';
@@ -73,6 +76,7 @@ function AuthenticatedApp({ children }) {
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'portfolio', label: 'Holdings', icon: TrendingUp },
     { id: 'brokers', label: 'Brokers', icon: Link2 },
+    { id: 'bank-accounts', label: 'Bank Accounts', icon: Wallet },
     { id: 'family', label: 'Family', icon: Users },
     { id: 'chat', label: 'AI Chat', icon: MessageSquare },
     { id: 'settings', label: 'Settings', icon: Settings }
@@ -143,7 +147,7 @@ function AuthenticatedApp({ children }) {
 
       {/* Mobile Bottom Navigation */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-neutral-200 shadow-lg z-50">
-        <div className="grid grid-cols-6 gap-1 px-2 py-2">
+        <div className="grid grid-cols-7 gap-1 px-2 py-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -251,9 +255,16 @@ function App() {
               <SettingsPage />
             </ProtectedLayout>
           } />
+          <Route path="/bank-accounts" element={
+            <ProtectedLayout>
+              <BankAccountsPage />
+            </ProtectedLayout>
+          } />
           
           {/* Broker OAuth callback */}
           <Route path="/auth/broker/callback" element={<OAuthCallback />} />
+          {/* Gmail OAuth callback */}
+          <Route path="/auth/gmail/callback" element={<GmailOAuthCallback />} />
         </Routes>
           </PortfolioProvider>
         </CurrencyProvider>
