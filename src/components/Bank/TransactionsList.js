@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Search } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
 
 const TransactionsList = ({ transactions, accounts, loading }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -8,16 +8,16 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
         <div className="animate-pulse space-y-4">
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center space-x-4">
-              <div className="w-10 h-10 bg-gray-200 rounded-full"></div>
+            <div key={i} className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-cp-canvas rounded-cp"></div>
               <div className="flex-1 space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-1/3"></div>
-                <div className="h-3 bg-gray-200 rounded w-1/4"></div>
+                <div className="h-4 bg-cp-canvas rounded w-1/3"></div>
+                <div className="h-3 bg-cp-canvas rounded w-1/4"></div>
               </div>
-              <div className="h-4 bg-gray-200 rounded w-20"></div>
+              <div className="h-4 bg-cp-canvas rounded w-20"></div>
             </div>
           ))}
         </div>
@@ -50,22 +50,22 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Transactions</h2>
+        <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">Transactions</h2>
         
         {/* Filters */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <AppIcon name="search" color="var(--cp-text-muted)" size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search transactions..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 bg-cp-card border border-cp-border rounded-cp text-cp-text placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-cp-accent/40 focus:border-cp-accent"
             />
           </div>
 
@@ -73,7 +73,7 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
           <select
             value={selectedAccount}
             onChange={(e) => setSelectedAccount(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="px-4 py-2 bg-cp-card border border-cp-border rounded-cp text-cp-text focus:outline-none focus:ring-2 focus:ring-cp-accent/40 focus:border-cp-accent"
           >
             <option value="all">All Accounts</option>
             {accounts.map(account => (
@@ -87,7 +87,7 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="px-4 py-2 bg-cp-card border border-cp-border rounded-cp text-cp-text focus:outline-none focus:ring-2 focus:ring-cp-accent/40 focus:border-cp-accent"
           >
             <option value="all">All Types</option>
             <option value="credit">Credits</option>
@@ -99,9 +99,9 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
       {/* Transactions list */}
       {filteredTransactions.length === 0 ? (
         <div className="text-center py-12">
-          <Filter className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-600">No transactions found</p>
-          <p className="text-sm text-gray-500 mt-2">
+          <AppIcon name="receipt" size={40} className="text-cp-muted mx-auto mb-4" />
+          <p className="text-cp-muted">No transactions found</p>
+          <p className="text-sm text-cp-muted mt-2">
             {transactions.length === 0 
               ? 'Sync your Gmail to see transactions' 
               : 'Try adjusting your filters'}
@@ -112,41 +112,41 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
           {filteredTransactions.map(txn => (
             <div
               key={txn.id}
-              className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              className="flex items-center justify-between p-4 border border-cp-border rounded-cp hover:bg-cp-canvas transition-colors"
             >
               {/* Left side */}
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center gap-4">
                 {/* Icon */}
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                <div className={`w-10 h-10 rounded-cp flex items-center justify-center border border-cp-border ${
                   txn.transaction_type === 'credit' 
-                    ? 'bg-green-100' 
-                    : 'bg-red-100'
+                    ? 'bg-cp-canvas' 
+                    : 'bg-cp-canvas'
                 }`}>
                   {txn.transaction_type === 'credit' ? (
-                    <ArrowDownCircle className="w-5 h-5 text-green-600" />
+                    <AppIcon name="piggy" size={18} className="text-cp-gain" />
                   ) : (
-                    <ArrowUpCircle className="w-5 h-5 text-red-600" />
+                    <AppIcon name="exchange" size={18} className="text-cp-loss" />
                   )}
                 </div>
 
                 {/* Details */}
                 <div>
-                  <p className="font-medium text-gray-900">
+                  <p className="font-medium text-cp-text">
                     {txn.description || 'Transaction'}
                   </p>
-                  <div className="flex items-center space-x-3 mt-1">
-                    <p className="text-sm text-gray-600">{txn.bank_name}</p>
-                    <span className="text-gray-400">•</span>
-                    <p className="text-sm text-gray-600">
+                  <div className="flex items-center gap-3 mt-1">
+                    <p className="text-sm text-cp-muted">{txn.bank_name}</p>
+                    <span className="text-cp-muted">•</span>
+                    <p className="text-sm text-cp-muted">
                       {new Date(txn.transaction_date).toLocaleDateString()}
                     </p>
                     {txn.confidence_score && (
                       <>
-                        <span className="text-gray-400">•</span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${
+                        <span className="text-cp-muted">•</span>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-md border font-medium ${
                           txn.confidence_score >= 0.9 
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-yellow-100 text-yellow-800'
+                            ? 'bg-cp-canvas text-cp-gain border-cp-border'
+                            : 'bg-cp-canvas text-cp-muted border-cp-border'
                         }`}>
                           {Math.round(txn.confidence_score * 100)}% confidence
                         </span>
@@ -158,16 +158,16 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
 
               {/* Right side - Amount */}
               <div className="text-right">
-                <p className={`text-lg font-semibold ${
+                <p className={`text-[15px] font-medium tabular-nums ${
                   txn.transaction_type === 'credit' 
-                    ? 'text-green-600' 
-                    : 'text-red-600'
+                    ? 'text-cp-gain' 
+                    : 'text-cp-loss'
                 }`}>
                   {txn.transaction_type === 'credit' ? '+' : '-'}
                   {getCurrencySymbol(txn.currency)}{formatAmount(txn.amount)}
                 </p>
                 {txn.balance_after && (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-cp-muted tabular-nums">
                     Balance: {getCurrencySymbol(txn.currency)}{formatAmount(txn.balance_after)}
                   </p>
                 )}
@@ -179,7 +179,7 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
 
       {/* Results count */}
       {filteredTransactions.length > 0 && (
-        <div className="mt-4 text-center text-sm text-gray-600">
+        <div className="mt-4 text-center text-sm text-cp-muted">
           Showing {filteredTransactions.length} of {transactions.length} transactions
         </div>
       )}
@@ -188,4 +188,3 @@ const TransactionsList = ({ transactions, accounts, loading }) => {
 };
 
 export default TransactionsList;
-

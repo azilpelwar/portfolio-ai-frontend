@@ -1,7 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Send, Bot, User, TrendingUp } from 'lucide-react';
 import { usePortfolio } from '../../contexts/PortfolioContext';
 import { API_CONFIG, validateConfig, getAuthHeaders } from '../../config/api';
+import { AppIcon } from '../../design/Icons';
+import { IconWell } from '../../design/IconWell';
+import { lightPalette } from '../../design/tokens';
+import { Button } from '../Common/Button';
 
 const ChatInterface = () => {
   const { portfolioData: contextPortfolioData, loadPortfolio } = usePortfolio();
@@ -169,41 +172,34 @@ const ChatInterface = () => {
 
 
   return (
-    <div className="flex flex-col h-screen bg-neutral-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-neutral-200 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-8 w-8 text-primary-600" />
-            <h1 className="text-2xl font-bold text-neutral-900">Portfolio AI Assistant</h1>
-          </div>
+    <div className="flex flex-col h-screen bg-cp-canvas">
+      <div className="bg-cp-card border-b border-cp-border px-6 py-4">
+        <div className="flex items-center gap-3 max-w-4xl mx-auto">
+          <IconWell palette={lightPalette} tone="accent" size={36} radius={9}>
+            <AppIcon name="chat" color={lightPalette.accent} size={18} />
+          </IconWell>
+          <h1 className="text-[22px] sm:text-[24px] font-medium text-cp-text tracking-tight">
+            Portfolio AI Assistant
+          </h1>
         </div>
-        
 
-
-        {/* API Configuration */}
-        <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            AI Analysis API Gateway URL:
+        <div className="mt-4 max-w-4xl mx-auto p-3 bg-cp-canvas border border-cp-border rounded-cp">
+          <label className="block text-[13px] font-medium text-cp-muted mb-2">
+            AI Analysis API Gateway URL
           </label>
           <input
             type="text"
             value={apiUrl}
             onChange={(e) => setApiUrl(e.target.value)}
             placeholder="https://your-api-id.execute-api.us-east-1.amazonaws.com/dev/analyze"
-            className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2.5 bg-cp-card border border-cp-border rounded-cp text-cp-text text-[15px] placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent"
           />
-          <p className="text-xs text-neutral-600 mt-1">
+          <p className="text-xs text-cp-muted mt-1.5">
             Get this from your Serverless deployment output
           </p>
         </div>
       </div>
 
-
-
-
-
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="space-y-4 max-w-4xl mx-auto">
           {messages.map((message) => (
@@ -212,22 +208,32 @@ const ChatInterface = () => {
               className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div className={`flex gap-3 max-w-3xl ${message.type === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-                  message.type === 'user' 
-                    ? 'bg-primary-500 text-white' 
-                    : 'bg-neutral-200 text-neutral-600'
-                }`}>
-                  {message.type === 'user' ? <User size={16} /> : <Bot size={16} />}
+                <div
+                  className={`flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center border ${
+                    message.type === 'user'
+                      ? 'bg-cp-accent border-cp-accent text-white'
+                      : 'bg-cp-card border-cp-border text-cp-muted'
+                  }`}
+                >
+                  <AppIcon
+                    name={message.type === 'user' ? 'user' : 'bot'}
+                    size={16}
+                    color="currentColor"
+                  />
                 </div>
-                <div className={`px-4 py-3 rounded-lg ${
-                  message.type === 'user'
-                    ? 'bg-primary-500 text-white'
-                    : 'bg-white border border-neutral-200 text-neutral-800'
-                }`}>
-                  <div className="whitespace-pre-wrap">{message.content}</div>
-                  <div className={`text-xs mt-2 ${
-                    message.type === 'user' ? 'text-primary-100' : 'text-neutral-500'
-                  }`}>
+                <div
+                  className={`px-4 py-3 rounded-cp-md ${
+                    message.type === 'user'
+                      ? 'bg-cp-accent text-white'
+                      : 'bg-cp-card border border-cp-border text-cp-text'
+                  }`}
+                >
+                  <div className="whitespace-pre-wrap text-[15px] leading-relaxed">{message.content}</div>
+                  <div
+                    className={`text-xs mt-2 tabular-nums ${
+                      message.type === 'user' ? 'text-white/70' : 'text-cp-muted'
+                    }`}
+                  >
                     {message.timestamp.toLocaleTimeString()}
                   </div>
                 </div>
@@ -238,13 +244,13 @@ const ChatInterface = () => {
           {isLoading && (
             <div className="flex justify-start">
               <div className="flex gap-3 max-w-3xl">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-200 text-neutral-600 flex items-center justify-center">
-                  <Bot size={16} />
+                <div className="flex-shrink-0 w-8 h-8 rounded-[8px] bg-cp-card border border-cp-border text-cp-muted flex items-center justify-center">
+                  <AppIcon name="bot" size={16} color="currentColor" />
                 </div>
-                <div className="px-4 py-3 rounded-lg bg-white border border-neutral-200">
+                <div className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border">
                   <div className="flex items-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-500"></div>
-                    <span className="text-neutral-600">AI is analyzing your portfolio...</span>
+                    <AppIcon name="spinner" size={16} color="var(--cp-accent)" className="animate-spin" />
+                    <span className="text-cp-muted text-[15px]">AI is analyzing your portfolio...</span>
                   </div>
                 </div>
               </div>
@@ -254,17 +260,17 @@ const ChatInterface = () => {
         </div>
       </div>
 
-      {/* Suggested Questions */}
       {messages.length <= 1 && (
         <div className="px-6 py-2">
           <div className="max-w-4xl mx-auto">
-            <p className="text-sm text-neutral-600 mb-3">Try asking:</p>
+            <p className="text-sm text-cp-muted mb-3">Try asking:</p>
             <div className="flex flex-wrap gap-2">
               {suggestedQuestions.map((question, index) => (
                 <button
                   key={index}
+                  type="button"
                   onClick={() => setInputMessage(question)}
-                  className="px-3 py-1 text-sm bg-neutral-100 hover:bg-neutral-200 rounded-full transition-colors"
+                  className="px-3 py-1.5 text-[13px] bg-cp-card border border-cp-border text-cp-muted hover:text-cp-text hover:border-primary-300 rounded-full transition-colors"
                 >
                   {question}
                 </button>
@@ -274,8 +280,7 @@ const ChatInterface = () => {
         </div>
       )}
 
-      {/* Input */}
-      <div className="bg-white border-t border-neutral-200 px-6 py-4">
+      <div className="bg-cp-card border-t border-cp-border px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <textarea
@@ -283,18 +288,17 @@ const ChatInterface = () => {
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Ask me about your portfolio..."
-              className="flex-1 px-4 py-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
+              className="flex-1 px-4 py-3 bg-cp-canvas border border-cp-border rounded-cp text-cp-text placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent resize-none text-[15px]"
               rows="1"
               disabled={isLoading}
             />
-            <button
+            <Button
               onClick={sendMessage}
               disabled={isLoading || !inputMessage.trim()}
-              className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 click-scale shadow-sm hover:shadow-md"
+              icon={<AppIcon name="send" size={16} color="currentColor" />}
             >
-              <Send size={16} />
               Send
-            </button>
+            </Button>
           </div>
         </div>
       </div>

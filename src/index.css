@@ -4,16 +4,58 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --cp-canvas: #f7f8fa;
+  --cp-card: #ffffff;
+  --cp-border: #e2e4e9;
+  --cp-text: #14161a;
+  --cp-text-muted: #5c6270;
+  --cp-accent: #2563eb;
+  --cp-gain: #059669;
+  --cp-loss: #dc2626;
+  --cp-radius-sm: 6px;
+  --cp-radius: 10px;
+  --cp-radius-md: 12px;
+  --cp-radius-lg: 16px;
+  --cp-max: 1180px;
+}
+
+[data-theme="dark"] {
+  --cp-canvas: #0f1115;
+  --cp-card: #181b21;
+  --cp-border: #2a2e37;
+  --cp-text: #edeef0;
+  --cp-text-muted: #9a9fa8;
+  --cp-gain: #10b981;
+  --cp-loss: #ef4444;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cp-canvas: #0f1115;
+    --cp-card: #181b21;
+    --cp-border: #2a2e37;
+    --cp-text: #edeef0;
+    --cp-text-muted: #9a9fa8;
+    --cp-gain: #10b981;
+    --cp-loss: #ef4444;
+  }
+}
+
 @layer base {
   * {
-    @apply border-neutral-200;
+    border-color: var(--cp-border);
   }
 
   body {
-    @apply bg-neutral-50 text-neutral-900 font-sans antialiased;
+    @apply font-sans antialiased;
     margin: 0;
+    background: var(--cp-canvas);
+    color: var(--cp-text);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background 0.3s ease, color 0.3s ease;
   }
 
   html {
@@ -21,7 +63,8 @@
   }
 
   *:focus-visible {
-    @apply outline-none ring-2 ring-primary-500 ring-offset-2;
+    outline: none;
+    box-shadow: 0 0 0 2px var(--cp-canvas), 0 0 0 4px color-mix(in srgb, var(--cp-accent) 45%, transparent);
   }
 
   code {
@@ -30,13 +73,6 @@
 }
 
 @layer utilities {
-  .hover-lift {
-    @apply transition-all duration-200 ease-out;
-  }
-  .hover-lift:hover {
-    @apply -translate-y-1 shadow-lg;
-  }
-
   .click-scale {
     @apply transition-transform duration-150 ease-out;
   }
@@ -44,12 +80,17 @@
     @apply scale-[0.98];
   }
 
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary-500 to-accent-500 bg-clip-text text-transparent;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
   .shimmer {
-    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--cp-border) 40%, transparent) 25%,
+      color-mix(in srgb, var(--cp-border) 70%, transparent) 50%,
+      color-mix(in srgb, var(--cp-border) 40%, transparent) 75%
+    );
     background-size: 1000px 100%;
     animation: shimmer 2s infinite;
   }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { bankService } from '../../services/bank';
+import { AppIcon } from '../../design/Icons';
 
 // Shared promise to prevent duplicate calls in React Strict Mode
 // All component instances will share the same initial status check
@@ -165,12 +165,12 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6 animate-pulse">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+      <div className="bg-cp-card rounded-cp-md border border-cp-border p-6 animate-pulse">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-cp-canvas rounded-cp"></div>
           <div className="flex-1 space-y-2">
-            <div className="h-4 bg-gray-200 rounded w-1/3"></div>
-            <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+            <div className="h-4 bg-cp-canvas rounded w-1/3"></div>
+            <div className="h-3 bg-cp-canvas rounded w-1/2"></div>
           </div>
         </div>
       </div>
@@ -181,37 +181,37 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
   const isConnected = status?.connected === true && status?.isActive === true;
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <div className="flex items-start justify-between">
+    <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
+      <div className="flex items-start justify-between gap-4">
         {/* Left side - Icon and status */}
-        <div className="flex items-start space-x-4">
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-            isConnected ? 'bg-green-100' : 'bg-gray-100'
+        <div className="flex items-start gap-4">
+          <div className={`w-10 h-10 rounded-cp flex items-center justify-center border border-cp-border ${
+            isConnected ? 'bg-cp-canvas' : 'bg-cp-canvas'
           }`}>
-            <Mail className={`w-6 h-6 ${isConnected ? 'text-green-600' : 'text-gray-400'}`} />
+            <AppIcon name="mail" size={18} className={isConnected ? 'text-cp-gain' : 'text-cp-muted'} />
           </div>
           
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
+            <h3 className="text-lg font-medium text-cp-text mb-1 tracking-tight">
               Gmail Connection
             </h3>
             
             {isConnected ? (
               <div className="space-y-1">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  <span className="text-sm text-gray-600">Connected: {status.email}</span>
+                <div className="flex items-center gap-2">
+                  <AppIcon name="check" size={14} className="text-cp-gain" />
+                  <span className="text-sm text-cp-muted">Connected: {status.email}</span>
                 </div>
                 {status.lastSync && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-cp-muted">
                     Last synced: {new Date(status.lastSync).toLocaleString()}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="flex items-center space-x-2">
-                <XCircle className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-600">Not connected</span>
+              <div className="flex items-center gap-2">
+                <AppIcon name="mail" size={14} className="text-cp-muted" />
+                <span className="text-sm text-cp-muted">Not connected</span>
               </div>
             )}
           </div>
@@ -223,14 +223,14 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
             <button
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="px-4 py-2 text-sm font-medium text-red-600 border border-red-300 rounded-lg hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium text-cp-loss border border-cp-border rounded-cp hover:bg-cp-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {disconnecting ? 'Disconnecting...' : 'Disconnect'}
             </button>
           ) : (
             <button
               onClick={handleConnect}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+              className="px-4 py-2 text-sm font-medium text-white bg-cp-accent rounded-cp hover:opacity-90 transition-opacity"
             >
               Connect Gmail
             </button>
@@ -240,13 +240,13 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
 
       {/* Error message */}
       {error && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start space-x-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+        <div className="mt-4 p-3 bg-cp-canvas border border-cp-border rounded-cp flex items-start gap-2">
+          <AppIcon name="comment" size={18} className="text-cp-loss flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm text-red-800">{error}</p>
+            <p className="text-sm text-cp-loss">{error}</p>
             <button
               onClick={checkStatus}
-              className="text-xs text-red-600 hover:text-red-800 mt-1 font-medium"
+              className="text-xs text-cp-accent hover:opacity-80 mt-1 font-medium"
             >
               Try again
             </button>
@@ -256,8 +256,8 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
 
       {/* Help text */}
       {!isConnected && !error && (
-        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-sm text-blue-800">
+        <div className="mt-4 p-3 bg-cp-canvas border border-cp-border rounded-cp">
+          <p className="text-sm text-cp-muted">
             Connect your Gmail to automatically sync bank transaction emails and track your cash balances.
           </p>
         </div>
@@ -267,4 +267,3 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }) => {
 };
 
 export default GmailConnectionCard;
-

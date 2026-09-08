@@ -1,10 +1,13 @@
 import React, { useMemo } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, Briefcase } from 'lucide-react';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
 import { useCurrency } from '../../contexts/CurrencyContext';
+import { AppIcon } from '../../design/Icons';
+import { IconWell } from '../../design/IconWell';
+import { lightPalette } from '../../design/tokens';
 
 const SummaryStatsCards = ({ summary, allocation }) => {
   const { displayCurrency, convertAmount, exchangeRates } = useCurrency();
+  const p = lightPalette;
   
   // Convert values to display currency
   // The backend returns mixed-currency totals, so we need to use currency breakdown
@@ -63,93 +66,79 @@ const SummaryStatsCards = ({ summary, allocation }) => {
       value: formatCurrency(convertedTotalValue, displayCurrency),
       change: summary.dayChange,
       changePercent: summary.dayChangePercentage,
-      icon: DollarSign,
-      bgColor: 'bg-primary-50',
-      iconColor: 'text-primary-600'
+      icon: 'wallet',
+      tone: 'accent',
+      iconColor: p.accent,
     },
     {
       title: 'Total P&L',
       value: formatCurrency(convertedTotalPnl, displayCurrency),
       subtitle: `${formatPercent(summary.returnPercentage)} return`,
-      icon: summary.totalPnl >= 0 ? TrendingUp : TrendingDown,
-      bgColor: summary.totalPnl >= 0 ? 'bg-accent-50' : 'bg-red-50',
-      iconColor: summary.totalPnl >= 0 ? 'text-accent-600' : 'text-red-600'
+      icon: 'pulse',
+      tone: summary.totalPnl >= 0 ? 'success' : 'muted',
+      iconColor: summary.totalPnl >= 0 ? p.gain : p.loss,
+      valueClass: summary.totalPnl >= 0 ? 'text-cp-gain' : 'text-cp-loss',
     },
     {
       title: 'Total Return',
       value: formatPercent(summary.returnPercentage),
       subtitle: `On ${formatCurrency(convertedTotalInvested, displayCurrency)} invested`,
-      icon: summary.returnPercentage >= 0 ? TrendingUp : TrendingDown,
-      bgColor: summary.returnPercentage >= 0 ? 'bg-accent-50' : 'bg-red-50',
-      iconColor: summary.returnPercentage >= 0 ? 'text-accent-600' : 'text-red-600'
+      icon: 'chart',
+      tone: summary.returnPercentage >= 0 ? 'success' : 'muted',
+      iconColor: summary.returnPercentage >= 0 ? p.gain : p.loss,
+      valueClass: summary.returnPercentage >= 0 ? 'text-cp-gain' : 'text-cp-loss',
     },
     {
       title: 'Holdings',
       value: summary.holdingsCount || 0,
       subtitle: `${summary.currenciesCount || 0} ${(summary.currenciesCount || 0) === 1 ? 'currency' : 'currencies'}, ${summary.brokersCount || 0} ${(summary.brokersCount || 0) === 1 ? 'broker' : 'brokers'}`,
-      icon: Briefcase,
-      bgColor: 'bg-purple-50',
-      iconColor: 'text-purple-600'
+      icon: 'briefcase',
+      tone: 'muted',
+      iconColor: p.textSecondary,
     }
   ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {cards.map((card, index) => {
-        const Icon = card.icon;
-        return (
-          <div
-            key={index}
-            className="
-              bg-gradient-to-br from-white to-neutral-50
-              rounded-xl
-              border border-neutral-200
-              p-6
-              shadow-sm hover:shadow-xl
-              transform hover:-translate-y-2
-              transition-all duration-300
-              group
-              relative overflow-hidden
-              animate-fade-in
-            "
-            style={{ animationDelay: `${index * 100}ms` }}
-          >
-            {/* Animated background gradient */}
-            <div className="
-              absolute inset-0 
-              bg-gradient-to-br from-primary-50/50 to-accent-50/50
-              opacity-0 group-hover:opacity-100
-              transition-opacity duration-500
-            " />
-            
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 ${card.bgColor} rounded-lg`}>
-                  <Icon className={`w-6 h-6 ${card.iconColor}`} />
-                </div>
-                {card.changePercent !== undefined && card.changePercent !== null && (
-                  <div className={`flex items-center text-sm font-medium ${
-                    card.changePercent >= 0 ? 'text-accent-600' : 'text-red-600'
-                  }`}>
-                    {card.changePercent >= 0 ? '+' : ''}{formatPercent(card.changePercent)}
-                  </div>
-                )}
+      {cards.map((card, index) => (
+        <div
+          key={index}
+          className="bg-cp-card border border-cp-border rounded-cp-md p-6 animate-fade-in"
+          style={{ animationDelay: `${index * 100}ms` }}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <IconWell palette={p} tone={card.tone} size={36} radius={9}>
+              <AppIcon name={card.icon} color={card.iconColor} size={18} />
+            </IconWell>
+            {card.changePercent !== undefined && card.changePercent !== null && (
+              <div
+                className={`flex items-center text-sm font-medium tabular-nums ${
+                  card.changePercent >= 0 ? 'text-cp-gain' : 'text-cp-loss'
+                }`}
+              >
+                {card.changePercent >= 0 ? '+' : ''}
+                {formatPercent(card.changePercent)}
               </div>
-              <h3 className="text-sm font-medium text-neutral-600 mb-1">{card.title}</h3>
-              <p className="text-2xl font-bold text-neutral-900 mb-1">{card.value}</p>
-              {card.subtitle && (
-                <p className="text-sm text-neutral-500 mt-1">{card.subtitle}</p>
-              )}
-              {(card.title === 'Total Value' || card.title === 'Total P&L') && (
-                <p className="text-xs text-neutral-400 mt-1">{displayCurrency}</p>
-              )}
-            </div>
+            )}
           </div>
-        );
-      })}
+          <h3 className="text-[13px] font-medium text-cp-muted mb-1">{card.title}</h3>
+          <p
+            className={`text-2xl font-medium tracking-tight tabular-nums mb-1 ${
+              card.valueClass || 'text-cp-text'
+            }`}
+          >
+            {card.value}
+          </p>
+          {card.subtitle && (
+            <p className="text-sm text-cp-muted mt-1">{card.subtitle}</p>
+          )}
+          {(card.title === 'Total Value' || card.title === 'Total P&L') && (
+            <p className="text-xs text-cp-muted mt-1">{displayCurrency}</p>
+          )}
+        </div>
+      ))}
     </div>
   );
 };
 
 export default SummaryStatsCards;
-

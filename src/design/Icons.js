@@ -1,0 +1,124 @@
+import React from 'react';
+import {
+  LiaArrowDownSolid,
+  LiaArrowRightSolid,
+  LiaArrowUpSolid,
+  LiaBellSolid,
+  LiaBoltSolid,
+  LiaBriefcaseSolid,
+  LiaCalendarSolid,
+  LiaChartBarSolid,
+  LiaChartLineSolid,
+  LiaCheckSolid,
+  LiaChevronDownSolid,
+  LiaCogSolid,
+  LiaCommentDotsSolid,
+  LiaCommentsSolid,
+  LiaDollarSignSolid,
+  LiaDownloadSolid,
+  LiaEditSolid,
+  LiaEnvelopeSolid,
+  LiaExchangeAltSolid,
+  LiaExclamationCircleSolid,
+  LiaExclamationTriangleSolid,
+  LiaExternalLinkAltSolid,
+  LiaFileAltSolid,
+  LiaFileCsvSolid,
+  LiaFilterSolid,
+  LiaGlobeSolid,
+  LiaLinkSolid,
+  LiaLockSolid,
+  LiaMagicSolid,
+  LiaPaperPlaneSolid,
+  LiaPiggyBankSolid,
+  LiaPlusSolid,
+  LiaReceiptSolid,
+  LiaRobotSolid,
+  LiaSaveSolid,
+  LiaSearchSolid,
+  LiaSortSolid,
+  LiaSpinnerSolid,
+  LiaSyncSolid,
+  LiaTachometerAltSolid,
+  LiaTimesSolid,
+  LiaTrashSolid,
+  LiaUniversitySolid,
+  LiaUserSolid,
+  LiaUsersSolid,
+  LiaWalletSolid,
+} from 'react-icons/lia';
+
+/** Semantic icon names → Icons8 Line Awesome (react-icons/lia). */
+const ICON_MAP = {
+  pulse: LiaChartLineSolid,
+  sync: LiaSyncSolid,
+  chat: LiaCommentsSolid,
+  group: LiaUsersSolid,
+  wallet: LiaWalletSolid,
+  receipt: LiaReceiptSolid,
+  globe: LiaGlobeSolid,
+  lock: LiaLockSolid,
+  spark: LiaMagicSolid,
+  check: LiaCheckSolid,
+  mail: LiaEnvelopeSolid,
+  bolt: LiaBoltSolid,
+  // Nav / app chrome
+  overview: LiaTachometerAltSolid,
+  holdings: LiaChartLineSolid,
+  brokers: LiaLinkSolid,
+  bank: LiaUniversitySolid,
+  family: LiaUsersSolid,
+  settings: LiaCogSolid,
+  chart: LiaChartBarSolid,
+  exchange: LiaExchangeAltSolid,
+  piggy: LiaPiggyBankSolid,
+  plus: LiaPlusSolid,
+  trash: LiaTrashSolid,
+  spinner: LiaSpinnerSolid,
+  comment: LiaCommentDotsSolid,
+  // App interior
+  search: LiaSearchSolid,
+  external: LiaExternalLinkAltSolid,
+  filter: LiaFilterSolid,
+  edit: LiaEditSolid,
+  close: LiaTimesSolid,
+  alert: LiaExclamationCircleSolid,
+  chevronDown: LiaChevronDownSolid,
+  file: LiaFileAltSolid,
+  csv: LiaFileCsvSolid,
+  briefcase: LiaBriefcaseSolid,
+  sort: LiaSortSolid,
+  arrowUp: LiaArrowUpSolid,
+  arrowDown: LiaArrowDownSolid,
+  user: LiaUserSolid,
+  arrowRight: LiaArrowRightSolid,
+  send: LiaPaperPlaneSolid,
+  bell: LiaBellSolid,
+  save: LiaSaveSolid,
+  download: LiaDownloadSolid,
+  warning: LiaExclamationTriangleSolid,
+  calendar: LiaCalendarSolid,
+  dollar: LiaDollarSignSolid,
+  bot: LiaRobotSolid,
+};
+
+/**
+ * Line Awesome icon sized for CapitalPulse wells.
+ * Prefer this over hand-drawn SVGs or mixed Lucide fills.
+ */
+export function AppIcon({ name, color, size = 18, style, className }) {
+  const Icon = ICON_MAP[name];
+  if (!Icon) return null;
+
+  return (
+    <Icon
+      size={size}
+      color={color}
+      style={{ flexShrink: 0, ...style }}
+      className={className}
+      aria-hidden
+    />
+  );
+}
+
+export { ICON_MAP };

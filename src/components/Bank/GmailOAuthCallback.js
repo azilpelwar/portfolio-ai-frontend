@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
 import { getApiUrl, getAuthToken } from '../../config/api';
+import { AppIcon } from '../../design/Icons';
 
 /**
  * Gmail OAuth Callback Handler
@@ -98,25 +98,22 @@ const GmailOAuthCallback = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        <div className="bg-white rounded-lg border-2 border-blue-200 p-8 text-center">
-          <div className="flex justify-center mb-6">
-            <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
-          </div>
-          
-          <h1 className="text-2xl font-bold text-neutral-900 mb-4">
-            Completing Gmail Connection...
-          </h1>
-          
-          <p className="text-neutral-600">
-            Please wait while we connect your Gmail account.
-          </p>
+    <div className="min-h-screen bg-cp-canvas flex items-center justify-center px-4">
+      <div className="max-w-md w-full text-center">
+        <div className="flex justify-center mb-6">
+          <AppIcon name="spinner" size={40} className="text-cp-accent animate-spin" />
         </div>
+        
+        <h1 className="text-2xl font-medium text-cp-text mb-3 tracking-tight">
+          Completing Gmail Connection...
+        </h1>
+        
+        <p className="text-cp-muted text-[15px]">
+          Please wait while we connect your Gmail account.
+        </p>
       </div>
     </div>
   );
 };
 
 export default GmailOAuthCallback;
-

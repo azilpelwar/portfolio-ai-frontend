@@ -9,49 +9,36 @@ export const Button = ({
   className = '',
   ...props
 }) => {
-  const baseStyles = "font-semibold rounded-xl transition-all duration-200 relative overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2";
+  const baseStyles =
+    'font-medium rounded-cp transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2';
 
   const variants = {
-    primary: "bg-primary-500 hover:bg-primary-600 text-white shadow-md hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]",
-    secondary: "bg-white hover:bg-neutral-50 text-neutral-800 border-2 border-neutral-300 hover:border-neutral-400 shadow-sm hover:shadow-md transform hover:scale-[1.02] active:scale-[0.98]",
-    ghost: "text-neutral-700 hover:text-primary-600 hover:bg-neutral-50 transform hover:scale-[1.02] active:scale-[0.98]",
-    danger: "bg-red-500 hover:bg-red-600 text-white shadow-md hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]",
-    accent: "bg-accent-500 hover:bg-accent-600 text-white shadow-md hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]",
+    primary: 'bg-cp-accent text-white hover:opacity-90',
+    secondary:
+      'bg-transparent text-cp-text border border-cp-border hover:border-primary-300',
+    ghost: 'text-cp-muted hover:text-cp-text hover:bg-cp-canvas',
+    danger: 'bg-cp-loss text-white hover:opacity-90',
+    accent: 'bg-cp-gain text-white hover:opacity-90',
   };
 
   const sizes = {
-    sm: "px-4 py-2 text-sm",
-    md: "px-6 py-3 text-base",
-    lg: "px-8 py-4 text-lg",
+    sm: 'px-3 py-2 text-sm',
+    md: 'px-5 py-2.5 text-[15px]',
+    lg: 'px-6 py-3.5 text-base',
   };
-
-  const showShine = variant === 'primary' || variant === 'accent' || variant === 'danger';
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
-      disabled={loading}
+      className={`${baseStyles} ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`}
+      disabled={loading || props.disabled}
       {...props}
     >
-      <span className="relative z-10 flex items-center justify-center gap-2">
-        {loading ? (
-          <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-        ) : (
-          <>
-            {icon && <span>{icon}</span>}
-            {children}
-          </>
-        )}
-      </span>
-      {/* Shine effect on hover */}
-      {showShine && !loading && (
-        <span className="
-          absolute inset-0 
-          bg-gradient-to-r from-transparent via-white/20 to-transparent
-          translate-x-[-100%] group-hover:translate-x-[100%]
-          transition-transform duration-700 ease-in-out
-        " />
+      {loading ? (
+        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+      ) : (
+        icon
       )}
+      {children}
     </button>
   );
 };

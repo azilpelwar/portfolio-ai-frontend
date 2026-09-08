@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ExternalLink, RefreshCw, X, CheckCircle, AlertCircle, Loader2, Plus } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
 import { brokerService } from '../../services/broker';
 import { getBrokerConfig } from '../../config/brokers';
 import PlaidLink from './PlaidLink';
@@ -120,24 +120,24 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
   // Special rendering for Plaid - it uses a modal flow and manages multiple institutions
   if (brokerId === 'plaid') {
     return (
-      <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 hover:shadow-lg transition-all duration-300">
+      <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 bg-gradient-to-r ${brokerConfig.colors.primary} rounded-lg flex items-center justify-center shadow-sm`}>
-              <span className="text-white font-bold text-sm">{brokerConfig.logo}</span>
+            <div className={`w-10 h-10 ${brokerConfig.colors.primary} rounded-cp flex items-center justify-center`}>
+              <span className="text-white font-medium text-sm">{brokerConfig.logo}</span>
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-neutral-900">{brokerConfig.name}</h3>
-              <p className="text-sm text-neutral-600 font-medium">{brokerConfig.provider}</p>
+              <h3 className="text-lg font-medium text-cp-text tracking-tight">{brokerConfig.name}</h3>
+              <p className="text-sm text-cp-muted">{brokerConfig.provider}</p>
             </div>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <div className="flex items-center">
-              <AlertCircle className="w-4 h-4 text-red-500 mr-2" />
-              <p className="text-sm text-red-700 font-medium">{error}</p>
+          <div className="mb-4 p-3 bg-cp-canvas border border-cp-border rounded-cp">
+            <div className="flex items-center gap-2">
+              <AppIcon name="comment" size={16} className="text-cp-loss" />
+              <p className="text-sm text-cp-loss font-medium">{error}</p>
             </div>
           </div>
         )}
@@ -146,16 +146,16 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
         {!showPlaidLink && (
           <button
             onClick={() => setShowPlaidLink(true)}
-            className={`w-full bg-gradient-to-r ${brokerConfig.colors.primary} hover:${brokerConfig.colors.primaryHover} text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 shadow-sm hover:shadow-md mb-4`}
+            className={`w-full ${brokerConfig.colors.primary} ${brokerConfig.colors.primaryHover} text-white font-medium py-3 px-4 rounded-cp transition-opacity duration-200 flex items-center justify-center gap-2 mb-4`}
           >
-            <Plus className="w-4 h-4" />
+            <AppIcon name="plus" size={16} />
             <span>Connect US/Canadian Broker</span>
           </button>
         )}
 
         {/* Plaid Link Modal */}
         {showPlaidLink && (
-          <div className="mb-4 p-4 border border-primary-200 rounded-lg bg-primary-50">
+          <div className="mb-4 p-4 border border-cp-border rounded-cp bg-cp-canvas">
             <PlaidLink onSuccess={handlePlaidSuccess} onExit={handlePlaidExit} />
           </div>
         )}
@@ -166,8 +166,8 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
           onHoldingsSynced={handlePlaidHoldingsSynced}
         />
 
-        <div className="mt-4 pt-4 border-t border-neutral-200">
-          <p className="text-xs text-neutral-600 text-center font-medium">
+        <div className="mt-4 pt-4 border-t border-cp-border">
+          <p className="text-xs text-cp-muted text-center">
             Connect your US/Canadian investment accounts including TD Ameritrade, Charles Schwab, Wealthsimple, Questrade, and many more.
           </p>
         </div>
@@ -342,13 +342,13 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
   const getStatusIcon = () => {
     switch (connectionStatus) {
       case 'connected':
-        return <CheckCircle className="w-5 h-5 text-accent-500" />;
+        return <AppIcon name="check" size={16} className="text-cp-gain" />;
       case 'connecting':
-        return <Loader2 className="w-5 h-5 text-primary-500 animate-spin" />;
+        return <AppIcon name="spinner" size={16} className="text-cp-accent animate-spin" />;
       case 'error':
-        return <AlertCircle className="w-5 h-5 text-red-500" />;
+        return <AppIcon name="comment" size={16} className="text-cp-loss" />;
       default:
-        return <X className="w-5 h-5 text-neutral-400" />;
+        return <AppIcon name="brokers" size={16} className="text-cp-muted" />;
     }
   };
 
@@ -368,105 +368,45 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
   const getStatusColor = () => {
     switch (connectionStatus) {
       case 'connected':
-        return 'text-accent-600 bg-accent-50 border-accent-200';
+        return 'text-cp-gain bg-cp-canvas border-cp-border';
       case 'connecting':
-        return 'text-primary-600 bg-primary-50 border-primary-200';
+        return 'text-cp-accent bg-cp-canvas border-cp-border';
       case 'error':
-        return 'text-red-600 bg-red-50 border-red-200';
+        return 'text-cp-loss bg-cp-canvas border-cp-border';
       default:
-        return 'text-neutral-600 bg-neutral-50 border-neutral-200';
+        return 'text-cp-muted bg-cp-canvas border-cp-border';
     }
   };
 
-  const isConnected = connectionStatus === 'connected';
+  const primaryButtonClass = `w-full ${brokerConfig.colors.primary} ${brokerConfig.colors.primaryHover} disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2.5 px-4 rounded-cp transition-opacity duration-200 flex items-center justify-center gap-2`;
+  const secondaryButtonClass = 'w-full px-4 py-2.5 border border-cp-border text-cp-text font-medium rounded-cp hover:bg-cp-canvas transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
+  const dangerButtonClass = 'w-full px-4 py-2.5 border border-cp-border text-cp-loss font-medium rounded-cp hover:bg-cp-canvas transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
 
   return (
-    <div className="
-      bg-gradient-to-br from-white to-neutral-50
-      rounded-2xl
-      border-2 border-neutral-200
-      p-6
-      shadow-md hover:shadow-2xl
-      transform hover:-translate-y-1
-      transition-all duration-300
-      group
-      relative overflow-hidden
-      animate-fade-in
-    ">
-      {/* Status indicator glow */}
-      <div className={`
-        absolute top-0 left-0 right-0 h-1
-        bg-gradient-to-r
-        transition-all duration-500
-        ${isConnected 
-          ? 'from-accent-500 to-accent-400' 
-          : connectionStatus === 'error'
-          ? 'from-red-500 to-red-400'
-          : 'from-neutral-300 to-neutral-200'
-        }
-      `} />
-      
-      {/* Connected pulse animation */}
-      {isConnected && (
-        <div className="
-          absolute top-4 right-4
-          w-3 h-3 rounded-full
-          bg-accent-500
-          animate-pulse
-          z-10
-        " />
-      )}
-      
-      <div className="flex items-center justify-between mb-4 relative z-10">
-        <div className="flex items-center space-x-3">
-          {/* Broker logo with hover effect */}
-          <div className="
-            w-16 h-16
-            rounded-2xl
-            bg-gradient-to-br from-primary-50 to-accent-50
-            flex items-center justify-center
-            transform group-hover:scale-110 group-hover:rotate-3
-            transition-all duration-300
-            shadow-sm group-hover:shadow-md
-          ">
-            <div className={`w-12 h-12 bg-gradient-to-r ${brokerConfig.colors.primary} rounded-xl flex items-center justify-center`}>
-              <span className="text-white font-bold text-base">{brokerConfig.logo}</span>
-            </div>
+    <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className={`w-12 h-12 ${brokerConfig.colors.primary} rounded-cp flex items-center justify-center`}>
+            <span className="text-white font-medium text-base">{brokerConfig.logo}</span>
           </div>
           <div>
-            {/* Broker name with gradient on hover */}
-            <h3 className="
-              text-xl font-bold mb-1
-              text-neutral-900 group-hover:text-transparent
-              group-hover:bg-gradient-to-r group-hover:from-primary-600 group-hover:to-accent-600
-              group-hover:bg-clip-text
-              transition-all duration-300
-            ">
+            <h3 className="text-lg font-medium text-cp-text tracking-tight">
               {brokerConfig.name}
             </h3>
-            <p className="text-sm text-neutral-500 font-medium">{brokerConfig.provider}</p>
+            <p className="text-sm text-cp-muted">{brokerConfig.provider}</p>
           </div>
         </div>
-        {/* Status badge with animation */}
-        <div className={`
-          inline-flex items-center gap-2
-          px-3 py-1.5 rounded-full
-          text-xs font-bold
-          transform group-hover:scale-105
-          transition-all duration-200
-          border
-          ${getStatusColor()}
-        `}>
+        <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[11px] font-medium tracking-wide border ${getStatusColor()}`}>
           {getStatusIcon()}
           <span>{getStatusText()}</span>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-          <div className="flex items-center">
-            <AlertCircle className="w-4 h-4 text-red-500 mr-2" />
-            <p className="text-sm text-red-700">{error}</p>
+        <div className="mb-4 p-3 bg-cp-canvas border border-cp-border rounded-cp">
+          <div className="flex items-center gap-2">
+            <AppIcon name="comment" size={16} className="text-cp-loss flex-shrink-0" />
+            <p className="text-sm text-cp-loss">{error}</p>
           </div>
         </div>
       )}
@@ -474,14 +414,14 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
       {connectionStatus === 'connected' && (
         <div className="mb-4 space-y-2">
           {userInfo && (
-            <div className="p-3 bg-primary-50 border border-primary-200 rounded-md">
-              <div className="flex items-start">
-                <CheckCircle className="w-4 h-4 text-primary-500 mr-2 mt-0.5" />
+            <div className="p-3 bg-cp-canvas border border-cp-border rounded-cp">
+              <div className="flex items-start gap-2">
+                <AppIcon name="check" size={16} className="text-cp-gain mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-primary-900">{userInfo.userName}</p>
-                  <p className="text-xs text-primary-700">{userInfo.email}</p>
+                  <p className="text-sm font-medium text-cp-text">{userInfo.userName}</p>
+                  <p className="text-xs text-cp-muted">{userInfo.email}</p>
                   {userInfo.connectedAt && (
-                    <p className="text-xs text-primary-600 mt-1">
+                    <p className="text-xs text-cp-muted mt-1">
                       Connected: {new Date(userInfo.connectedAt).toLocaleString()}
                     </p>
                   )}
@@ -491,10 +431,10 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
           )}
           
           {lastSync && (
-            <div className="p-3 bg-accent-50 border border-accent-200 rounded-md">
-              <div className="flex items-center">
-                <CheckCircle className="w-4 h-4 text-accent-500 mr-2" />
-                <p className="text-sm text-accent-700">
+            <div className="p-3 bg-cp-canvas border border-cp-border rounded-cp">
+              <div className="flex items-center gap-2">
+                <AppIcon name="check" size={16} className="text-cp-gain" />
+                <p className="text-sm text-cp-muted">
                   Last synced: {new Date(lastSync).toLocaleString()}
                 </p>
               </div>
@@ -508,12 +448,12 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
           <button
             onClick={handleConnect}
             disabled={isLoading || brokerConfig.status === 'coming_soon'}
-            className={`w-full bg-gradient-to-r ${brokerConfig.colors.primary} hover:${brokerConfig.colors.primaryHover} disabled:from-neutral-400 disabled:to-neutral-500 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2`}
+            className={primaryButtonClass}
           >
             {isLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <AppIcon name="spinner" size={16} className="animate-spin" />
             ) : (
-              <ExternalLink className="w-4 h-4" />
+              <AppIcon name="external" size={16} />
             )}
             <span>
               {brokerConfig.status === 'coming_soon' 
@@ -529,98 +469,39 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
               <button
                 onClick={handleConnect}
                 disabled={isLoading}
-                className="
-                  w-full
-                  px-4 py-2.5
-                  bg-primary-500 hover:bg-primary-600
-                  text-white font-semibold
-                  rounded-xl
-                  shadow-sm hover:shadow-lg
-                  transform hover:scale-[1.02] active:scale-[0.98]
-                  transition-all duration-200
-                  relative overflow-hidden
-                  group/btn
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                  flex items-center justify-center space-x-2
-                "
+                className={primaryButtonClass}
               >
-                <span className="relative z-10 flex items-center justify-center space-x-2">
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="w-4 h-4" />
-                  )}
-                  <span>{isLoading ? 'Reconnecting...' : 'Reconnect'}</span>
-                </span>
-                {/* Shine effect on hover */}
-                {!isLoading && (
-                  <span className="
-                    absolute inset-0 
-                    bg-gradient-to-r from-transparent via-white/20 to-transparent
-                    translate-x-[-100%] group-hover/btn:translate-x-[100%]
-                    transition-transform duration-700
-                  " />
+                {isLoading ? (
+                  <AppIcon name="spinner" size={16} className="animate-spin" />
+                ) : (
+                  <AppIcon name="external" size={16} />
                 )}
+                <span>{isLoading ? 'Reconnecting...' : 'Reconnect'}</span>
               </button>
             ) : (
               <>
                 <button
                   onClick={handleSyncHoldings}
                   disabled={isSyncing}
-                  className="
-                    w-full
-                    px-4 py-2.5
-                    bg-primary-500 hover:bg-primary-600
-                    text-white font-semibold
-                    rounded-xl
-                    shadow-sm hover:shadow-lg
-                    transform hover:scale-[1.02] active:scale-[0.98]
-                    transition-all duration-200
-                    relative overflow-hidden
-                    group/btn
-                    disabled:opacity-50 disabled:cursor-not-allowed
-                    flex items-center justify-center space-x-2
-                  "
+                  className={primaryButtonClass}
                 >
-                  <span className="relative z-10 flex items-center justify-center space-x-2">
-                    {isSyncing ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <RefreshCw className="w-4 h-4" />
-                    )}
-                    <span>{isSyncing ? 'Syncing...' : 'Sync Holdings'}</span>
-                  </span>
-                  {/* Shine effect on hover */}
-                  {!isSyncing && (
-                    <span className="
-                      absolute inset-0 
-                      bg-gradient-to-r from-transparent via-white/20 to-transparent
-                      translate-x-[-100%] group-hover/btn:translate-x-[100%]
-                      transition-transform duration-700
-                    " />
+                  {isSyncing ? (
+                    <AppIcon name="spinner" size={16} className="animate-spin" />
+                  ) : (
+                    <AppIcon name="sync" size={16} />
                   )}
+                  <span>{isSyncing ? 'Syncing...' : 'Sync Holdings'}</span>
                 </button>
                 
                 <button
                   onClick={handleDisconnect}
                   disabled={isLoading}
-                  className="
-                    w-full
-                    px-4 py-2.5
-                    bg-red-500 hover:bg-red-600
-                    text-white font-semibold
-                    rounded-xl
-                    shadow-sm hover:shadow-lg
-                    transform hover:scale-[1.02] active:scale-[0.98]
-                    transition-all duration-200
-                    disabled:opacity-50 disabled:cursor-not-allowed
-                    flex items-center justify-center space-x-2
-                  "
+                  className={dangerButtonClass}
                 >
                   {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <AppIcon name="spinner" size={16} className="animate-spin" />
                   ) : (
-                    <X className="w-4 h-4" />
+                    <AppIcon name="trash" size={16} />
                   )}
                   <span>Disconnect</span>
                 </button>
@@ -634,12 +515,12 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
             <button
               onClick={handleConnect}
               disabled={isLoading}
-              className={`w-full bg-gradient-to-r ${brokerConfig.colors.primary} hover:${brokerConfig.colors.primaryHover} disabled:from-gray-400 disabled:to-gray-500 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2`}
+              className={primaryButtonClass}
             >
               {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <AppIcon name="spinner" size={16} className="animate-spin" />
               ) : (
-                <ExternalLink className="w-4 h-4" />
+                <AppIcon name="external" size={16} />
               )}
               <span>Retry Connection</span>
             </button>
@@ -647,12 +528,12 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
             <button
               onClick={checkConnectionStatus}
               disabled={isLoading}
-              className="w-full bg-neutral-600 hover:bg-neutral-700 disabled:bg-neutral-400 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2"
+              className={secondaryButtonClass}
             >
               {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <AppIcon name="spinner" size={16} className="animate-spin" />
               ) : (
-                <RefreshCw className="w-4 h-4" />
+                <AppIcon name="sync" size={16} />
               )}
               <span>Check Status</span>
             </button>
@@ -660,13 +541,13 @@ const BrokerConnection = ({ brokerId = 'kite', brokerStatus = null, onHoldingsSy
         )}
       </div>
 
-      <div className="mt-4 pt-4 border-t border-neutral-200">
-        <p className="text-xs text-neutral-500 text-center">
+      <div className="mt-4 pt-4 border-t border-cp-border">
+        <p className="text-xs text-cp-muted text-center">
           Connect your {brokerConfig.displayName} account to automatically sync your holdings and get real-time portfolio data.
         </p>
         {brokerConfig.status === 'coming_soon' && (
-          <p className="text-xs text-orange-600 text-center mt-2 font-medium">
-            🚧 Support for {brokerConfig.displayName} is coming soon!
+          <p className="text-xs text-cp-muted text-center mt-2 font-medium">
+            Support for {brokerConfig.displayName} is coming soon.
           </p>
         )}
       </div>

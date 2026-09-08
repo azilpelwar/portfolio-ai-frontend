@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Globe, Calendar, DollarSign, Save } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
+import { Button } from '../Common/Button';
 
 const PreferencesSection = () => {
   const [preferences, setPreferences] = useState({
@@ -28,21 +29,23 @@ const PreferencesSection = () => {
     }
   };
 
+  const fieldClass =
+    'w-full px-3 py-2.5 bg-cp-canvas border border-cp-border rounded-cp text-cp-text focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent';
+
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-      <h2 className="text-xl font-semibold text-neutral-900 mb-6">Preferences</h2>
+    <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
+      <h2 className="text-xl font-medium text-cp-text tracking-tight mb-6">Preferences</h2>
 
       <div className="space-y-4">
-        {/* Default Currency */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            <DollarSign className="w-4 h-4 inline mr-2" />
+          <label className="flex items-center gap-2 text-[13px] font-medium text-cp-muted mb-2">
+            <AppIcon name="dollar" size={16} color="currentColor" />
             Default Currency
           </label>
           <select
             value={preferences.defaultCurrency}
             onChange={(e) => handleChange('defaultCurrency', e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className={fieldClass}
           >
             <option value="USD">USD - US Dollar</option>
             <option value="CAD">CAD - Canadian Dollar</option>
@@ -50,21 +53,20 @@ const PreferencesSection = () => {
             <option value="EUR">EUR - Euro</option>
             <option value="GBP">GBP - British Pound</option>
           </select>
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-xs text-cp-muted mt-1">
             This will be used for displaying totals and conversions
           </p>
         </div>
 
-        {/* Date Format */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            <Calendar className="w-4 h-4 inline mr-2" />
+          <label className="flex items-center gap-2 text-[13px] font-medium text-cp-muted mb-2">
+            <AppIcon name="calendar" size={16} color="currentColor" />
             Date Format
           </label>
           <select
             value={preferences.dateFormat}
             onChange={(e) => handleChange('dateFormat', e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className={fieldClass}
           >
             <option value="MM/DD/YYYY">MM/DD/YYYY (US)</option>
             <option value="DD/MM/YYYY">DD/MM/YYYY (International)</option>
@@ -72,16 +74,15 @@ const PreferencesSection = () => {
           </select>
         </div>
 
-        {/* Number Format */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            <Globe className="w-4 h-4 inline mr-2" />
+          <label className="flex items-center gap-2 text-[13px] font-medium text-cp-muted mb-2">
+            <AppIcon name="globe" size={16} color="currentColor" />
             Number Format
           </label>
           <select
             value={preferences.numberFormat}
             onChange={(e) => handleChange('numberFormat', e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className={fieldClass}
           >
             <option value="1,234.56">1,234.56 (US)</option>
             <option value="1.234,56">1.234,56 (European)</option>
@@ -89,23 +90,26 @@ const PreferencesSection = () => {
           </select>
         </div>
 
-        {/* Save Button */}
         <div className="pt-4">
-          <button
+          <Button
+            variant="primary"
+            className="w-full"
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            loading={isSaving}
+            icon={<AppIcon name="save" size={16} color="currentColor" />}
           >
-            <Save size={16} />
             {isSaving ? 'Saving...' : 'Save Preferences'}
-          </button>
+          </Button>
 
           {saveMessage && (
-            <div className={`mt-3 p-3 rounded-lg text-sm ${
-              saveMessage.type === 'success' 
-                ? 'bg-accent-50 text-accent-800 border border-accent-200' 
-                : 'bg-red-50 text-red-800 border border-red-200'
-            }`}>
+            <div
+              className={`mt-3 p-3 rounded-cp text-sm border ${
+                saveMessage.type === 'success'
+                  ? 'bg-emerald-50 text-cp-gain border-emerald-200'
+                  : 'bg-red-50 text-cp-loss border-red-200'
+              }`}
+            >
               {saveMessage.text}
             </div>
           )}
@@ -116,4 +120,3 @@ const PreferencesSection = () => {
 };
 
 export default PreferencesSection;
-

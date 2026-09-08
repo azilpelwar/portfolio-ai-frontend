@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Edit, Trash2, ArrowUpDown, ArrowUp, ArrowDown, TrendingUp, TrendingDown } from 'lucide-react';
 import { formatCurrency as formatCurrencyUtil } from '../../utils/formatters';
+import { AppIcon } from '../../design/Icons';
+import { lightPalette } from '../../design/tokens';
 
 const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
   const [sortConfig, setSortConfig] = useState({
     key: 'symbol',
     direction: 'asc'
   });
+  const p = lightPalette;
 
   const formatCurrency = (amount, currency, options = {}) => {
     return formatCurrencyUtil(amount, currency, options);
@@ -17,12 +19,12 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
     const num = parseFloat(value);
     if (isNaN(num)) return 'N/A';
     
-    const color = num >= 0 ? 'text-accent-600' : 'text-red-600';
-    const icon = num >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />;
+    const color = num >= 0 ? 'text-cp-gain' : 'text-cp-loss';
+    const iconName = num >= 0 ? 'arrowUp' : 'arrowDown';
     
     return (
-      <span className={`flex items-center gap-1 ${color}`}>
-        {icon}
+      <span className={`flex items-center gap-1 tabular-nums ${color}`}>
+        <AppIcon name={iconName} size={14} color={num >= 0 ? p.gain : p.loss} />
         {Math.abs(num).toFixed(2)}%
       </span>
     );
@@ -65,24 +67,26 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
 
   const getSortIcon = (key) => {
     if (sortConfig.key !== key) {
-      return <ArrowUpDown size={16} className="text-neutral-400" />;
+      return <AppIcon name="sort" size={16} color={p.textSecondary} />;
     }
-    return sortConfig.direction === 'asc' ? 
-      <ArrowUp size={16} className="text-primary-600" /> : 
-      <ArrowDown size={16} className="text-primary-600" />;
+    return sortConfig.direction === 'asc' ? (
+      <AppIcon name="arrowUp" size={16} color={p.accent} />
+    ) : (
+      <AppIcon name="arrowDown" size={16} color={p.accent} />
+    );
   };
 
   const sortedHoldings = getSortedHoldings();
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <div className="px-6 py-4 border-b border-neutral-200">
-          <h3 className="text-lg font-semibold text-neutral-900">Portfolio Holdings</h3>
+      <div className="bg-cp-card rounded-cp-md border border-cp-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-cp-border">
+          <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
         </div>
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-          <span className="ml-2 text-neutral-600">Loading holdings...</span>
+          <AppIcon name="spinner" size={24} color={p.accent} className="animate-spin" />
+          <span className="ml-2 text-cp-muted">Loading holdings...</span>
         </div>
       </div>
     );
@@ -90,13 +94,13 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
 
   if (!holdings || holdings.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <div className="px-6 py-4 border-b border-neutral-200">
-          <h3 className="text-lg font-semibold text-neutral-900">Portfolio Holdings</h3>
+      <div className="bg-cp-card rounded-cp-md border border-cp-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-cp-border">
+          <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
         </div>
         <div className="text-center py-12">
-          <div className="text-neutral-500 mb-2">No holdings found</div>
-          <div className="text-sm text-neutral-400">Add your first investment to get started</div>
+          <div className="text-cp-muted mb-2">No holdings found</div>
+          <div className="text-sm text-cp-muted">Add your first investment to get started</div>
         </div>
       </div>
     );
@@ -108,21 +112,20 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-200 shadow-sm bg-white animate-fade-in">
-      <div className="px-6 py-4 border-b-2 border-neutral-200 bg-gradient-to-r from-neutral-50 to-neutral-100">
-        <h3 className="text-lg font-bold text-neutral-900">Portfolio Holdings</h3>
-        <p className="text-sm text-neutral-600 mt-1 font-medium">
-          {holdings.length} holding{holdings.length !== 1 ? 's' : ''} • 
-          Click column headers to sort
+    <div className="overflow-hidden rounded-cp-md border border-cp-border bg-cp-card animate-fade-in">
+      <div className="px-6 py-4 border-b border-cp-border">
+        <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
+        <p className="text-sm text-cp-muted mt-1">
+          {holdings.length} holding{holdings.length !== 1 ? 's' : ''} · Click column headers to sort
         </p>
       </div>
       
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-neutral-100">
-          <thead className="bg-gradient-to-r from-neutral-50 to-neutral-100">
+        <table className="min-w-full divide-y divide-cp-border">
+          <thead className="bg-cp-canvas">
             <tr>
-              <th 
-                className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors duration-200"
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-neutral-100 transition-colors"
                 onClick={() => handleSort('symbol')}
               >
                 <div className="flex items-center gap-2">
@@ -130,11 +133,11 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
                   {getSortIcon('symbol')}
                 </div>
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Company
               </th>
-              <th 
-                className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors duration-200"
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('shares')}
               >
                 <div className="flex items-center gap-2">
@@ -142,8 +145,8 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
                   {getSortIcon('shares')}
                 </div>
               </th>
-              <th 
-                className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors duration-200"
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('averagePurchasePrice')}
               >
                 <div className="flex items-center gap-2">
@@ -151,24 +154,24 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
                   {getSortIcon('averagePurchasePrice')}
                 </div>
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Current Value
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Gain/Loss
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Currency
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Broker
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-neutral-700 uppercase tracking-wider border-b-2 border-neutral-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-neutral-100">
+          <tbody className="bg-cp-card divide-y divide-cp-border">
             {sortedHoldings.map((holding, index) => {
               const currentValue = holding.currentValue || (holding.shares * holding.averagePurchasePrice);
               const totalCost = holding.totalInvested || (holding.shares * holding.averagePurchasePrice);
@@ -176,45 +179,45 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
               const gainLossPercent = totalCost > 0 ? (gainLoss / totalCost) * 100 : 0;
               
               return (
-                <tr 
-                  key={index} 
-                  className="
-                    hover:bg-gradient-to-r hover:from-primary-50 hover:to-transparent
-                    transition-all duration-200
-                    group
-                  "
+                <tr
+                  key={index}
+                  className="hover:bg-cp-canvas transition-colors duration-200"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-100 to-accent-100 flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow duration-200">
-                        <span className="text-sm font-bold text-primary-700">{getSymbolAvatar(holding.symbol)}</span>
+                      <div className="w-9 h-9 rounded-[9px] bg-cp-canvas border border-cp-border flex items-center justify-center">
+                        <span className="text-sm font-medium text-cp-muted">{getSymbolAvatar(holding.symbol)}</span>
                       </div>
-                      <span className="text-sm font-semibold text-neutral-900 group-hover:text-primary-600 transition-colors duration-200">
+                      <span className="text-sm font-medium text-cp-text">
                         {holding.symbol}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-neutral-900 max-w-32 truncate font-medium" title={holding.companyName || holding.symbol}>
+                    <div className="text-sm text-cp-text max-w-32 truncate" title={holding.companyName || holding.symbol}>
                       {holding.companyName || holding.symbol}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-neutral-900 font-medium">{holding.shares.toLocaleString()}</div>
+                    <div className="text-sm text-cp-text font-medium tabular-nums">{holding.shares.toLocaleString()}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-neutral-900 font-medium">
+                    <div className="text-sm text-cp-text font-medium tabular-nums">
                       {formatCurrency(holding.averagePurchasePrice, holding.currency, { showCode: true })}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-bold text-neutral-900">
+                    <div className="text-sm font-medium text-cp-text tabular-nums">
                       {formatCurrency(currentValue, holding.currency, { showCode: true })}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm">
-                      <div className="font-semibold">
+                      <div
+                        className={`font-medium tabular-nums ${
+                          gainLoss >= 0 ? 'text-cp-gain' : 'text-cp-loss'
+                        }`}
+                      >
                         {formatCurrency(gainLoss, holding.currency, { showCode: true })}
                       </div>
                       <div className="text-xs">
@@ -223,30 +226,30 @@ const HoldingsTable = ({ holdings, onEdit, onDelete, isLoading }) => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
                       {holding.currency}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
                       {holding.broker || 'Manual'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => onEdit(holding)}
-                        className="text-primary-600 hover:text-primary-900 hover:bg-primary-50 p-2 rounded-lg transition-all duration-200 click-scale"
+                        className="text-cp-muted hover:text-cp-accent p-2 rounded-cp transition-colors"
                         title="Edit holding"
                       >
-                        <Edit size={16} />
+                        <AppIcon name="edit" size={16} />
                       </button>
                       <button
                         onClick={() => onDelete(holding.symbol)}
-                        className="text-red-600 hover:text-red-900 hover:bg-red-50 p-2 rounded-lg transition-all duration-200 click-scale"
+                        className="text-cp-muted hover:text-cp-loss p-2 rounded-cp transition-colors"
                         title="Delete holding"
                       >
-                        <Trash2 size={16} />
+                        <AppIcon name="trash" size={16} />
                       </button>
                     </div>
                   </td>

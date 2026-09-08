@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Save } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
 
 const SyncSettings = () => {
   const [settings, setSettings] = useState({
@@ -31,20 +31,20 @@ const SyncSettings = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
       <div className="flex items-center gap-2 mb-4">
-        <Settings className="w-5 h-5 text-gray-700" />
-        <h2 className="text-xl font-semibold text-gray-900">Sync Settings</h2>
+        <AppIcon name="settings" size={18} className="text-cp-muted" />
+        <h2 className="text-xl font-medium text-cp-text tracking-tight">Sync Settings</h2>
       </div>
 
       <div className="space-y-4">
         {/* Auto Sync */}
         <div className="flex items-center justify-between">
           <div>
-            <label className="text-sm font-medium text-gray-900">
+            <label className="text-sm font-medium text-cp-text">
               Auto-sync holdings
             </label>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-cp-muted">
               Automatically sync broker data at regular intervals
             </p>
           </div>
@@ -55,20 +55,20 @@ const SyncSettings = () => {
               onChange={(e) => handleChange('autoSync', e.target.checked)}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+            <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-cp-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cp-accent"></div>
           </label>
         </div>
 
         {/* Sync Interval */}
         {settings.autoSync && (
           <div>
-            <label className="block text-sm font-medium text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-cp-text mb-2">
               Sync interval
             </label>
             <select
               value={settings.syncInterval}
               onChange={(e) => handleChange('syncInterval', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 bg-cp-card border border-cp-border rounded-cp text-cp-text focus:outline-none focus:ring-2 focus:ring-cp-accent/40 focus:border-cp-accent"
             >
               <option value="0.5">Every 30 minutes</option>
               <option value="1">Every 1 hour</option>
@@ -82,50 +82,50 @@ const SyncSettings = () => {
         )}
 
         {/* Notifications */}
-        <div className="space-y-3 pt-4 border-t border-gray-200">
-          <h3 className="text-sm font-medium text-gray-900">Notifications</h3>
+        <div className="space-y-3 pt-4 border-t border-cp-border">
+          <h3 className="text-sm font-medium text-cp-text">Notifications</h3>
           
           <div className="flex items-center justify-between">
-            <label className="text-sm text-gray-700">
+            <label className="text-sm text-cp-muted">
               Notify on sync completion
             </label>
             <input
               type="checkbox"
               checked={settings.notifyOnSync}
               onChange={(e) => handleChange('notifyOnSync', e.target.checked)}
-              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              className="w-4 h-4 text-cp-accent border-cp-border rounded focus:ring-cp-accent"
             />
           </div>
 
           <div className="flex items-center justify-between">
-            <label className="text-sm text-gray-700">
+            <label className="text-sm text-cp-muted">
               Notify on sync errors
             </label>
             <input
               type="checkbox"
               checked={settings.notifyOnError}
               onChange={(e) => handleChange('notifyOnError', e.target.checked)}
-              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              className="w-4 h-4 text-cp-accent border-cp-border rounded focus:ring-cp-accent"
             />
           </div>
         </div>
 
         {/* Save Button */}
-        <div className="pt-4 border-t border-gray-200">
+        <div className="pt-4 border-t border-cp-border">
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            className="w-full px-4 py-2.5 bg-cp-accent text-white rounded-cp hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2 font-medium text-[15px]"
           >
-            <Save size={16} />
+            <AppIcon name="check" size={16} />
             {isSaving ? 'Saving...' : 'Save Settings'}
           </button>
 
           {saveMessage && (
-            <div className={`mt-3 p-3 rounded-lg text-sm ${
+            <div className={`mt-3 p-3 rounded-cp text-sm border ${
               saveMessage.type === 'success' 
-                ? 'bg-green-50 text-green-800 border border-green-200' 
-                : 'bg-red-50 text-red-800 border border-red-200'
+                ? 'bg-cp-canvas text-cp-gain border-cp-border' 
+                : 'bg-cp-canvas text-cp-loss border-cp-border'
             }`}>
               {saveMessage.text}
             </div>
@@ -137,4 +137,3 @@ const SyncSettings = () => {
 };
 
 export default SyncSettings;
-

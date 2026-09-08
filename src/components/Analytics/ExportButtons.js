@@ -1,8 +1,9 @@
 import React from 'react';
-import { FileText, FileSpreadsheet } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import Papa from 'papaparse';
+import { Button } from '../Common/Button';
+import { AppIcon } from '../../design/Icons';
 
 const ExportButtons = ({ analyticsData }) => {
   if (!analyticsData) return null;
@@ -36,7 +37,7 @@ const ExportButtons = ({ analyticsData }) => {
   };
 
   const exportToPDF = () => {
-    const { summary, allocation, performance } = analyticsData;
+    const { summary, allocation } = analyticsData;
     if (!summary) {
       alert('No data to export');
       return;
@@ -90,24 +91,25 @@ const ExportButtons = ({ analyticsData }) => {
   };
 
   return (
-    <div className="flex gap-3 justify-end">
-      <button
+    <div className="flex gap-3 justify-end flex-wrap">
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={exportToCSV}
-        className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors flex items-center gap-2 shadow-sm font-medium"
+        icon={<AppIcon name="csv" size={16} />}
       >
-        <FileSpreadsheet size={16} />
         Export CSV
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={exportToPDF}
-        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 shadow-sm font-medium"
+        icon={<AppIcon name="file" size={16} />}
       >
-        <FileText size={16} />
         Export PDF
-      </button>
+      </Button>
     </div>
   );
 };
 
 export default ExportButtons;
-

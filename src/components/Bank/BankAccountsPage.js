@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AlertCircle } from 'lucide-react';
 import GmailConnectionCard from './GmailConnectionCard';
 import CashDashboard from './CashDashboard';
 import BankAccountCard from './BankAccountCard';
@@ -7,6 +6,8 @@ import TransactionsList from './TransactionsList';
 import SyncButton from './SyncButton';
 import { bankService } from '../../services/bank';
 import { getAuthHeaders } from '../../config/api';
+import { PageShell } from '../../design/PageShell';
+import { AppIcon } from '../../design/Icons';
 
 const BankAccountsPage = () => {
   const [gmailConnected, setGmailConnected] = useState(false);
@@ -115,29 +116,24 @@ const BankAccountsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Page header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Bank Accounts</h1>
-          <p className="text-gray-600">Track your cash balances and transactions</p>
-        </div>
-
-        {/* Gmail connection */}
+    <PageShell
+      title="Bank Accounts"
+      description="Track your cash balances and transactions"
+    >
+      <div className="space-y-6">
         <GmailConnectionCard 
           onConnectionChange={setGmailConnected}
           initialStatus={gmailStatus}
         />
 
-        {/* Error message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+          <div className="bg-cp-card border border-cp-border rounded-cp-md p-4 flex items-start gap-3">
+            <AppIcon name="comment" size={18} className="text-cp-loss flex-shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="text-sm text-red-800">{error}</p>
+              <p className="text-sm text-cp-loss">{error}</p>
               <button
                 onClick={fetchAllData}
-                className="text-sm text-red-600 hover:text-red-800 font-medium mt-1"
+                className="text-sm text-cp-accent hover:opacity-80 font-medium mt-1"
               >
                 Try again
               </button>
@@ -147,7 +143,6 @@ const BankAccountsPage = () => {
 
         {gmailConnected && (
           <>
-            {/* Sync button */}
             <div className="flex justify-end">
               <SyncButton 
                 onSyncComplete={handleSyncComplete}
@@ -155,13 +150,11 @@ const BankAccountsPage = () => {
               />
             </div>
 
-            {/* Cash dashboard */}
             <CashDashboard accounts={accounts} loading={loadingAccounts} />
 
-            {/* Bank accounts grid */}
             {!loadingAccounts && accounts.length > 0 && (
               <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Accounts</h2>
+                <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">Your Accounts</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {accounts.map(account => (
                     <BankAccountCard 
@@ -174,7 +167,6 @@ const BankAccountsPage = () => {
               </div>
             )}
 
-            {/* Transactions list */}
             <TransactionsList 
               transactions={transactions}
               accounts={accounts}
@@ -183,9 +175,8 @@ const BankAccountsPage = () => {
           </>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 };
 
 export default BankAccountsPage;
-

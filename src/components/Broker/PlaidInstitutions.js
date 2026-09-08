@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Building2, RefreshCw, Trash2, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { brokerService } from '../../services/broker';
+import { AppIcon } from '../../design/Icons';
 
 /**
  * PlaidInstitutions Component - Displays connected Plaid institutions
@@ -158,17 +158,17 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+        <AppIcon name="spinner" size={24} className="text-cp-accent animate-spin" />
       </div>
     );
   }
 
   if (institutions.length === 0) {
     return (
-      <div className="text-center p-6 bg-gray-50 rounded-lg border border-gray-200">
-        <Building2 className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-        <p className="text-sm text-gray-600">No institutions connected</p>
-        <p className="text-xs text-gray-500 mt-1">
+      <div className="text-center p-6 bg-cp-canvas rounded-cp border border-cp-border">
+        <AppIcon name="bank" size={28} className="text-cp-muted mx-auto mb-2" />
+        <p className="text-sm text-cp-muted">No institutions connected</p>
+        <p className="text-xs text-cp-muted mt-1">
           Click "Connect US/Canadian Broker" above to get started
         </p>
       </div>
@@ -178,10 +178,10 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-          <div className="flex items-center">
-            <AlertCircle className="w-4 h-4 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-sm text-red-700">{error}</p>
+        <div className="p-3 bg-cp-canvas border border-cp-border rounded-cp">
+          <div className="flex items-center gap-2">
+            <AppIcon name="comment" size={16} className="text-cp-loss flex-shrink-0" />
+            <p className="text-sm text-cp-loss">{error}</p>
           </div>
         </div>
       )}
@@ -191,16 +191,16 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
         <button
           onClick={handleSyncAll}
           disabled={syncingItemId !== null}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2"
+          className="w-full bg-cp-accent hover:opacity-90 disabled:opacity-50 text-white font-medium py-2 px-4 rounded-cp transition-opacity duration-200 flex items-center justify-center gap-2"
         >
           {syncingItemId === 'all' ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <AppIcon name="spinner" size={16} className="animate-spin" />
               <span>Syncing All...</span>
             </>
           ) : (
             <>
-              <RefreshCw className="w-4 h-4" />
+              <AppIcon name="sync" size={16} />
               <span>Sync All Institutions</span>
             </>
           )}
@@ -212,33 +212,33 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
         {institutions.map((institution) => (
           <div
             key={institution.item_id}
-            className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+            className="bg-cp-card border border-cp-border rounded-cp-md p-4"
           >
             <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-r from-green-400 to-blue-500 rounded-lg flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-white" />
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-cp-canvas border border-cp-border rounded-cp flex items-center justify-center">
+                  <AppIcon name="bank" size={18} className="text-cp-muted" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-gray-900">
+                  <h4 className="text-sm font-medium text-cp-text">
                     {institution.institution_name}
                   </h4>
                   {institution.accounts && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-cp-muted">
                       {institution.accounts.length} account{institution.accounts.length !== 1 ? 's' : ''}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="flex items-center space-x-1">
-                <CheckCircle className="w-4 h-4 text-green-500" />
-                <span className="text-xs text-green-600 font-medium">Connected</span>
+              <div className="flex items-center gap-1">
+                <AppIcon name="check" size={14} className="text-cp-gain" />
+                <span className="text-xs text-cp-gain font-medium">Connected</span>
               </div>
             </div>
 
             {/* Last Sync Info */}
             {institution.last_sync && (
-              <div className="mb-3 p-2 bg-gray-50 rounded text-xs text-gray-600">
+              <div className="mb-3 p-2 bg-cp-canvas rounded-cp text-xs text-cp-muted">
                 Last synced: {new Date(institution.last_sync).toLocaleString()}
               </div>
             )}
@@ -275,12 +275,12 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
                   }
                   
                   return (
-                    <div key={idx} className="text-xs text-gray-600 flex items-center justify-between">
+                    <div key={idx} className="text-xs text-cp-muted flex items-center justify-between">
                       <span>
                         {accountName}{accountType ? ` (${accountType})` : ''}
                       </span>
                       {account.mask && (
-                        <span className="text-gray-400">****{account.mask}</span>
+                        <span className="text-cp-muted tabular-nums">****{account.mask}</span>
                       )}
                     </div>
                   );
@@ -289,20 +289,20 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
             )}
 
             {/* Action Buttons */}
-            <div className="flex space-x-2">
+            <div className="flex gap-2">
               <button
                 onClick={() => handleSync(institution.item_id, institution.institution_name)}
                 disabled={syncingItemId !== null || disconnectingItemId !== null}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white text-sm font-medium py-2 px-3 rounded-md transition-all duration-200 flex items-center justify-center space-x-1"
+                className="flex-1 bg-cp-accent hover:opacity-90 disabled:opacity-50 text-white text-sm font-medium py-2 px-3 rounded-cp transition-opacity duration-200 flex items-center justify-center gap-1"
               >
                 {syncingItemId === institution.item_id ? (
                   <>
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <AppIcon name="spinner" size={12} className="animate-spin" />
                     <span>Syncing...</span>
                   </>
                 ) : (
                   <>
-                    <RefreshCw className="w-3 h-3" />
+                    <AppIcon name="sync" size={12} />
                     <span>Sync</span>
                   </>
                 )}
@@ -311,16 +311,16 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
               <button
                 onClick={() => handleDisconnect(institution.item_id, institution.institution_name)}
                 disabled={syncingItemId !== null || disconnectingItemId !== null}
-                className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white text-sm font-medium py-2 px-3 rounded-md transition-all duration-200 flex items-center justify-center space-x-1"
+                className="flex-1 border border-cp-border text-cp-loss hover:bg-cp-canvas disabled:opacity-50 text-sm font-medium py-2 px-3 rounded-cp transition-colors duration-200 flex items-center justify-center gap-1"
               >
                 {disconnectingItemId === institution.item_id ? (
                   <>
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <AppIcon name="spinner" size={12} className="animate-spin" />
                     <span>Disconnecting...</span>
                   </>
                 ) : (
                   <>
-                    <Trash2 className="w-3 h-3" />
+                    <AppIcon name="trash" size={12} />
                     <span>Disconnect</span>
                   </>
                 )}
@@ -334,4 +334,3 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }) => {
 };
 
 export default PlaidInstitutions;
-

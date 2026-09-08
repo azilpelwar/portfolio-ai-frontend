@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 import { bankService } from '../../services/bank';
+import { AppIcon } from '../../design/Icons';
 
 const SyncButton = ({ onSyncComplete, disabled }) => {
   const [syncing, setSyncing] = useState(false);
@@ -43,24 +43,24 @@ const SyncButton = ({ onSyncComplete, disabled }) => {
       <button
         onClick={handleSync}
         disabled={disabled || syncing}
-        className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-cp-accent text-white rounded-cp hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity font-medium text-[15px]"
       >
-        <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+        <AppIcon name="sync" size={16} className={syncing ? 'animate-spin' : ''} />
         <span>{syncing ? 'Syncing...' : 'Sync Transactions'}</span>
       </button>
 
       {result && (
-        <div className={`flex items-start space-x-2 p-3 rounded-lg ${
+        <div className={`flex items-start gap-2 p-3 rounded-cp border ${
           result.success 
-            ? 'bg-green-50 border border-green-200' 
-            : 'bg-red-50 border border-red-200'
+            ? 'bg-cp-canvas border-cp-border' 
+            : 'bg-cp-canvas border-cp-border'
         }`}>
           {result.success ? (
-            <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <AppIcon name="check" size={18} className="text-cp-gain flex-shrink-0 mt-0.5" />
           ) : (
-            <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <AppIcon name="comment" size={18} className="text-cp-loss flex-shrink-0 mt-0.5" />
           )}
-          <p className={`text-sm ${result.success ? 'text-green-800' : 'text-red-800'}`}>
+          <p className={`text-sm ${result.success ? 'text-cp-gain' : 'text-cp-loss'}`}>
             {result.message}
           </p>
         </div>
@@ -70,4 +70,3 @@ const SyncButton = ({ onSyncComplete, disabled }) => {
 };
 
 export default SyncButton;
-

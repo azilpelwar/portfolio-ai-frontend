@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
 import FamilyNetWorth from './FamilyNetWorth';
 import FamilyMemberCard from './FamilyMemberCard';
 import FamilyAllocation from './FamilyAllocation';
 import AddFamilyMemberModal from './AddFamilyMemberModal';
-import LoadingSkeleton, { SkeletonCard } from '../Common/LoadingSkeleton';
+import { SkeletonCard } from '../Common/LoadingSkeleton';
+import { PageShell } from '../../design/PageShell';
+import { AppIcon } from '../../design/Icons';
+import { Button } from '../Common/Button';
 
 const FamilyPage = () => {
   const [familyData, setFamilyData] = useState(null);
@@ -101,88 +103,80 @@ const FamilyPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 animate-fade-in">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div>
-              <h1 className="text-3xl font-bold text-neutral-900">Family Wealth</h1>
-              <p className="mt-1 text-sm text-neutral-500">
-                Overview of your family's combined portfolio
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={loadFamilyData}
-                disabled={isLoading}
-                className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-              >
-                <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
-                Refresh
-              </button>
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2"
-              >
-                <Plus size={16} />
-                Add Member
-              </button>
-            </div>
+    <PageShell
+      title="Family Wealth"
+      description="Overview of your family's combined portfolio"
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={loadFamilyData}
+            disabled={isLoading}
+            icon={
+              <AppIcon
+                name="sync"
+                size={16}
+                color="currentColor"
+                className={isLoading ? 'animate-spin' : ''}
+              />
+            }
+          >
+            Refresh
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setShowAddModal(true)}
+            icon={<AppIcon name="plus" size={16} color="currentColor" />}
+          >
+            Add Member
+          </Button>
+        </>
+      }
+    >
+      <div className="mb-8">
+        {isLoading ? (
+          <SkeletonCard />
+        ) : (
+          <FamilyNetWorth familyData={familyData} />
+        )}
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-xl font-medium text-cp-text tracking-tight mb-4">
+          Family Members ({familyData?.members?.length || 0})
+        </h2>
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {familyData?.members?.map((member) => (
+              <FamilyMemberCard key={member.id} member={member} />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Family Net Worth Card */}
-        <div className="mb-8">
-          {isLoading ? (
-            <SkeletonCard />
-          ) : (
-            <FamilyNetWorth familyData={familyData} />
-          )}
-        </div>
-
-        {/* Family Members */}
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-neutral-900 mb-4">
-            Family Members ({familyData?.members?.length || 0})
-          </h2>
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <SkeletonCard />
-              <SkeletonCard />
-              <SkeletonCard />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {familyData?.members?.map((member) => (
-                <FamilyMemberCard key={member.id} member={member} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Family Allocation */}
-        <div>
-          {isLoading ? (
-            <SkeletonCard />
-          ) : (
-            <FamilyAllocation familyData={familyData} />
-          )}
-        </div>
+      <div>
+        {isLoading ? (
+          <SkeletonCard />
+        ) : (
+          <FamilyAllocation familyData={familyData} />
+        )}
       </div>
 
-      {/* Add Family Member Modal */}
       <AddFamilyMemberModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSubmit={handleAddFamilyMember}
       />
-    </div>
+    </PageShell>
   );
 };
 
 export default FamilyPage;
-

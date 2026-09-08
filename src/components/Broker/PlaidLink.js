@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { usePlaidLink } from 'react-plaid-link';
-import { Loader2, Building2 } from 'lucide-react';
 import { brokerService } from '../../services/broker';
+import { AppIcon } from '../../design/Icons';
 
 /**
  * PlaidLink Component - Handles Plaid Link modal flow
@@ -93,19 +93,19 @@ const PlaidLink = ({ onSuccess, onExit }) => {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-8 space-y-4">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-        <p className="text-sm text-gray-600">Initializing Plaid connection...</p>
+        <AppIcon name="spinner" size={28} className="text-cp-accent animate-spin" />
+        <p className="text-sm text-cp-muted">Initializing Plaid connection...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-        <p className="text-sm text-red-700">{error}</p>
+      <div className="p-4 bg-cp-canvas border border-cp-border rounded-cp">
+        <p className="text-sm text-cp-loss">{error}</p>
         <button
           onClick={() => window.location.reload()}
-          className="mt-3 text-sm text-red-600 hover:text-red-800 font-medium"
+          className="mt-3 text-sm text-cp-accent hover:opacity-80 font-medium"
         >
           Try Again
         </button>
@@ -115,19 +115,19 @@ const PlaidLink = ({ onSuccess, onExit }) => {
 
   return (
     <div className="flex flex-col items-center justify-center p-8 space-y-4">
-      <Building2 className="w-12 h-12 text-blue-500" />
+      <AppIcon name="bank" size={40} className="text-cp-muted" />
       <div className="text-center">
-        <h3 className="text-lg font-semibold text-gray-900">Connect Your Broker</h3>
-        <p className="text-sm text-gray-600 mt-2">
+        <h3 className="text-lg font-medium text-cp-text tracking-tight">Connect Your Broker</h3>
+        <p className="text-sm text-cp-muted mt-2">
           Click the button below to connect your US/Canadian investment account
         </p>
       </div>
       <button
         onClick={() => open()}
         disabled={!ready}
-        className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium py-2.5 px-6 rounded-lg transition-all duration-200 flex items-center space-x-2"
+        className="bg-cp-accent hover:opacity-90 disabled:opacity-50 text-white font-medium py-2.5 px-6 rounded-cp transition-opacity duration-200 flex items-center gap-2"
       >
-        <Building2 className="w-4 h-4" />
+        <AppIcon name="bank" size={16} />
         <span>Connect Account</span>
       </button>
     </div>
@@ -135,4 +135,3 @@ const PlaidLink = ({ onSuccess, onExit }) => {
 };
 
 export default PlaidLink;
-

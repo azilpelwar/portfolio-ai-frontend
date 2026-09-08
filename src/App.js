@@ -17,7 +17,8 @@ import WaitlistPage from './components/WaitlistPage';
 import LoginPage from './components/Auth/LoginPage';
 import SignupPage from './components/Auth/SignupPage';
 import OAuthCallback from './components/Broker/OAuthCallback';
-import { LayoutDashboard, TrendingUp, Link2, Users, MessageSquare, Settings, Loader2, Wallet } from 'lucide-react';
+import { BrandMark } from './design/BrandMark';
+import { AppIcon } from './design/Icons';
 import './App.css';
 
 // Protected Route Component
@@ -27,10 +28,10 @@ function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
+      <div className="min-h-screen bg-cp-canvas flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary-500 mx-auto mb-4" />
-          <p className="text-neutral-600 font-medium">Loading CapitalPulse...</p>
+          <AppIcon name="spinner" color="var(--cp-accent)" size={28} className="animate-spin mx-auto mb-4" />
+          <p className="text-cp-muted font-medium text-[15px]">Loading CapitalPulse...</p>
         </div>
       </div>
     );
@@ -48,7 +49,6 @@ function AuthenticatedApp({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Determine current page from URL
   const getCurrentPage = useCallback(() => {
     const path = location.pathname;
     if (path === '/overview' || path === '/dashboard' || path === '/analytics') return 'overview';
@@ -63,7 +63,6 @@ function AuthenticatedApp({ children }) {
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
 
-  // Update currentPage when URL changes
   useEffect(() => {
     setCurrentPage(getCurrentPage());
   }, [getCurrentPage]);
@@ -73,70 +72,73 @@ function AuthenticatedApp({ children }) {
   };
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'portfolio', label: 'Holdings', icon: TrendingUp },
-    { id: 'brokers', label: 'Brokers', icon: Link2 },
-    { id: 'bank-accounts', label: 'Bank Accounts', icon: Wallet },
-    { id: 'family', label: 'Family', icon: Users },
-    { id: 'chat', label: 'AI Chat', icon: MessageSquare },
-    { id: 'settings', label: 'Settings', icon: Settings }
+    { id: 'overview', label: 'Overview', icon: 'overview' },
+    { id: 'portfolio', label: 'Holdings', icon: 'holdings' },
+    { id: 'brokers', label: 'Brokers', icon: 'brokers' },
+    { id: 'bank-accounts', label: 'Bank Accounts', icon: 'bank' },
+    { id: 'family', label: 'Family', icon: 'family' },
+    { id: 'chat', label: 'AI Chat', icon: 'chat' },
+    { id: 'settings', label: 'Settings', icon: 'settings' },
   ];
 
   return (
-    <div className="App">
-      {/* Navigation */}
-      <nav className="bg-white/80 backdrop-blur-md border-b border-neutral-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6">
+    <div className="App min-h-screen bg-cp-canvas">
+      <nav className="bg-cp-card border-b border-cp-border sticky top-0 z-50">
+        <div className="max-w-cp mx-auto px-6">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleNavigate('overview')}>
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center shadow-sm">
-                <span className="text-white font-bold text-sm">C</span>
-              </div>
-              <span className="text-xl font-bold text-neutral-900">CapitalPulse</span>
-            </div>
+            <button
+              type="button"
+              className="flex items-center gap-2.5 cursor-pointer bg-transparent border-0 p-0"
+              onClick={() => handleNavigate('overview')}
+            >
+              <BrandMark accent="var(--cp-accent)" size={32} />
+              <span className="text-[19px] font-medium text-cp-text tracking-tight">CapitalPulse</span>
+            </button>
 
-            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
-                const Icon = item.icon;
+                const active = currentPage === item.id;
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => handleNavigate(item.id)}
-                    className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2 ${
-                      currentPage === item.id
-                        ? 'bg-primary-50 text-primary-600'
-                        : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
+                    className={`px-3 py-2 rounded-cp font-medium text-sm transition-colors duration-200 flex items-center gap-2 ${
+                      active
+                        ? 'bg-primary-50 text-cp-accent'
+                        : 'text-cp-muted hover:bg-cp-canvas hover:text-cp-text'
                     }`}
                   >
-                    <Icon size={18} />
+                    <AppIcon
+                      name={item.icon}
+                      size={18}
+                      color={active ? 'var(--cp-accent)' : 'currentColor'}
+                    />
                     <span className="hidden lg:inline">{item.label}</span>
                   </button>
                 );
               })}
 
-              {/* User Profile Button */}
-              <div className="flex items-center pl-4 ml-4 border-l border-neutral-200">
+              <div className="flex items-center pl-4 ml-4 border-l border-cp-border">
                 <UserButton
                   appearance={{
                     elements: {
-                      avatarBox: "w-9 h-9",
-                      userButtonPopoverCard: "shadow-lg",
-                      userButtonPopoverActionButton: "hover:bg-neutral-50"
-                    }
+                      avatarBox: 'w-8 h-8',
+                      userButtonPopoverCard: 'border border-cp-border shadow-none',
+                      userButtonPopoverActionButton: 'hover:bg-cp-canvas',
+                    },
                   }}
                   afterSignOutUrl="/"
                 />
               </div>
             </div>
 
-            {/* Mobile User Button */}
             <div className="flex md:hidden items-center">
               <UserButton
                 appearance={{
                   elements: {
-                    avatarBox: "w-9 h-9"
-                  }
+                    avatarBox: 'w-8 h-8',
+                  },
                 }}
                 afterSignOutUrl="/"
               />
@@ -145,33 +147,32 @@ function AuthenticatedApp({ children }) {
         </div>
       </nav>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-neutral-200 shadow-lg z-50">
-        <div className="grid grid-cols-7 gap-1 px-2 py-2">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-cp-card border-t border-cp-border z-50">
+        <div className="grid grid-cols-7 gap-0.5 px-1 py-1.5">
           {navItems.map((item) => {
-            const Icon = item.icon;
+            const active = currentPage === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`flex flex-col items-center justify-center py-2 rounded-lg transition-colors ${
-                  currentPage === item.id
-                    ? 'text-primary-600 bg-primary-50'
-                    : 'text-neutral-600'
+                className={`flex flex-col items-center justify-center py-2 rounded-cp transition-colors ${
+                  active ? 'text-cp-accent bg-primary-50' : 'text-cp-muted'
                 }`}
               >
-                <Icon size={20} />
-                <span className="text-xs mt-1">{item.label.split(' ')[0]}</span>
+                <AppIcon
+                  name={item.icon}
+                  size={18}
+                  color={active ? 'var(--cp-accent)' : 'currentColor'}
+                />
+                <span className="text-[10px] mt-1 font-medium">{item.label.split(' ')[0]}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Page Content */}
-      <div className="pb-20 md:pb-0">
-        {children}
-      </div>
+      <div className="pb-20 md:pb-0">{children}</div>
     </div>
   );
 }

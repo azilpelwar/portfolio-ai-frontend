@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { brokerService } from '../../services/broker';
 import { useAuth } from '../../contexts/AuthContext';
+import { AppIcon } from '../../design/Icons';
 
 const OAuthCallback = () => {
   const { user, loading: authLoading } = useAuth();
@@ -134,104 +134,84 @@ const OAuthCallback = () => {
   const getStatusIcon = () => {
     switch (status) {
       case 'processing':
-        return <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />;
+        return <AppIcon name="spinner" size={40} className="text-cp-accent animate-spin" />;
       case 'success':
-        // Show spinner if still syncing, otherwise checkmark
         return syncingHoldings ? 
-          <Loader2 className="w-12 h-12 text-green-500 animate-spin" /> :
-          <CheckCircle className="w-12 h-12 text-green-500" />;
+          <AppIcon name="spinner" size={40} className="text-cp-accent animate-spin" /> :
+          <AppIcon name="check" size={40} className="text-cp-gain" />;
       case 'error':
-        return <XCircle className="w-12 h-12 text-red-500" />;
+        return <AppIcon name="comment" size={40} className="text-cp-loss" />;
       default:
-        return <AlertTriangle className="w-12 h-12 text-yellow-500" />;
-    }
-  };
-
-  const getStatusColor = () => {
-    switch (status) {
-      case 'processing':
-        return 'border-blue-200 bg-blue-50';
-      case 'success':
-        return 'border-green-200 bg-green-50';
-      case 'error':
-        return 'border-red-200 bg-red-50';
-      default:
-        return 'border-yellow-200 bg-yellow-50';
+        return <AppIcon name="spinner" size={40} className="text-cp-accent animate-spin" />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        <div className={`rounded-lg border-2 ${getStatusColor()} p-8 text-center`}>
-          <div className="flex justify-center mb-6">
-            {getStatusIcon()}
+    <div className="min-h-screen bg-cp-canvas flex items-center justify-center px-4">
+      <div className="max-w-md w-full text-center">
+        <div className="flex justify-center mb-6">
+          {getStatusIcon()}
+        </div>
+        
+        <h1 className="text-2xl font-medium text-cp-text mb-3 tracking-tight">
+          {status === 'processing' && 'Processing Authentication'}
+          {status === 'success' && 'Authentication Successful'}
+          {status === 'error' && 'Authentication Failed'}
+        </h1>
+        
+        <p className="text-cp-muted mb-6 text-[15px]">
+          {message}
+        </p>
+        
+        {error && (
+          <div className="mb-6 p-4 bg-cp-card border border-cp-border rounded-cp-md text-left">
+            <p className="text-sm text-cp-loss">{error}</p>
           </div>
-          
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            {status === 'processing' && 'Processing Authentication'}
-            {status === 'success' && 'Authentication Successful'}
-            {status === 'error' && 'Authentication Failed'}
-          </h1>
-          
-          <p className="text-gray-600 mb-6">
-            {message}
+        )}
+        
+        {status === 'success' && (
+          <p className="mb-6 text-sm text-cp-muted">
+            You will be redirected to your portfolio in a few seconds...
           </p>
-          
-          {error && (
-            <div className="mb-6 p-4 bg-red-100 border border-red-300 rounded-md">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
-          
+        )}
+        
+        <div className="space-y-3">
           {status === 'success' && (
-            <div className="mb-6 p-4 bg-green-100 border border-green-300 rounded-md">
-              <p className="text-sm text-green-700">
-                You will be redirected to your portfolio in a few seconds...
-              </p>
-            </div>
+            <button
+              onClick={handleGoToPortfolio}
+              className="w-full bg-cp-accent hover:opacity-90 text-white font-medium py-2.5 px-4 rounded-cp transition-opacity duration-200"
+            >
+              Go to Portfolio
+            </button>
           )}
           
-          <div className="space-y-3">
-            {status === 'success' && (
+          {status === 'error' && (
+            <div className="space-y-2">
+              <button
+                onClick={handleRetry}
+                className="w-full bg-cp-accent hover:opacity-90 text-white font-medium py-2.5 px-4 rounded-cp transition-opacity duration-200"
+              >
+                Try Again
+              </button>
+              <button
+                onClick={handleStartOver}
+                className="w-full border border-cp-border text-cp-text hover:bg-cp-card font-medium py-2.5 px-4 rounded-cp transition-colors duration-200"
+              >
+                Start Over
+              </button>
               <button
                 onClick={handleGoToPortfolio}
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200"
+                className="w-full text-cp-muted hover:text-cp-text font-medium py-2.5 px-4 rounded-cp transition-colors duration-200"
               >
                 Go to Portfolio
               </button>
-            )}
-            
-            {status === 'error' && (
-              <div className="space-y-2">
-                <button
-                  onClick={handleRetry}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200"
-                >
-                  Try Again
-                </button>
-                <button
-                  onClick={handleStartOver}
-                  className="w-full bg-orange-600 hover:bg-orange-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200"
-                >
-                  Start Over
-                </button>
-                <button
-                  onClick={handleGoToPortfolio}
-                  className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200"
-                >
-                  Go to Portfolio
-                </button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-500">
-            Having trouble? Check your internet connection and try again.
-          </p>
-        </div>
+        <p className="mt-8 text-sm text-cp-muted">
+          Having trouble? Check your internet connection and try again.
+        </p>
       </div>
     </div>
   );

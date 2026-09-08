@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Calendar } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
 
 const BankAccountCard = ({ account, onClick }) => {
   const getCurrencySymbol = (currency) => {
@@ -25,9 +25,9 @@ const BankAccountCard = ({ account, onClick }) => {
 
   const getSourceBadge = (source) => {
     const badges = {
-      email: { label: 'Email', color: 'bg-blue-100 text-blue-800' },
-      plaid: { label: 'Plaid', color: 'bg-green-100 text-green-800' },
-      manual: { label: 'Manual', color: 'bg-gray-100 text-gray-800' }
+      email: { label: 'Email' },
+      plaid: { label: 'Plaid' },
+      manual: { label: 'Manual' }
     };
     return badges[source] || badges.manual;
   };
@@ -37,42 +37,42 @@ const BankAccountCard = ({ account, onClick }) => {
   return (
     <div
       onClick={() => onClick && onClick(account)}
-      className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow cursor-pointer border border-gray-200"
+      className="bg-cp-card rounded-cp-md border border-cp-border p-6 hover:border-primary-300 transition-colors cursor-pointer"
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center space-x-3">
-          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-            <Building2 className="w-6 h-6 text-blue-600" />
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-cp-canvas border border-cp-border rounded-cp flex items-center justify-center">
+            <AppIcon name="bank" size={18} className="text-cp-muted" />
           </div>
           <div>
-            <h3 className="font-semibold text-gray-900">{account.bank_name}</h3>
-            <p className="text-sm text-gray-600">{getAccountTypeLabel(account.account_type)}</p>
+            <h3 className="font-medium text-cp-text tracking-tight">{account.bank_name}</h3>
+            <p className="text-sm text-cp-muted">{getAccountTypeLabel(account.account_type)}</p>
           </div>
         </div>
         
-        <span className={`px-2 py-1 text-xs font-medium rounded-full ${sourceBadge.color}`}>
+        <span className="px-2.5 py-1 text-[11px] font-medium tracking-wide rounded-md border border-cp-border bg-cp-canvas text-cp-muted">
           {sourceBadge.label}
         </span>
       </div>
 
       {/* Balance */}
       <div className="mb-4">
-        <p className="text-sm text-gray-600 mb-1">Current Balance</p>
-        <p className="text-2xl font-bold text-gray-900">
+        <p className="text-sm text-cp-muted mb-1">Current Balance</p>
+        <p className="text-2xl font-medium text-cp-text tabular-nums tracking-tight">
           {getCurrencySymbol(account.currency)}{formatAmount(account.current_balance)}
         </p>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between text-xs text-gray-500">
+      <div className="flex items-center justify-between text-xs text-cp-muted">
         {account.account_number_last4 && (
-          <span>••••{account.account_number_last4}</span>
+          <span className="tabular-nums">••••{account.account_number_last4}</span>
         )}
         
         {account.last_synced && (
-          <div className="flex items-center space-x-1">
-            <Calendar className="w-3 h-3" />
+          <div className="flex items-center gap-1">
+            <AppIcon name="sync" size={12} />
             <span>
               Synced {new Date(account.last_synced).toLocaleDateString()}
             </span>
@@ -84,4 +84,3 @@ const BankAccountCard = ({ account, onClick }) => {
 };
 
 export default BankAccountCard;
-

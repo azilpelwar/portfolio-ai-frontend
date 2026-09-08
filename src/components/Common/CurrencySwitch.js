@@ -1,11 +1,11 @@
 import React from 'react';
-import { DollarSign } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
 import { useCurrency } from '../../contexts/CurrencyContext';
 
 const SUPPORTED_CURRENCIES = [
   { code: 'USD', symbol: '$', name: 'US Dollar' },
   { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee' }
+  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
 ];
 
 const CurrencySwitch = ({ className = '' }) => {
@@ -13,18 +13,18 @@ const CurrencySwitch = ({ className = '' }) => {
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <DollarSign className="w-4 h-4 text-neutral-600" />
+      <AppIcon name="exchange" color="var(--cp-text-muted)" size={16} />
       <select
         value={displayCurrency}
         onChange={(e) => setDisplayCurrency(e.target.value)}
         disabled={isLoadingRates}
         className="
           pl-3 pr-8 py-1.5
-          border border-neutral-300 rounded-lg
-          bg-white text-neutral-900 text-sm font-medium
-          hover:border-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+          border border-cp-border rounded-cp
+          bg-cp-card text-cp-text text-sm font-medium
+          hover:border-neutral-400 focus:outline-none focus:border-cp-accent
           disabled:opacity-50 disabled:cursor-not-allowed
-          transition-all duration-200
+          transition-colors duration-200
         "
       >
         {SUPPORTED_CURRENCIES.map((currency) => (
@@ -33,12 +33,9 @@ const CurrencySwitch = ({ className = '' }) => {
           </option>
         ))}
       </select>
-      {isLoadingRates && (
-        <span className="text-xs text-neutral-500">Loading rates...</span>
-      )}
+      {isLoadingRates && <span className="text-xs text-cp-muted">Loading rates...</span>}
     </div>
   );
 };
 
 export default CurrencySwitch;
-

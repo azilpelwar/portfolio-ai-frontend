@@ -7,9 +7,13 @@ export const Card = ({
   className = '',
   ...props
 }) => {
-  const baseStyles = "bg-white rounded-lg border border-neutral-200 p-6";
-  const hoverStyles = hover ? "shadow-sm hover:shadow-lg hover-lift transition-all duration-300" : "";
-  const interactiveStyles = interactive ? "cursor-pointer hover:border-primary-300 click-scale transition-all duration-200" : "";
+  const baseStyles = 'bg-cp-card rounded-cp-md border border-cp-border p-6';
+  const hoverStyles = hover
+    ? 'transition-colors duration-200 hover:border-primary-300'
+    : '';
+  const interactiveStyles = interactive
+    ? 'cursor-pointer transition-colors duration-200 hover:border-primary-300'
+    : '';
 
   return (
     <div className={`${baseStyles} ${hoverStyles} ${interactiveStyles} ${className}`} {...props}>
@@ -20,23 +24,24 @@ export const Card = ({
 
 export const StatsCard = ({ title, value, change, icon, trend = 'up' }) => {
   return (
-    <Card hover className="group">
+    <Card className="group">
       <div className="flex items-center justify-between mb-4">
-        <div className="text-sm font-medium text-neutral-600">
-          {title}
-        </div>
-        <div className="w-10 h-10 rounded-lg bg-primary-50 flex items-center justify-center
-                      group-hover:bg-primary-100 transition-colors duration-300">
-          {icon}
-        </div>
+        <div className="text-[13px] font-medium text-cp-muted">{title}</div>
+        {icon && (
+          <div className="w-9 h-9 rounded-[9px] border border-primary-200 bg-primary-50 flex items-center justify-center text-cp-accent">
+            {icon}
+          </div>
+        )}
       </div>
-      <div className="text-3xl font-bold text-neutral-900 mb-1">
+      <div className="text-3xl font-medium text-cp-text mb-1 tabular-nums tracking-tight">
         {value}
       </div>
       {change && (
-        <div className={`text-sm font-medium ${
-          trend === 'up' ? 'text-accent-500' : 'text-red-500'
-        }`}>
+        <div
+          className={`text-sm font-medium tabular-nums ${
+            trend === 'up' ? 'text-cp-gain' : 'text-cp-loss'
+          }`}
+        >
           {change}
         </div>
       )}

@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
 import { portfolioService } from '../../services/portfolio';
 import { usePortfolio } from '../../contexts/PortfolioContext';
 import HoldingsTable from './HoldingsTable';
@@ -7,6 +6,9 @@ import AddHoldingForm from './AddHoldingForm';
 import PortfolioSelector from './PortfolioSelector';
 import HoldingsFilters from './HoldingsFilters';
 import CurrencySwitch from '../Common/CurrencySwitch';
+import { Button } from '../Common/Button';
+import { PageShell } from '../../design/PageShell';
+import { AppIcon } from '../../design/Icons';
 
 const PortfolioPage = () => {
   const { portfolioData, isLoading, error, loadPortfolio, refreshPortfolio } = usePortfolio();
@@ -126,60 +128,42 @@ const PortfolioPage = () => {
   const filteredHoldings = getFilteredHoldings();
 
   return (
-    <div className="min-h-screen bg-neutral-50 animate-fade-in">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div>
-                <h1 className="text-3xl font-bold text-neutral-900">Portfolio</h1>
-                <p className="mt-1 text-sm text-neutral-600 font-medium">
-                  Add, edit, and manage your investment holdings
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 items-center">
-              <CurrencySwitch />
-              <PortfolioSelector
-                selectedId={selectedPortfolio}
-                onChange={setSelectedPortfolio}
-              />
-              <button
-                onClick={refreshPortfolio}
-                disabled={isLoading}
-                className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 hover:border-neutral-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 shadow-sm font-medium"
-              >
-                <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
-                Refresh
-              </button>
-              <button
-                onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-all duration-200 flex items-center gap-2 shadow-sm hover:shadow-md font-medium"
-              >
-                <Plus size={16} />
-                Add Holding
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">{error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-800 font-medium">{error}</p>
+    <>
+      <PageShell
+        title="Portfolio"
+        description="Add, edit, and manage your investment holdings"
+        actions={
+          <>
+            <CurrencySwitch />
+            <PortfolioSelector
+              selectedId={selectedPortfolio}
+              onChange={setSelectedPortfolio}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={refreshPortfolio}
+              disabled={isLoading}
+              icon={<AppIcon name="sync" size={16} className={isLoading ? 'animate-spin' : ''} />}
+            >
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setShowAddForm(true)}
+              icon={<AppIcon name="plus" size={16} color="currentColor" />}
+            >
+              Add Holding
+            </Button>
+          </>
+        }
+      >
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-cp-md">
+            <p className="text-cp-loss font-medium">{error}</p>
           </div>
         )}
 
-        {/* Page Description */}
-        <div className="mb-6 bg-white rounded-lg border border-neutral-200 p-4">
-          <p className="text-sm text-neutral-600">
-            Manage your investment holdings. Add new positions, update existing ones, or remove holdings you've sold.
-          </p>
-        </div>
-
-        {/* Filters */}
         <div className="mb-6">
           <HoldingsFilters
             filters={filters}
@@ -188,7 +172,6 @@ const PortfolioPage = () => {
           />
         </div>
 
-        {/* Holdings Table */}
         <div>
           <HoldingsTable
             holdings={filteredHoldings}
@@ -197,9 +180,8 @@ const PortfolioPage = () => {
             isLoading={isLoading}
           />
         </div>
-      </div>
+      </PageShell>
 
-      {/* Add/Edit Holding Form */}
       {(showAddForm || editingHolding) && (
         <AddHoldingForm
           isOpen={showAddForm || !!editingHolding}
@@ -211,7 +193,7 @@ const PortfolioPage = () => {
           isLoading={isLoading}
         />
       )}
-    </div>
+    </>
   );
 };
 

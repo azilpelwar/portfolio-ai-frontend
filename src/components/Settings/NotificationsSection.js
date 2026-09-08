@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Bell, Save } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
+import { Button } from '../Common/Button';
 
 const NotificationsSection = () => {
   const [notifications, setNotifications] = useState({
@@ -33,10 +34,10 @@ const NotificationsSection = () => {
 
   const NotificationToggle = ({ label, description, checked, onChange }) => (
     <div className="flex items-center justify-between py-3">
-      <div className="flex-1">
-        <label className="text-sm font-medium text-neutral-900">{label}</label>
+      <div className="flex-1 pr-4">
+        <label className="text-sm font-medium text-cp-text">{label}</label>
         {description && (
-          <p className="text-xs text-neutral-500 mt-1">{description}</p>
+          <p className="text-xs text-cp-muted mt-1">{description}</p>
         )}
       </div>
       <label className="relative inline-flex items-center cursor-pointer">
@@ -46,19 +47,19 @@ const NotificationsSection = () => {
           onChange={onChange}
           className="sr-only peer"
         />
-        <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+        <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-cp-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cp-accent" />
       </label>
     </div>
   );
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+    <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
       <div className="flex items-center gap-2 mb-6">
-        <Bell className="w-5 h-5 text-neutral-700" />
-        <h2 className="text-xl font-semibold text-neutral-900">Notifications</h2>
+        <AppIcon name="bell" size={20} color="var(--cp-text-muted)" />
+        <h2 className="text-xl font-medium text-cp-text tracking-tight">Notifications</h2>
       </div>
 
-      <div className="space-y-1 divide-y divide-neutral-200">
+      <div className="space-y-1 divide-y divide-cp-border">
         <NotificationToggle
           label="Portfolio changes"
           description="Get notified when your portfolio value changes significantly"
@@ -102,23 +103,26 @@ const NotificationsSection = () => {
         />
       </div>
 
-      {/* Save Button */}
       <div className="pt-6">
-        <button
+        <Button
+          variant="primary"
+          className="w-full"
           onClick={handleSave}
           disabled={isSaving}
-          className="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+          loading={isSaving}
+          icon={<AppIcon name="save" size={16} color="currentColor" />}
         >
-          <Save size={16} />
           {isSaving ? 'Saving...' : 'Save Preferences'}
-        </button>
+        </Button>
 
         {saveMessage && (
-          <div className={`mt-3 p-3 rounded-lg text-sm ${
-            saveMessage.type === 'success' 
-              ? 'bg-accent-50 text-accent-800 border border-accent-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
+          <div
+            className={`mt-3 p-3 rounded-cp text-sm border ${
+              saveMessage.type === 'success'
+                ? 'bg-emerald-50 text-cp-gain border-emerald-200'
+                : 'bg-red-50 text-cp-loss border-red-200'
+            }`}
+          >
             {saveMessage.text}
           </div>
         )}
@@ -128,4 +132,3 @@ const NotificationsSection = () => {
 };
 
 export default NotificationsSection;
-

@@ -1,84 +1,195 @@
-import React, { useState } from 'react';
-import { 
-  ArrowLeft, 
-  CheckCircle, 
-  Mail, 
-  User, 
-  Building, 
-  Globe,
-  DollarSign,
-  Star
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { getPalette, getSystemTheme } from '../design/tokens';
+import { BrandMark } from '../design/BrandMark';
+import { IconWell } from '../design/IconWell';
+import { AppIcon } from '../design/Icons';
+
+const countries = [
+  'United States',
+  'Canada',
+  'United Kingdom',
+  'Germany',
+  'France',
+  'Australia',
+  'Japan',
+  'Singapore',
+  'India',
+  'Brazil',
+  'Other',
+];
+
+const investmentRanges = [
+  'Under $10K',
+  '$10K - $50K',
+  '$50K - $100K',
+  '$100K - $500K',
+  '$500K - $1M',
+  '$1M - $5M',
+  'Over $5M',
+];
+
+const benefits = [
+  { text: 'Early access when we open', icon: 'bolt' },
+  { text: 'USD · CAD · INR tracking from day one', icon: 'globe' },
+  { text: 'Direct feedback channel to the team', icon: 'mail' },
+];
 
 const WaitlistPage = ({ onBack }) => {
+  const [theme, setTheme] = useState(getSystemTheme);
   const [formData, setFormData] = useState({
     email: '',
     name: '',
     company: '',
     country: '',
-    investmentAmount: ''
+    investmentAmount: '',
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setTheme(e.matches ? 'dark' : 'light');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const p = getPalette(theme);
 
   const handleInputChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
     setIsLoading(true);
-    
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setIsLoading(false);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
       setIsSubmitted(true);
     } catch (error) {
-      setIsLoading(false);
       console.error('Submission failed:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const countries = [
-    'United States', 'Canada', 'United Kingdom', 'Germany', 'France', 'Australia', 
-    'Japan', 'Singapore', 'India', 'Brazil', 'Other'
-  ];
+  const pageStyle = {
+    minHeight: '100vh',
+    background: p.canvas,
+    color: p.textPrimary,
+    fontFamily: "'Inter', system-ui, sans-serif",
+    WebkitFontSmoothing: 'antialiased',
+    transition: 'background 0.3s ease, color 0.3s ease',
+  };
 
-  const investmentRanges = [
-    'Under $10K', '$10K - $50K', '$50K - $100K', '$100K - $500K', 
-    '$500K - $1M', '$1M - $5M', 'Over $5M'
-  ];
+  const inputStyle = {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '12px 14px',
+    borderRadius: 10,
+    border: `1px solid ${p.border}`,
+    background: p.canvas,
+    color: p.textPrimary,
+    fontSize: 15,
+    fontFamily: 'inherit',
+    outline: 'none',
+  };
+
+  const labelStyle = {
+    display: 'block',
+    fontSize: 13,
+    fontWeight: 500,
+    color: p.textSecondary,
+    marginBottom: 8,
+  };
+
+  const primaryBtn = {
+    width: '100%',
+    padding: '14px 24px',
+    borderRadius: 10,
+    border: 'none',
+    background: p.accent,
+    color: 'white',
+    fontSize: 15,
+    fontWeight: 500,
+    cursor: isLoading ? 'not-allowed' : 'pointer',
+    fontFamily: 'inherit',
+    opacity: isLoading ? 0.6 : 1,
+  };
+
+  const secondaryBtn = {
+    width: '100%',
+    padding: '13px 24px',
+    borderRadius: 10,
+    border: `1px solid ${p.border}`,
+    background: 'transparent',
+    color: p.textPrimary,
+    fontSize: 15,
+    fontWeight: 500,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+  };
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full">
-          <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-8 h-8 text-green-600" />
+      <div style={pageStyle}>
+        <div
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '32px 24px',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 480,
+              background: p.card,
+              border: `1px solid ${p.border}`,
+              borderRadius: 16,
+              padding: '48px 40px',
+              textAlign: 'center',
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                margin: '0 auto 24px',
+              }}
+            >
+              <IconWell palette={p} tone="success" size={48} radius={12}>
+                <AppIcon name="check" color={p.gain} size={22} />
+              </IconWell>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              You're on the waitlist!
-            </h2>
-            <p className="text-gray-600 mb-6">
-              Thank you for joining CapitalPulse. We'll notify you as soon as we're ready to launch.
+            <h1
+              style={{
+                fontSize: 26,
+                fontWeight: 500,
+                letterSpacing: '-0.01em',
+                marginBottom: 12,
+                textWrap: 'pretty',
+              }}
+            >
+              You're on the waitlist
+            </h1>
+            <p
+              style={{
+                fontSize: 15,
+                lineHeight: 1.65,
+                color: p.textSecondary,
+                marginBottom: 32,
+              }}
+            >
+              Thanks for joining CapitalPulse. We'll email you when early access opens.
             </p>
-            <div className="space-y-3">
-              <button
-                onClick={onBack}
-                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
-              >
-                Back to Home
-              </button>
-            </div>
+            <button type="button" onClick={onBack} style={primaryBtn}>
+              Back to home
+            </button>
           </div>
         </div>
       </div>
@@ -86,204 +197,254 @@ const WaitlistPage = ({ onBack }) => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      {/* Header */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16">
-            <button
-              onClick={onBack}
-              className="flex items-center text-gray-600 hover:text-gray-900 mr-4"
-            >
-              <ArrowLeft className="w-5 h-5 mr-2" />
-              Back
-            </button>
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold text-gray-900">CapitalPulse</span>
-            </div>
+    <div style={pageStyle}>
+      <header
+        style={{
+          maxWidth: 1180,
+          margin: '0 auto',
+          padding: '24px 32px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <button
+            type="button"
+            onClick={onBack}
+            style={{
+              padding: '9px 14px',
+              borderRadius: 10,
+              border: `1px solid ${p.border}`,
+              background: 'transparent',
+              color: p.textPrimary,
+              fontSize: 14,
+              fontWeight: 500,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            ← Back
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BrandMark accent={p.accent} />
+            <span style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-0.01em' }}>CapitalPulse</span>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-            Join the <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">CapitalPulse</span> Waitlist
+      <main
+        style={{
+          maxWidth: 560,
+          margin: '0 auto',
+          padding: '40px 32px 96px',
+        }}
+      >
+        <div style={{ textAlign: 'center', marginBottom: 40 }}>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 500,
+              color: p.textSecondary,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              marginBottom: 14,
+            }}
+          >
+            Early access
+          </div>
+          <h1
+            style={{
+              fontSize: 'clamp(28px, 5vw, 32px)',
+              fontWeight: 500,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.25,
+              marginBottom: 14,
+              textWrap: 'pretty',
+            }}
+          >
+            Join the CapitalPulse waitlist
           </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Be among the first to experience AI-powered smart portfolio management with multi-currency support, 
-            global market access, and comprehensive net worth tracking.
+          <p
+            style={{
+              fontSize: 16,
+              lineHeight: 1.65,
+              color: p.textSecondary,
+              maxWidth: 440,
+              margin: '0 auto',
+            }}
+          >
+            One consolidated net worth across brokers and currencies — plus AI grounded in your real
+            holdings.
           </p>
         </div>
 
-        {/* Features Preview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          <div className="bg-white/60 backdrop-blur-sm rounded-xl p-6 text-center border border-white/20">
-            <div className="w-12 h-12 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Globe className="w-6 h-6 text-cyan-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-2">Multi-Currency</h3>
-            <p className="text-sm text-gray-600">50+ currencies supported</p>
-          </div>
-          
-          <div className="bg-white/60 backdrop-blur-sm rounded-xl p-6 text-center border border-white/20">
-            <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <DollarSign className="w-6 h-6 text-emerald-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-2">Net Worth</h3>
-            <p className="text-sm text-gray-600">Complete financial picture</p>
-          </div>
-          
-          <div className="bg-white/60 backdrop-blur-sm rounded-xl p-6 text-center border border-white/20">
-            <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <User className="w-6 h-6 text-rose-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-2">Family</h3>
-            <p className="text-sm text-gray-600">Multi-user management</p>
-          </div>
-          
-          <div className="bg-white/60 backdrop-blur-sm rounded-xl p-6 text-center border border-white/20">
-            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Building className="w-6 h-6 text-indigo-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-2">Global</h3>
-            <p className="text-sm text-gray-600">Worldwide market access</p>
-          </div>
-        </div>
-
-        {/* Waitlist Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div
+          style={{
+            background: p.card,
+            border: `1px solid ${p.border}`,
+            borderRadius: 16,
+            padding: '32px 28px',
+            marginBottom: 24,
+          }}
+        >
+          <form onSubmit={handleSubmit}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <Mail className="w-4 h-4 inline mr-2" />
-                  Email Address *
+                <label htmlFor="email" style={labelStyle}>
+                  Email *
                 </label>
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  style={inputStyle}
                   placeholder="your@email.com"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <User className="w-4 h-4 inline mr-2" />
-                  Full Name *
+                <label htmlFor="name" style={labelStyle}>
+                  Full name *
                 </label>
                 <input
+                  id="name"
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="John Doe"
+                  style={inputStyle}
+                  placeholder="Jane Doe"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <Building className="w-4 h-4 inline mr-2" />
-                  Company (Optional)
+                <label htmlFor="company" style={labelStyle}>
+                  Company (optional)
                 </label>
                 <input
+                  id="company"
                   type="text"
                   name="company"
                   value={formData.company}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Your Company"
+                  style={inputStyle}
+                  placeholder="Your company"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <Globe className="w-4 h-4 inline mr-2" />
+                <label htmlFor="country" style={labelStyle}>
                   Country *
                 </label>
                 <select
+                  id="country"
                   name="country"
                   value={formData.country}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  style={{ ...inputStyle, appearance: 'none' }}
                 >
                   <option value="">Select your country</option>
                   {countries.map((country) => (
-                    <option key={country} value={country}>{country}</option>
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
                   ))}
                 </select>
               </div>
 
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  <DollarSign className="w-4 h-4 inline mr-2" />
-                  Investment Range (Optional)
+              <div>
+                <label htmlFor="investmentAmount" style={labelStyle}>
+                  Investment range (optional)
                 </label>
                 <select
+                  id="investmentAmount"
                   name="investmentAmount"
                   value={formData.investmentAmount}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  style={{ ...inputStyle, appearance: 'none' }}
                 >
-                  <option value="">Select investment range</option>
+                  <option value="">Select range</option>
                   {investmentRanges.map((range) => (
-                    <option key={range} value={range}>{range}</option>
+                    <option key={range} value={range}>
+                      {range}
+                    </option>
                   ))}
                 </select>
               </div>
-            </div>
 
-            <div className="bg-blue-50 rounded-lg p-4">
-              <div className="flex items-start">
-                <Star className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
-                <div className="text-sm text-blue-800">
-                  <p className="font-medium mb-1">Early Access Benefits:</p>
-                  <ul className="space-y-1 text-blue-700">
-                    <li>• Free premium features for 6 months</li>
-                    <li>• Priority support and onboarding</li>
-                    <li>• Direct feedback channel to our team</li>
-                    <li>• Exclusive early access to new features</li>
-                  </ul>
+              <div
+                style={{
+                  border: `1px solid ${p.border}`,
+                  borderRadius: 12,
+                  padding: 16,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 500,
+                    marginBottom: 10,
+                    color: p.textPrimary,
+                  }}
+                >
+                  What you get
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {benefits.map((item) => (
+                    <div
+                      key={item.text}
+                      style={{
+                        display: 'flex',
+                        gap: 12,
+                        alignItems: 'center',
+                        fontSize: 14,
+                        lineHeight: 1.5,
+                        color: p.textSecondary,
+                      }}
+                    >
+                      <IconWell palette={p} tone="accent" size={32} radius={8}>
+                        <AppIcon name={item.icon} color={p.accent} size={16} />
+                      </IconWell>
+                      <span>{item.text}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
+
+              <button type="submit" disabled={isLoading} style={primaryBtn}>
+                {isLoading ? 'Joining…' : 'Join the waitlist — it’s free'}
+              </button>
             </div>
-
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-            >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Joining Waitlist...
-                </div>
-              ) : (
-                'Join the Waitlist'
-              )}
-            </button>
           </form>
         </div>
 
-        {/* Footer Note */}
-        <div className="text-center mt-8">
-          <p className="text-gray-500 text-sm">
-            We respect your privacy. We'll only use your email to notify you about CapitalPulse updates.
-          </p>
-        </div>
-      </div>
+        <p
+          style={{
+            textAlign: 'center',
+            fontSize: 13,
+            lineHeight: 1.55,
+            color: p.textSecondary,
+          }}
+        >
+          We only use your email to notify you about CapitalPulse. No spam.
+        </p>
+
+        {onBack && (
+          <div style={{ marginTop: 24, textAlign: 'center' }}>
+            <button type="button" onClick={onBack} style={{ ...secondaryBtn, width: 'auto', padding: '10px 18px' }}>
+              Back to home
+            </button>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

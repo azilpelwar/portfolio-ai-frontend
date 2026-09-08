@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { User, Mail, Save } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { AppIcon } from '../../design/Icons';
+import { Button } from '../Common/Button';
 
 const ProfileSection = () => {
   const { user } = useAuth();
@@ -25,14 +26,13 @@ const ProfileSection = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-      <h2 className="text-xl font-semibold text-neutral-900 mb-6">Profile</h2>
+    <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
+      <h2 className="text-xl font-medium text-cp-text tracking-tight mb-6">Profile</h2>
 
       <div className="space-y-4">
-        {/* Name */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            <User className="w-4 h-4 inline mr-2" />
+          <label className="flex items-center gap-2 text-[13px] font-medium text-cp-muted mb-2">
+            <AppIcon name="user" size={16} color="currentColor" />
             Name
           </label>
           {isEditing ? (
@@ -40,57 +40,49 @@ const ProfileSection = () => {
               type="text"
               value={formData.name}
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              className="w-full px-3 py-2.5 bg-cp-canvas border border-cp-border rounded-cp text-cp-text focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent"
             />
           ) : (
-            <p className="text-neutral-900">{formData.name}</p>
+            <p className="text-cp-text">{formData.name}</p>
           )}
         </div>
 
-        {/* Email */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
-            <Mail className="w-4 h-4 inline mr-2" />
+          <label className="flex items-center gap-2 text-[13px] font-medium text-cp-muted mb-2">
+            <AppIcon name="mail" size={16} color="currentColor" />
             Email
           </label>
-          <p className="text-neutral-900">{formData.email}</p>
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-cp-text">{formData.email}</p>
+          <p className="text-xs text-cp-muted mt-1">
             Email cannot be changed. Contact support if needed.
           </p>
         </div>
 
-        {/* Actions */}
         <div className="flex gap-3 pt-4">
           {isEditing ? (
             <>
-              <button
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg hover:bg-neutral-50 transition-colors"
-              >
+              <Button variant="secondary" onClick={() => setIsEditing(false)}>
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                loading={isSaving}
+                icon={<AppIcon name="save" size={16} color="currentColor" />}
               >
-                <Save size={16} />
                 {isSaving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </>
           ) : (
-            <button
-              onClick={() => setIsEditing(true)}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-            >
+            <Button variant="primary" onClick={() => setIsEditing(true)}>
               Edit Profile
-            </button>
+            </Button>
           )}
         </div>
 
-        {/* Change Password */}
-        <div className="pt-4 border-t border-neutral-200">
-          <button className="text-primary-600 hover:text-primary-700 text-sm font-medium">
+        <div className="pt-4 border-t border-cp-border">
+          <button type="button" className="text-cp-accent hover:opacity-80 text-sm font-medium">
             Change Password
           </button>
         </div>
@@ -100,4 +92,3 @@ const ProfileSection = () => {
 };
 
 export default ProfileSection;
-

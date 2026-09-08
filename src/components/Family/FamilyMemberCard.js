@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { User, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { formatCurrency } from '../../utils/formatters';
+import { AppIcon } from '../../design/Icons';
+import { IconWell } from '../../design/IconWell';
+import { lightPalette } from '../../design/tokens';
+import { Button } from '../Common/Button';
 
 const FamilyMemberCard = ({ member }) => {
   const navigate = useNavigate();
@@ -37,65 +40,66 @@ const FamilyMemberCard = ({ member }) => {
     return labels[relation] || relation;
   };
 
-  const getRelationColor = (relation) => {
-    const colors = {
-      self: 'bg-blue-100 text-blue-700',
-      spouse: 'bg-purple-100 text-purple-700',
-      child: 'bg-green-100 text-green-700',
-      parent: 'bg-orange-100 text-orange-700',
-      sibling: 'bg-pink-100 text-pink-700',
-      other: 'bg-gray-100 text-gray-700'
-    };
-    return colors[relation] || colors.other;
+  const getRelationChipClass = (relation) => {
+    if (relation === 'self') {
+      return 'bg-primary-50 text-cp-accent border-primary-200';
+    }
+    return 'bg-cp-canvas text-cp-muted border-cp-border';
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
+    <div className="bg-cp-card border border-cp-border rounded-cp-md p-6 hover:border-primary-300 transition-colors">
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
-            <User className="w-6 h-6 text-white" />
-          </div>
+          <IconWell palette={lightPalette} tone="accent" size={40} radius={10}>
+            <AppIcon name="user" color={lightPalette.accent} size={18} />
+          </IconWell>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">{member.name}</h3>
-            <span className={`text-xs px-2 py-1 rounded-full ${getRelationColor(member.relation)}`}>
+            <h3 className="text-lg font-medium text-cp-text tracking-tight">{member.name}</h3>
+            <span
+              className={`inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded-[6px] border ${getRelationChipClass(member.relation)}`}
+            >
               {getRelationLabel(member.relation)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Portfolio Value */}
       <div className="mb-4">
-        <p className="text-3xl font-bold text-gray-900">
+        <p className="text-3xl font-medium text-cp-text tabular-nums tracking-tight">
           {formatCurrency(convertedTotal, displayCurrency)}
         </p>
-        <p className="text-sm text-gray-500">Total portfolio value ({displayCurrency})</p>
+        <p className="text-sm text-cp-muted mt-1">
+          Total portfolio value ({displayCurrency})
+        </p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div>
-          <p className="text-2xl font-semibold text-gray-900">{member.portfolios}</p>
-          <p className="text-xs text-gray-500">Portfolio{member.portfolios !== 1 ? 's' : ''}</p>
+          <p className="text-2xl font-medium text-cp-text tabular-nums">{member.portfolios}</p>
+          <p className="text-xs text-cp-muted">
+            Portfolio{member.portfolios !== 1 ? 's' : ''}
+          </p>
         </div>
         <div>
-          <p className="text-2xl font-semibold text-gray-900">{member.holdings}</p>
-          <p className="text-xs text-gray-500">Holding{member.holdings !== 1 ? 's' : ''}</p>
+          <p className="text-2xl font-medium text-cp-text tabular-nums">{member.holdings}</p>
+          <p className="text-xs text-cp-muted">
+            Holding{member.holdings !== 1 ? 's' : ''}
+          </p>
         </div>
       </div>
 
-      {/* View Details Button */}
-      <button
+      <Button
+        variant="secondary"
+        size="sm"
+        className="w-full"
         onClick={() => navigate('/portfolio')}
-        className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
       >
         View Details
-        <ArrowRight className="w-4 h-4" />
-      </button>
+        <AppIcon name="arrowRight" size={16} color="currentColor" />
+      </Button>
     </div>
   );
 };
 
 export default FamilyMemberCard;
-

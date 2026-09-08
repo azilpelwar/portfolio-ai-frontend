@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { AppIcon } from '../../design/Icons';
+import { Button } from '../Common/Button';
 
 const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
@@ -33,25 +34,27 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
     }
   };
 
+  const fieldClass =
+    'w-full px-3 py-2.5 bg-cp-canvas border border-cp-border rounded-cp text-cp-text text-[15px] placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent';
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900">Add Family Member</h2>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-cp-card border border-cp-border rounded-cp-lg max-w-md w-full">
+        <div className="flex items-center justify-between p-6 border-b border-cp-border">
+          <h2 className="text-xl font-medium text-cp-text tracking-tight">Add Family Member</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 rounded-cp text-cp-muted hover:text-cp-text hover:bg-cp-canvas transition-colors"
+            aria-label="Close"
           >
-            <X className="w-5 h-5 text-gray-500" />
+            <AppIcon name="close" size={18} color="currentColor" />
           </button>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[13px] font-medium text-cp-muted mb-2">
               Name *
             </label>
             <input
@@ -60,14 +63,13 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
               value={formData.name}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={fieldClass}
               placeholder="John Doe"
             />
           </div>
 
-          {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[13px] font-medium text-cp-muted mb-2">
               Email *
             </label>
             <input
@@ -76,14 +78,13 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
               value={formData.email}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={fieldClass}
               placeholder="john@example.com"
             />
           </div>
 
-          {/* Relation */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[13px] font-medium text-cp-muted mb-2">
               Relationship *
             </label>
             <select
@@ -91,7 +92,7 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
               value={formData.relation}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={fieldClass}
             >
               <option value="spouse">Spouse</option>
               <option value="child">Child</option>
@@ -101,29 +102,25 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
             </select>
           </div>
 
-          {/* Info Message */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <p className="text-sm text-blue-800">
+          <div className="bg-primary-50 border border-primary-200 rounded-cp p-3">
+            <p className="text-sm text-cp-accent">
               An invitation will be sent to this email address. They can create an account and link their portfolio to your family group.
             </p>
           </div>
 
-          {/* Buttons */}
           <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-            >
+            <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              className="flex-1"
+              loading={isSubmitting}
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isSubmitting ? 'Adding...' : 'Add Member'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -132,4 +129,3 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }) => {
 };
 
 export default AddFamilyMemberModal;
-

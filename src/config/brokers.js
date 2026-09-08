@@ -10,11 +10,11 @@ export const BROKER_CONFIGS = {
     country: 'India',
     logo: 'K',
     colors: {
-      primary: 'from-orange-500 to-blue-600',
-      primaryHover: 'from-orange-600 to-blue-700',
-      statusBg: 'bg-orange-50',
-      statusBorder: 'border-orange-200',
-      statusText: 'text-orange-600'
+      primary: 'bg-cp-accent',
+      primaryHover: 'hover:opacity-90',
+      statusBg: 'bg-cp-canvas',
+      statusBorder: 'border-cp-border',
+      statusText: 'text-cp-muted'
     },
     features: ['Holdings Sync', 'Real-time Data', 'Order Placement (Coming Soon)'],
     status: 'active' // active, beta, coming_soon
@@ -28,11 +28,11 @@ export const BROKER_CONFIGS = {
     country: 'Canada',
     logo: 'Q',
     colors: {
-      primary: 'from-red-600 to-blue-600',
-      primaryHover: 'from-red-700 to-blue-700',
-      statusBg: 'bg-red-50',
-      statusBorder: 'border-red-200',
-      statusText: 'text-red-600'
+      primary: 'bg-neutral-500',
+      primaryHover: 'hover:opacity-90',
+      statusBg: 'bg-cp-canvas',
+      statusBorder: 'border-cp-border',
+      statusText: 'text-cp-muted'
     },
     features: ['Holdings Sync', 'Portfolio Analytics'],
     status: 'coming_soon'
@@ -46,11 +46,11 @@ export const BROKER_CONFIGS = {
     country: 'Canada',
     logo: 'W',
     colors: {
-      primary: 'from-yellow-500 to-green-600',
-      primaryHover: 'from-yellow-600 to-green-700',
-      statusBg: 'bg-yellow-50',
-      statusBorder: 'border-yellow-200',
-      statusText: 'text-yellow-600'
+      primary: 'bg-neutral-500',
+      primaryHover: 'hover:opacity-90',
+      statusBg: 'bg-cp-canvas',
+      statusBorder: 'border-cp-border',
+      statusText: 'text-cp-muted'
     },
     features: ['Holdings Sync', 'Tax-Free Accounts'],
     status: 'coming_soon'
@@ -64,11 +64,11 @@ export const BROKER_CONFIGS = {
     country: 'US/Canada',
     logo: 'P',
     colors: {
-      primary: 'from-blue-500 to-teal-500',
-      primaryHover: 'from-blue-600 to-teal-600',
-      statusBg: 'bg-blue-50',
-      statusBorder: 'border-blue-200',
-      statusText: 'text-blue-600'
+      primary: 'bg-cp-accent',
+      primaryHover: 'hover:opacity-90',
+      statusBg: 'bg-cp-canvas',
+      statusBorder: 'border-cp-border',
+      statusText: 'text-cp-muted'
     },
     features: ['TD Ameritrade', 'Schwab', 'Wealthsimple', 'Questrade', 'Many More'],
     status: 'active'
@@ -94,4 +94,3 @@ export const getActiveBrokers = () => {
 export const getAllBrokers = () => {
   return Object.values(BROKER_CONFIGS);
 };
-

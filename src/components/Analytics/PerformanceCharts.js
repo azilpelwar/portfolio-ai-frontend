@@ -1,48 +1,63 @@
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarList, formatChartMoney } from '../../design/charts';
+import { lightPalette } from '../../design/tokens';
 
 const PerformanceCharts = ({ performance }) => {
   if (!performance) return null;
 
   const { winners = [], losers = [] } = performance;
-
-  const renderBarChart = (data, title, color) => {
-    if (!data || data.length === 0) return null;
-
-    return (
-      <div>
-        <h3 className={`text-sm font-medium mb-4 ${
-          color === '#10b981' ? 'text-accent-700' : 'text-red-700'
-        }`}>
-          {title}
-        </h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data} layout="vertical">
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis type="number" />
-            <YAxis type="category" dataKey="symbol" width={60} />
-            <Tooltip 
-              formatter={(value) => [`$${value.toLocaleString()}`, 'P&L']}
-              labelStyle={{ color: '#374151' }}
-            />
-            <Bar dataKey="pnl" fill={color} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    );
-  };
+  if (!winners.length && !losers.length) return null;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6">
-      <h2 className="text-xl font-semibold text-neutral-900 mb-6">Performance Analysis</h2>
-      
+    <div className="bg-cp-card rounded-cp-md border border-cp-border p-6">
+      <div className="mb-6">
+        <h2 className="text-xl font-medium text-cp-text tracking-tight">Performance Analysis</h2>
+        <p className="text-[14px] text-cp-muted mt-1">Largest unrealized winners and losers</p>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {renderBarChart(winners, 'Top Winners', '#10b981')}
-        {renderBarChart(losers, 'Top Losers', '#ef4444')}
+        <PerformanceColumn
+          title="Top Winners"
+          titleClass="text-cp-gain"
+          data={winners}
+          color={lightPalette.gain}
+        />
+        <PerformanceColumn
+          title="Top Losers"
+          titleClass="text-cp-loss"
+          data={losers}
+          color={lightPalette.loss}
+        />
       </div>
     </div>
   );
 };
 
-export default PerformanceCharts;
+function PerformanceColumn({ title, titleClass, data, color }) {
+  const rows = (data || []).map((row) => ({
+    label: row.symbol,
+    subtitle: row.companyName || undefined,
+    value: row.pnl,
+    secondary:
+      row.pnlPercentage != null
+        ? `${row.pnlPercentage >= 0 ? '+' : ''}${Number(row.pnlPercentage).toFixed(1)}%`
+        : null,
+  }));
 
+  return (
+    <div>
+      <h3 className={`text-[13px] font-medium uppercase tracking-[0.06em] mb-4 ${titleClass}`}>
+        {title}
+      </h3>
+      <BarList
+        data={rows}
+        color={color}
+        formatValue={(value) => formatChartMoney(value, 'USD')}
+        formatSecondary={(row) => row.secondary}
+        emptyLabel="Nothing to show yet"
+      />
+    </div>
+  );
+}
+
+export default PerformanceCharts;
