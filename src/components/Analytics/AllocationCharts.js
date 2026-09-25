@@ -1,15 +1,25 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AllocationLegend,
   ALLOCATION_COLORS,
   DonutChart,
   formatChartMoney,
 } from '../../design/charts';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { convertAllocationForDisplay } from '../../utils/currencyTotals';
 
-const AllocationCharts = ({ allocation }) => {
-  if (!allocation) return null;
+const AllocationCharts = ({ allocation, currency }) => {
+  const { displayCurrency: contextCurrency, convertAmount, exchangeRates } = useCurrency();
+  const displayCurrency = currency || contextCurrency;
 
-  const { byCurrency, byBroker, byAccountType } = allocation;
+  const converted = useMemo(
+    () => convertAllocationForDisplay(allocation, displayCurrency, convertAmount),
+    [allocation, displayCurrency, convertAmount, exchangeRates]
+  );
+
+  if (!converted) return null;
+
+  const { byCurrency, byBroker, byAccountType } = converted;
 
   const panels = [
     { title: 'By Currency', data: byCurrency, nameKey: 'currency' },
@@ -35,6 +45,7 @@ const AllocationCharts = ({ allocation }) => {
             title={panel.title}
             data={panel.data}
             nameKey={panel.nameKey}
+            displayCurrency={displayCurrency}
           />
         ))}
       </div>
@@ -42,7 +53,7 @@ const AllocationCharts = ({ allocation }) => {
   );
 };
 
-function AllocationPanel({ title, data, nameKey }) {
+function AllocationPanel({ title, data, nameKey, displayCurrency }) {
   return (
     <div>
       <h3 className="text-[13px] font-medium text-cp-muted uppercase tracking-[0.06em] mb-4">
@@ -54,14 +65,14 @@ function AllocationPanel({ title, data, nameKey }) {
           nameKey={nameKey}
           valueKey="value"
           colors={ALLOCATION_COLORS}
-          formatValue={(value) => formatChartMoney(value, 'USD')}
+          formatValue={(value) => formatChartMoney(value, displayCurrency)}
         />
         <AllocationLegend
           data={data}
           nameKey={nameKey}
           valueKey="value"
           colors={ALLOCATION_COLORS}
-          formatValue={(value) => formatChartMoney(value, 'USD')}
+          formatValue={(value) => formatChartMoney(value, displayCurrency)}
         />
       </div>
     </div>

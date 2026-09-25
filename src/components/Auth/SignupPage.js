@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SignUp } from '@clerk/clerk-react';
 import { getPalette, getSystemTheme, withAlpha } from '../../design/tokens';
+import { getClerkAppearance } from '../../design/clerkAppearance';
 import { BrandMark } from '../../design/BrandMark';
 import { IconWell } from '../../design/IconWell';
 import { AppIcon } from '../../design/Icons';
@@ -28,6 +29,7 @@ const SignupPage = ({ onBack }) => {
     minHeight: '100vh',
     background: p.canvas,
     color: p.textPrimary,
+    colorScheme: theme,
     fontFamily: "'Inter', system-ui, sans-serif",
     WebkitFontSmoothing: 'antialiased',
     transition: 'background 0.3s ease, color 0.3s ease',
@@ -122,60 +124,7 @@ const SignupPage = ({ onBack }) => {
 
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
             <SignUp
-              appearance={{
-                variables: {
-                  colorPrimary: p.accent,
-                  colorBackground: p.card,
-                  colorInputBackground: p.canvas,
-                  colorInputText: p.textPrimary,
-                  colorText: p.textPrimary,
-                  colorTextSecondary: p.textSecondary,
-                  colorDanger: p.loss,
-                  borderRadius: '10px',
-                  fontFamily: "'Inter', system-ui, sans-serif",
-                  fontWeight: {
-                    normal: 400,
-                    medium: 500,
-                    bold: 500,
-                  },
-                },
-                elements: {
-                  rootBox: 'mx-auto w-full',
-                  card: {
-                    boxShadow: 'none',
-                    border: `1px solid ${p.border}`,
-                    backgroundColor: p.card,
-                    borderRadius: '16px',
-                  },
-                  headerTitle: {
-                    fontWeight: 500,
-                    color: p.textPrimary,
-                  },
-                  headerSubtitle: {
-                    color: p.textSecondary,
-                  },
-                  formButtonPrimary: {
-                    backgroundColor: p.accent,
-                    fontWeight: 500,
-                    boxShadow: 'none',
-                    '&:hover': {
-                      backgroundColor: p.accent,
-                      opacity: 0.92,
-                    },
-                  },
-                  formFieldInput: {
-                    borderColor: p.border,
-                    backgroundColor: p.canvas,
-                    color: p.textPrimary,
-                  },
-                  footerActionLink: {
-                    color: p.accent,
-                  },
-                  identityPreviewEditButton: {
-                    color: p.accent,
-                  },
-                },
-              }}
+              appearance={getClerkAppearance(p)}
               forceRedirectUrl="/portfolio"
               signInUrl="/login"
             />

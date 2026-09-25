@@ -1,11 +1,22 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BarList, formatChartMoney } from '../../design/charts';
 import { lightPalette } from '../../design/tokens';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { convertAllocationForDisplay } from '../../utils/currencyTotals';
 
-const TopHoldingsChart = ({ holdings }) => {
-  if (!holdings || holdings.length === 0) return null;
+const TopHoldingsChart = ({ holdings, allocation, currency }) => {
+  const { displayCurrency: contextCurrency, convertAmount, exchangeRates } = useCurrency();
+  const displayCurrency = currency || contextCurrency;
 
-  const rows = holdings.map((h) => ({
+  const convertedHoldings = useMemo(() => {
+    const source = allocation || { topHoldings: holdings };
+    const converted = convertAllocationForDisplay(source, displayCurrency, convertAmount);
+    return converted?.topHoldings || [];
+  }, [holdings, allocation, displayCurrency, convertAmount, exchangeRates]);
+
+  if (!convertedHoldings.length) return null;
+
+  const rows = convertedHoldings.map((h) => ({
     label: h.symbol,
     subtitle: h.companyName || h.currency || undefined,
     value: h.value,
@@ -23,7 +34,7 @@ const TopHoldingsChart = ({ holdings }) => {
       <BarList
         data={rows}
         color={lightPalette.accent}
-        formatValue={(value) => formatChartMoney(value, 'USD')}
+        formatValue={(value) => formatChartMoney(value, displayCurrency)}
         formatSecondary={(row) => row.secondary}
       />
     </div>

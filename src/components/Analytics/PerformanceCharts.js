@@ -1,11 +1,21 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BarList, formatChartMoney } from '../../design/charts';
 import { lightPalette } from '../../design/tokens';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { convertPerformanceForDisplay } from '../../utils/currencyTotals';
 
-const PerformanceCharts = ({ performance }) => {
-  if (!performance) return null;
+const PerformanceCharts = ({ performance, currency }) => {
+  const { displayCurrency: contextCurrency, convertAmount, exchangeRates } = useCurrency();
+  const displayCurrency = currency || contextCurrency;
 
-  const { winners = [], losers = [] } = performance;
+  const converted = useMemo(
+    () => convertPerformanceForDisplay(performance, displayCurrency, convertAmount),
+    [performance, displayCurrency, convertAmount, exchangeRates]
+  );
+
+  if (!converted) return null;
+
+  const { winners = [], losers = [] } = converted;
   if (!winners.length && !losers.length) return null;
 
   return (
@@ -21,19 +31,21 @@ const PerformanceCharts = ({ performance }) => {
           titleClass="text-cp-gain"
           data={winners}
           color={lightPalette.gain}
+          displayCurrency={displayCurrency}
         />
         <PerformanceColumn
           title="Top Losers"
           titleClass="text-cp-loss"
           data={losers}
           color={lightPalette.loss}
+          displayCurrency={displayCurrency}
         />
       </div>
     </div>
   );
 };
 
-function PerformanceColumn({ title, titleClass, data, color }) {
+function PerformanceColumn({ title, titleClass, data, color, displayCurrency }) {
   const rows = (data || []).map((row) => ({
     label: row.symbol,
     subtitle: row.companyName || undefined,
@@ -52,7 +64,7 @@ function PerformanceColumn({ title, titleClass, data, color }) {
       <BarList
         data={rows}
         color={color}
-        formatValue={(value) => formatChartMoney(value, 'USD')}
+        formatValue={(value) => formatChartMoney(value, displayCurrency)}
         formatSecondary={(row) => row.secondary}
         emptyLabel="Nothing to show yet"
       />

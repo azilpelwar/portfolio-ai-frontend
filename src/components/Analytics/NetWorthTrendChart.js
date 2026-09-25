@@ -5,18 +5,43 @@ import {
   TimeSeriesChart,
 } from '../../design/charts';
 import { useCurrency } from '../../contexts/CurrencyContext';
+import { convertMixedCurrencyTotals } from '../../utils/currencyTotals';
 
 /**
  * Net-worth area chart (Lightweight Charts). Uses estimated series until
  * backend portfolio history is available.
  */
-const NetWorthTrendChart = ({ summary, history }) => {
-  const { displayCurrency } = useCurrency();
+const NetWorthTrendChart = ({ summary, allocation, history, currency }) => {
+  const { displayCurrency: contextCurrency, convertAmount, exchangeRates } = useCurrency();
+  const displayCurrency = currency || contextCurrency;
+
+  const converted = useMemo(
+    () =>
+      convertMixedCurrencyTotals({
+        summary,
+        allocation,
+        displayCurrency,
+        convertAmount,
+      }),
+    [summary, allocation, displayCurrency, convertAmount, exchangeRates]
+  );
 
   const series = useMemo(() => {
-    if (history?.length) return history;
-    return buildEstimatedNetWorthSeries(summary);
-  }, [history, summary]);
+    if (history?.length) {
+      const nativeTotal = Number(summary?.totalValue) || 0;
+      const ratio = nativeTotal > 0 ? converted.totalValue / nativeTotal : 1;
+      return history.map((point) => ({
+        ...point,
+        value: Math.round(point.value * ratio * 100) / 100,
+      }));
+    }
+
+    return buildEstimatedNetWorthSeries({
+      ...summary,
+      totalValue: converted.totalValue,
+      totalInvested: converted.totalInvested,
+    });
+  }, [history, summary, converted]);
 
   if (!series.length) return null;
 
@@ -34,9 +59,9 @@ const NetWorthTrendChart = ({ summary, history }) => {
               : 'Portfolio value over time'}
           </p>
         </div>
-        {summary?.totalValue != null && (
+        {converted.totalValue != null && (
           <p className="text-[22px] font-medium text-cp-text tabular-nums tracking-tight">
-            {formatChartMoney(summary.totalValue, displayCurrency)}
+            {formatChartMoney(converted.totalValue, displayCurrency)}
           </p>
         )}
       </div>

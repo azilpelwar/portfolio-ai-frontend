@@ -18,6 +18,7 @@ const OverviewPage = () => {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [overviewCurrency, setOverviewCurrency] = useState('USD');
 
   const loadAnalytics = async () => {
     setIsLoading(true);
@@ -66,12 +67,13 @@ const OverviewPage = () => {
       description="Your complete portfolio snapshot with insights and analytics"
       actions={
         <>
-          <CurrencySwitch />
+          <CurrencySwitch value={overviewCurrency} onChange={setOverviewCurrency} />
           <Button
             variant="secondary"
             size="sm"
             onClick={loadAnalytics}
             disabled={isLoading}
+            title="Reload latest holdings, prices, and analytics from the server"
             icon={<AppIcon name="sync" size={16} className={isLoading ? 'animate-spin' : ''} />}
           >
             Refresh
@@ -108,11 +110,19 @@ const OverviewPage = () => {
       ) : analyticsData ? (
         <>
           <div className="mb-8">
-            <SummaryStatsCards summary={analyticsData.summary} allocation={analyticsData.allocation} />
+            <SummaryStatsCards
+              summary={analyticsData.summary}
+              allocation={analyticsData.allocation}
+              currency={overviewCurrency}
+            />
           </div>
 
           <div className="mb-8">
-            <NetWorthTrendChart summary={analyticsData.summary} />
+            <NetWorthTrendChart
+              summary={analyticsData.summary}
+              allocation={analyticsData.allocation}
+              currency={overviewCurrency}
+            />
           </div>
 
           <div className="mb-8">
@@ -127,23 +137,27 @@ const OverviewPage = () => {
                   Add Holding
                 </Button>
                 {analyticsData.allocation && (
-                  <ExportButtons analyticsData={analyticsData} />
+                  <ExportButtons analyticsData={analyticsData} currency={overviewCurrency} />
                 )}
               </div>
             </div>
           </div>
 
           <div className="mb-8">
-            <AllocationCharts allocation={analyticsData.allocation} />
+            <AllocationCharts allocation={analyticsData.allocation} currency={overviewCurrency} />
           </div>
 
           <div className="mb-8">
-            <PerformanceCharts performance={analyticsData.performance} />
+            <PerformanceCharts performance={analyticsData.performance} currency={overviewCurrency} />
           </div>
 
           {analyticsData.allocation?.topHoldings?.length > 0 && (
             <div className="mb-8">
-              <TopHoldingsChart holdings={analyticsData.allocation.topHoldings} />
+              <TopHoldingsChart
+                holdings={analyticsData.allocation.topHoldings}
+                allocation={analyticsData.allocation}
+                currency={overviewCurrency}
+              />
             </div>
           )}
         </>

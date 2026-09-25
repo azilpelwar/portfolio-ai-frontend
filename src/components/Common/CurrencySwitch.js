@@ -8,16 +8,32 @@ const SUPPORTED_CURRENCIES = [
   { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
 ];
 
-const CurrencySwitch = ({ className = '' }) => {
-  const { displayCurrency, setDisplayCurrency, isLoadingRates } = useCurrency();
+const CurrencySwitch = ({ className = '', value, onChange }) => {
+  const {
+    displayCurrency: contextCurrency,
+    setDisplayCurrency,
+    isLoadingRates,
+  } = useCurrency();
+  const isControlled = value != null && typeof onChange === 'function';
+  const displayCurrency = isControlled ? value : contextCurrency;
+
+  const handleChange = (event) => {
+    const next = event.target.value;
+    if (isControlled) {
+      onChange(next);
+      return;
+    }
+    setDisplayCurrency(next);
+  };
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <AppIcon name="exchange" color="var(--cp-text-muted)" size={16} />
       <select
         value={displayCurrency}
-        onChange={(e) => setDisplayCurrency(e.target.value)}
+        onChange={handleChange}
         disabled={isLoadingRates}
+        aria-label={isControlled ? 'Overview display currency' : 'Display currency'}
         className="
           pl-3 pr-8 py-1.5
           border border-cp-border rounded-cp
