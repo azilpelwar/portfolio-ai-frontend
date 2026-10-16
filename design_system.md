@@ -1,9 +1,11 @@
 # CapitalPulse Design System
 
-**Source of truth:** the Landing page (`src/components/LandingPage.js`) and this document.  
+**Source of truth:** the Landing page (`src/features/marketing/LandingPage.tsx`) and this document.  
 **Direction:** Mercury / Ramp / Linear restraint — quiet surfaces, one accent, monochrome elsewhere. Dark and light share the same structure; light is not a different aesthetic.
 
 Use this guide when updating existing pages or building new ones so the whole product feels like one system.
+
+**Also see:** [`docs/DESIGN_SYSTEM_GUIDE.md`](docs/DESIGN_SYSTEM_GUIDE.md) for UI primitive import paths (`src/components/ui/*`). Token/visual rules live **here**; that file is a thin companion, not a second palette.
 
 ---
 
@@ -166,7 +168,7 @@ Restraint is not “no icons.” Icons and soft color washes are how the UI stay
 | Part | Spec |
 |---|---|
 | Library | **Icons8 Line Awesome** via `react-icons/lia` — do not hand-draw feature icons or mix Lucide/FA fills on design-system pages. |
-| Wrapper | `AppIcon` in `src/design/Icons.js` maps semantic names (`pulse`, `sync`, `chat`, …) → `Lia*` components. Add new icons there, not inline. |
+| Wrapper | `AppIcon` in `src/design/Icons.tsx` maps semantic names (`pulse`, `sync`, `chat`, …) → `Lia*` components. Add new icons there, not inline. |
 | Glyph | Line Awesome solid/outline set. Size **16–20px** in UI; **18px** default inside wells. |
 | Well | Square **32–40px** (36px default), radius **8–10px**. Always wrap feature icons in a well. |
 | Stroke/color | Pass `color={palette.accent\|muted\|gain\|loss}` into `AppIcon` — never hard-code rainbow fills on the glyph. |
@@ -176,15 +178,15 @@ Restraint is not “no icons.” Icons and soft color washes are how the UI stay
 | Brand mark | Accent square + white `LiaChartLineSolid` (`BrandMark`). |
 
 ```jsx
-import { AppIcon } from '../design/Icons';
-import { IconWell } from '../design/IconWell';
+import { AppIcon } from '@/design/Icons';
+import { IconWell } from '@/design/IconWell';
 
 <IconWell palette={p} tone="accent">
   <AppIcon name="sync" color={p.accent} size={18} />
 </IconWell>
 ```
 
-Helper: `withAlpha(hex, alpha)` in `src/design/tokens.js`.
+Helper: `withAlpha(hex, alpha)` in `src/design/tokens.ts`.
 
 #### Color harmony rules
 1. **One family per screen.** Feature icons share **accent** tint wells. Do not assign blue / green / purple / orange wells per feature.
@@ -233,7 +235,7 @@ Shared building blocks: `BrandMark`, `IconWell`, `AppIcon` (Line Awesome via `re
 - User’s primary series: accent **or** gain — pick one intent.
 - Gain/loss colors only for P&L semantics.
 - Sparklines: 2–2.2 stroke, no fill gradient unless necessary.
-- **Time series / net worth:** TradingView `lightweight-charts` via `src/design/charts/TimeSeriesChart.js` — theme from `--cp-*`.
+- **Time series / net worth:** TradingView `lightweight-charts` via `src/design/charts/TimeSeriesChart.tsx` — theme from `--cp-*`.
 - **Allocation:** custom SVG donut + legend list (`DonutChart`) — no slice labels, no rainbow.
 - **Ranked values (winners, holdings):** `BarList` HTML bars — hairline track, single fill, no Recharts chrome.
 - Allocation colors: accent → blue steps → slate neutrals only (`ALLOCATION_COLORS`).
@@ -314,9 +316,9 @@ When updating a page:
 6. Remove float/shimmer/gradient-text utilities from that page’s UI.  
 7. Ensure one clear primary CTA remains.
 
-**Reference implementation:** `src/components/LandingPage.js` (palette objects `lightPalette` / `darkPalette` and component patterns above).
+**Reference implementation:** `src/features/marketing/LandingPage.tsx` (+ `sections/*`) and token helpers in `src/design/tokens.ts`.
 
-**Legacy:** `src/components/Common/Button.js` and `Card.js` still use the old blue/cyan scale and shadows — restyle them to this system when touching shared components so new pages inherit the correct defaults.
+**UI primitives:** `src/components/ui/` (`Button`, `Card`, `Badge`, `Input`, `Modal`, `Alert`, …) — prefer `--cp-*` / `bg-cp-*` classes. See [`docs/DESIGN_SYSTEM_GUIDE.md`](docs/DESIGN_SYSTEM_GUIDE.md) for import paths.
 
 ---
 

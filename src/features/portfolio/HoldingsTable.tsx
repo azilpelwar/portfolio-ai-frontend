@@ -1,0 +1,269 @@
+import type { ReactNode } from 'react';
+import { formatCurrency as formatCurrencyUtil } from '@/utils/formatters';
+import { AppIcon } from '@/design/Icons';
+import { lightPalette } from '@/design/tokens';
+import type { Holding, HoldingsSortKey } from '@/types/portfolio';
+import { holdingMetrics } from '@/features/portfolio/holdingMetrics';
+import {
+  nextSortBy,
+  sortColumnFromKey,
+  sortDirectionFromKey,
+  type HoldingsSortColumn,
+} from '@/features/portfolio/holdingsSelectors';
+
+interface HoldingsTableProps {
+  holdings: Holding[] | null | undefined;
+  onEdit: (holding: Holding) => void;
+  onDelete: (symbol: string) => void;
+  isLoading?: boolean;
+  /** Controlled sort from PortfolioPage filters (BUG-01). */
+  sortBy: HoldingsSortKey;
+  onSortChange: (sortBy: HoldingsSortKey) => void;
+}
+
+const HoldingsTable = ({
+  holdings,
+  onEdit,
+  onDelete,
+  isLoading,
+  sortBy,
+  onSortChange,
+}: HoldingsTableProps) => {
+  const p = lightPalette;
+  const activeColumn = sortColumnFromKey(sortBy);
+  const activeDirection = sortDirectionFromKey(sortBy);
+
+  const formatCurrency = (
+    amount: number | null | undefined,
+    currency: string,
+    options: { showCode?: boolean } = {},
+  ) => {
+    return formatCurrencyUtil(amount, currency, options);
+  };
+
+  const formatPercentage = (value: number | null | undefined): ReactNode => {
+    if (value === null || value === undefined) return 'N/A';
+    const num = parseFloat(String(value));
+    if (isNaN(num)) return 'N/A';
+
+    const color = num >= 0 ? 'text-cp-gain' : 'text-cp-loss';
+    const iconName = num >= 0 ? 'arrowUp' : 'arrowDown';
+
+    return (
+      <span className={`flex items-center gap-1 tabular-nums ${color}`}>
+        <AppIcon name={iconName} size={14} color={num >= 0 ? p.gain : p.loss} />
+        {Math.abs(num).toFixed(2)}%
+      </span>
+    );
+  };
+
+  const handleSort = (column: HoldingsSortColumn) => {
+    onSortChange(nextSortBy(sortBy, column));
+  };
+
+  const getSortIcon = (column: HoldingsSortColumn) => {
+    if (activeColumn !== column) {
+      return <AppIcon name="sort" size={16} color={p.textSecondary} />;
+    }
+    return activeDirection === 'asc' ? (
+      <AppIcon name="arrowUp" size={16} color={p.accent} />
+    ) : (
+      <AppIcon name="arrowDown" size={16} color={p.accent} />
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-cp-card rounded-cp-md border border-cp-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-cp-border">
+          <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
+        </div>
+        <div className="flex items-center justify-center py-12">
+          <AppIcon name="spinner" size={24} color={p.accent} className="animate-spin" />
+          <span className="ml-2 text-cp-muted">Loading holdings...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!holdings || holdings.length === 0) {
+    return (
+      <div className="bg-cp-card rounded-cp-md border border-cp-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-cp-border">
+          <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
+        </div>
+        <div className="text-center py-12">
+          <div className="text-cp-muted mb-2">No holdings found</div>
+          <div className="text-sm text-cp-muted">Add your first investment to get started</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Get first letter of symbol for avatar
+  const getSymbolAvatar = (symbol: string | undefined) => {
+    return symbol ? symbol.charAt(0).toUpperCase() : '?';
+  };
+
+  return (
+    <div className="overflow-hidden rounded-cp-md border border-cp-border bg-cp-card animate-fade-in">
+      <div className="px-6 py-4 border-b border-cp-border">
+        <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
+        <p className="text-sm text-cp-muted mt-1">
+          {holdings.length} holding{holdings.length !== 1 ? 's' : ''} · Click column headers to sort
+        </p>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-cp-border">
+          <thead className="bg-cp-canvas">
+            <tr>
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-neutral-100 transition-colors"
+                onClick={() => handleSort('symbol')}
+              >
+                <div className="flex items-center gap-2">
+                  Symbol
+                  {getSortIcon('symbol')}
+                </div>
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+                Company
+              </th>
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                onClick={() => handleSort('shares')}
+              >
+                <div className="flex items-center gap-2">
+                  Shares
+                  {getSortIcon('shares')}
+                </div>
+              </th>
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                onClick={() => handleSort('avg-price')}
+              >
+                <div className="flex items-center gap-2">
+                  Avg Price
+                  {getSortIcon('avg-price')}
+                </div>
+              </th>
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                onClick={() => handleSort('value')}
+              >
+                <div className="flex items-center gap-2">
+                  Current Value
+                  {getSortIcon('value')}
+                </div>
+              </th>
+              <th
+                className="px-6 py-3 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                onClick={() => handleSort('gain')}
+              >
+                <div className="flex items-center gap-2">
+                  Gain/Loss
+                  {getSortIcon('gain')}
+                </div>
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+                Currency
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+                Broker
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-cp-card divide-y divide-cp-border">
+            {holdings.map((holding, index) => {
+              const { currentValue, gainLoss, gainLossPercent } = holdingMetrics(holding);
+
+              return (
+                <tr
+                  key={index}
+                  className="hover:bg-cp-canvas transition-colors duration-200"
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-[9px] bg-cp-canvas border border-cp-border flex items-center justify-center">
+                        <span className="text-sm font-medium text-cp-muted">{getSymbolAvatar(holding.symbol)}</span>
+                      </div>
+                      <span className="text-sm font-medium text-cp-text">
+                        {holding.symbol}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-cp-text max-w-32 truncate" title={holding.companyName || holding.symbol}>
+                      {holding.companyName || holding.symbol}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-cp-text font-medium tabular-nums">{holding.shares.toLocaleString()}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-cp-text font-medium tabular-nums">
+                      {formatCurrency(holding.averagePurchasePrice, holding.currency, { showCode: true })}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-cp-text tabular-nums">
+                      {formatCurrency(currentValue, holding.currency, { showCode: true })}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm">
+                      <div
+                        className={`font-medium tabular-nums ${
+                          gainLoss >= 0 ? 'text-cp-gain' : 'text-cp-loss'
+                        }`}
+                      >
+                        {formatCurrency(gainLoss, holding.currency, { showCode: true })}
+                      </div>
+                      <div className="text-xs">
+                        {formatPercentage(gainLossPercent)}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
+                      {holding.currency}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
+                      {holding.broker || 'Manual'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => onEdit(holding)}
+                        className="text-cp-muted hover:text-cp-accent p-2 rounded-cp transition-colors"
+                        title="Edit holding"
+                      >
+                        <AppIcon name="edit" size={16} />
+                      </button>
+                      <button
+                        onClick={() => onDelete(holding.symbol)}
+                        className="text-cp-muted hover:text-cp-loss p-2 rounded-cp transition-colors"
+                        title="Delete holding"
+                      >
+                        <AppIcon name="trash" size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default HoldingsTable;

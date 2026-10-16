@@ -12,6 +12,9 @@
 /build
 /dist
 
+# typescript
+*.tsbuildinfo
+
 # environment variables - NEVER COMMIT THESE
 .env
 .env.local
@@ -45,3 +48,7 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# migration
+.kilo/
+docs/migration/baseline/

@@ -1,0 +1,40 @@
+import { apiRequest } from '@/lib/api/client';
+import type { HoldingInput, PortfolioResponse } from '@/types/portfolio';
+
+export const portfolioService = {
+  async getPortfolio(): Promise<PortfolioResponse | undefined> {
+    return apiRequest<PortfolioResponse>('/portfolio', {
+      fallbackMessage: 'Failed to fetch portfolio',
+      parseErrorBody: false,
+    });
+  },
+
+  async addHolding(holdingData: HoldingInput): Promise<PortfolioResponse | undefined> {
+    return apiRequest<PortfolioResponse>('/portfolio', {
+      method: 'POST',
+      body: holdingData,
+      fallbackMessage: 'Failed to add holding',
+      parseErrorBody: false,
+    });
+  },
+
+  async updateHolding(
+    symbol: string,
+    updateData: Partial<HoldingInput>,
+  ): Promise<PortfolioResponse | undefined> {
+    return apiRequest<PortfolioResponse>(`/portfolio/${symbol}`, {
+      method: 'PUT',
+      body: updateData,
+      fallbackMessage: 'Failed to update holding',
+      parseErrorBody: false,
+    });
+  },
+
+  async deleteHolding(symbol: string): Promise<PortfolioResponse | undefined> {
+    return apiRequest<PortfolioResponse>(`/portfolio/${symbol}`, {
+      method: 'DELETE',
+      fallbackMessage: 'Failed to delete holding',
+      parseErrorBody: false,
+    });
+  },
+};

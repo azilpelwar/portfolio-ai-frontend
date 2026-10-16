@@ -1,395 +1,103 @@
 # Multi-Broker Support Guide
 
-## Overview
+CapitalPulse supports multiple broker integrations through shared config + feature UI. Scope after migration decisions (D2): **Kite**, **Plaid** (US/CA brokers including Wealthsimple/Questrade via Plaid), and manual holdings. Standalone Questrade/Wealthsimple cards were removed.
 
-The CapitalPulse frontend supports multiple broker integrations. The architecture is designed to be extensible, allowing you to easily add new brokers as they are implemented in the backend.
+## Current broker support
 
-## Current Broker Support
-
-| Broker | Status | Country | Features |
-|--------|--------|---------|----------|
-| **Kite (Zerodha)** | ✅ Active | India | Holdings sync, Real-time data |
-| **Questrade** | 🚧 Coming Soon | Canada | Holdings sync, Portfolio analytics |
-| **Wealthsimple** | 🚧 Coming Soon | Canada | Holdings sync, Tax-free accounts |
+| Broker | Status | Country | Notes |
+|--------|--------|---------|--------|
+| **Kite (Zerodha)** | Active | India | OAuth + holdings sync |
+| **Plaid** | Active | US/Canada | Link flow; institutions list; sync one / sync all |
+| Manual | Active | — | Holdings CRUD on Portfolio |
 
 ---
 
 ## Architecture
 
-### 1. Broker Configuration (`src/config/brokers.js`)
+### 1. Broker configuration — `src/config/brokers.ts`
 
-All broker metadata is centralized in the broker configuration file:
-
-```javascript
-export const BROKER_CONFIGS = {
-  kite: {
-    id: 'kite',
-    name: 'Kite Connect',
-    displayName: 'Kite',
-    provider: 'Zerodha Trading Platform',
-    country: 'India',
-    logo: 'K',
-    colors: {
-      primary: 'from-orange-500 to-blue-600',
-      primaryHover: 'from-orange-600 to-blue-700'
-    },
-    features: ['Holdings Sync', 'Real-time Data'],
-    status: 'active' // active, beta, coming_soon
-  }
-};
+```ts
+import { BROKER_CONFIGS, getBrokerConfig, getAllBrokers } from '@/config/brokers';
 ```
 
-### 2. Broker Connection Component (`src/components/Broker/BrokerConnection.js`)
+Entries today: `kite`, `plaid` (`satisfies Record<BrokerId, BrokerConfig>`).
 
-The component is broker-agnostic and accepts a `brokerId` prop:
+### 2. UI — `src/features/brokers/`
 
-```javascript
-<BrokerConnection
-  brokerId="kite"
-  onHoldingsSynced={handleSync}
-  onConnectionChange={handleStatusChange}
-/>
-```
+| File | Role |
+|------|------|
+| `BrokersPage.tsx` | Page shell, Plaid env badge, sync settings |
+| `KiteConnectionCard.tsx` / `PlaidConnectionCard.tsx` | Provider cards |
+| `BrokerConnection.tsx` | Shared card wiring |
+| `PlaidLink.tsx` / `PlaidInstitutions.tsx` | Plaid Link + institutions |
+| `KiteOAuthCallback.tsx` | `/auth/broker/callback` |
+| `SyncSettings.tsx` | Stub save (D3) |
+| `normalizePlaidAccount.ts` | Account shape helper |
 
-### 3. Broker Service (`src/services/broker.js`)
+### 3. Services — `src/services/broker/`
 
-Service methods follow a naming convention:
-- `initiate{Broker}Auth()` - Start OAuth flow
-- `handle{Broker}Callback()` - Process OAuth callback
-- `sync{Broker}Holdings()` - Sync holdings
-- `disconnect{Broker}()` - Disconnect broker
+| File | Role |
+|------|------|
+| `kite.ts` | Kite auth / callback / sync / disconnect |
+| `plaid.ts` | Link token, exchange, sync, disconnect |
+| `status.ts` | `getBrokerStatus` |
+| `index.ts` | `brokerService` facade |
+
+HTTP goes through `apiRequest` + Clerk JWT (`src/lib/api/*`). No `X-User-ID`.
+
+### 4. Routes — `src/app/routes.tsx`
+
+- `/brokers` → Brokers page
+- `/auth/broker/callback` → `KiteOAuthCallback`
 
 ---
 
-## How to Add a New Broker
+## How to add a new broker
 
-### Step 1: Add Broker Configuration
+1. **Types** — extend `BrokerId` / `BrokerConfig` in `src/types/broker.ts` if needed.
+2. **Config** — add an entry in `src/config/brokers.ts`.
+3. **Service** — add `src/services/broker/<name>.ts` and export from `index.ts` (follow kite/plaid patterns: thin `apiRequest` wrappers, preserve user-facing error strings).
+4. **UI** — card under `src/features/brokers/`; wire into `BrokersPage.tsx`.
+5. **Callback route** — only if the provider needs a dedicated redirect; register in `src/app/routes.tsx`.
+6. Flip `status: 'active'` when backend is ready.
 
-Edit `src/config/brokers.js`:
-
-```javascript
-export const BROKER_CONFIGS = {
-  // ... existing brokers
-  
-  robinhood: {
-    id: 'robinhood',
-    name: 'Robinhood',
-    displayName: 'Robinhood',
-    provider: 'US Trading Platform',
-    country: 'United States',
-    logo: 'R',  // Or use a custom icon component
-    colors: {
-      primary: 'from-green-500 to-emerald-600',
-      primaryHover: 'from-green-600 to-emerald-700',
-      statusBg: 'bg-green-50',
-      statusBorder: 'border-green-200',
-      statusText: 'text-green-600'
-    },
-    features: ['Holdings Sync', 'Crypto Trading', 'Options'],
-    status: 'coming_soon'  // Change to 'active' when ready
-  }
-};
-```
-
-### Step 2: Add Service Methods
-
-Edit `src/services/broker.js`:
-
-```javascript
-export const brokerService = {
-  // ... existing methods
-  
-  // Initiate Robinhood OAuth
-  async initiateRobinhoodAuth() {
-    const makeRequest = async () => {
-      const headers = await getAuthHeaders();
-      const response = await fetch(getApiUrl('/broker/robinhood/auth'), {
-        method: 'POST',
-        headers
-      });
-      
-      if (!response.ok) {
-        const error = new Error(`Failed to initiate Robinhood auth`);
-        error.status = response.status;
-        throw error;
-      }
-      
-      return await response.json();
-    };
-
-    try {
-      return await makeRequest();
-    } catch (error) {
-      console.error('Failed to initiate Robinhood auth:', error);
-      if (error.status) {
-        return await handleApiError(error, makeRequest);
-      }
-      throw new Error('Failed to initiate Robinhood authentication.');
-    }
-  },
-
-  // Sync Robinhood holdings
-  async syncRobinhoodHoldings() {
-    const makeRequest = async () => {
-      const headers = await getAuthHeaders();
-      const response = await fetch(getApiUrl('/broker/robinhood/holdings'), {
-        method: 'GET',
-        headers
-      });
-      
-      if (!response.ok) {
-        const error = new Error(`Failed to sync Robinhood holdings`);
-        error.status = response.status;
-        throw error;
-      }
-      
-      return await response.json();
-    };
-
-    try {
-      return await makeRequest();
-    } catch (error) {
-      console.error('Failed to sync Robinhood holdings:', error);
-      if (error.status) {
-        return await handleApiError(error, makeRequest);
-      }
-      throw new Error('Failed to sync Robinhood holdings.');
-    }
-  },
-
-  // Disconnect Robinhood
-  async disconnectRobinhood() {
-    const makeRequest = async () => {
-      const headers = await getAuthHeaders();
-      const response = await fetch(getApiUrl('/broker/robinhood/disconnect'), {
-        method: 'DELETE',
-        headers
-      });
-      
-      if (!response.ok) {
-        const error = new Error(`Failed to disconnect Robinhood`);
-        error.status = response.status;
-        throw error;
-      }
-      
-      return await response.json();
-    };
-
-    try {
-      return await makeRequest();
-    } catch (error) {
-      console.error('Failed to disconnect Robinhood:', error);
-      if (error.status) {
-        return await handleApiError(error, makeRequest);
-      }
-      throw new Error('Failed to disconnect Robinhood.');
-    }
-  }
-};
-```
-
-### Step 3: Update BrokerConnection Component
-
-The `BrokerConnection` component automatically handles new brokers through the switch statements. No changes needed unless you have broker-specific UI requirements.
-
-### Step 4: Add OAuth Callback Route (if needed)
-
-If the broker uses a different callback URL, add a route in `src/App.js`:
-
-```javascript
-<Route path="/auth/robinhood/callback" element={<OAuthCallback brokerId="robinhood" />} />
-```
-
-### Step 5: Create OAuth Callback Handler (if needed)
-
-If broker-specific callback handling is needed, create `src/components/Broker/RobinhoodOAuthCallback.js` or extend the existing `OAuthCallback.js` component.
-
-### Step 6: Update Portfolio Page (Optional)
-
-The `PortfolioPage` automatically shows all active and coming soon brokers. No changes needed unless you want to customize the display.
-
-### Step 7: Change Status to Active
-
-Once backend implementation is complete and tested:
-
-1. Update broker config status: `status: 'active'`
-2. Test OAuth flow end-to-end
-3. Verify holdings sync works
-4. Test disconnect functionality
+Do not import across features; keep shared helpers in `services/`, `utils/`, or `components/ui`.
 
 ---
 
-## Component Props
+## Auth
 
-### BrokerConnection
-
-```typescript
-interface BrokerConnectionProps {
-  brokerId: string;           // Required: 'kite', 'questrade', etc.
-  onHoldingsSynced?: (holdings: any[], brokerId: string) => void;
-  onConnectionChange?: (isConnected: boolean, brokerId: string) => void;
-}
-```
-
-### Usage Example
-
-```javascript
-import { BrokerConnection } from '../components/Broker/BrokerConnection';
-import { getActiveBrokers } from '../config/brokers';
-
-function MyComponent() {
-  const handleSync = (holdings, brokerId) => {
-    console.log(`Synced ${holdings.length} from ${brokerId}`);
-  };
-
-  const handleConnection = (isConnected, brokerId) => {
-    console.log(`${brokerId} ${isConnected ? 'connected' : 'disconnected'}`);
-  };
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {getActiveBrokers().map(broker => (
-        <BrokerConnection
-          key={broker.id}
-          brokerId={broker.id}
-          onHoldingsSynced={handleSync}
-          onConnectionChange={handleConnection}
-        />
-      ))}
-    </div>
-  );
-}
+```ts
+// Authorization: Bearer <Clerk JWT>
+import { getAuthHeaders } from '@/lib/api/auth';
 ```
 
 ---
 
-## API Response Format
+## Env
 
-The broker status API should return:
+| Variable | Use |
+|----------|-----|
+| `REACT_APP_API_BASE_URL` | All broker API paths |
+| `REACT_APP_PLAID_ENV` | `sandbox` shows sandbox badge on Brokers |
+| `REACT_APP_CLERK_PUBLISHABLE_KEY` | Session required for calls |
 
-```json
-{
-  "success": true,
-  "userId": "user_xxx",
-  "totalConnections": 2,
-  "activeConnections": 2,
-  "brokers": {
-    "kite": {
-      "connected": true,
-      "connectedAt": "2025-10-21T21:55:39.592Z",
-      "disconnectedAt": null,
-      "lastSyncAt": "2025-10-21T22:00:00.000Z",
-      "userName": "John Doe",
-      "email": "john@example.com"
-    },
-    "robinhood": {
-      "connected": true,
-      "connectedAt": "2025-10-21T20:00:00.000Z",
-      "disconnectedAt": null,
-      "lastSyncAt": "2025-10-21T21:30:00.000Z",
-      "userName": "John Doe",
-      "email": "john@example.com"
-    }
-  }
-}
-```
+See [CONFIGURATION.md](./CONFIGURATION.md).
 
 ---
 
-## Styling Guidelines
+## Testing checklist
 
-### Broker Colors
-
-Choose brand-appropriate colors:
-- **Kite (Zerodha)**: Orange to Blue gradient
-- **Questrade**: Red to Blue gradient
-- **Wealthsimple**: Yellow to Green gradient
-- **Robinhood**: Green to Emerald gradient
-
-Use Tailwind CSS gradient classes: `from-{color}-{shade} to-{color}-{shade}`
-
-### Logo Display
-
-Options for broker logos:
-1. **Single Letter**: Simple text logo (e.g., "K" for Kite)
-2. **Custom Icon**: Import SVG or icon component
-3. **Image**: Use broker's official logo
-
-```javascript
-// Option 1: Letter
-logo: 'K'
-
-// Option 2: Icon component
-import { KiteIcon } from '../icons';
-logo: <KiteIcon />
-
-// Option 3: Image
-logo: <img src="/logos/broker.svg" alt="Broker" />
-```
-
----
-
-## Testing Checklist
-
-When adding a new broker:
-
-- [ ] Configuration added to `brokers.js`
-- [ ] Service methods implemented
-- [ ] OAuth flow tested
-- [ ] Holdings sync working
-- [ ] Disconnect functionality working
-- [ ] UI displays correctly
-- [ ] Error handling works
-- [ ] Mobile responsive
-- [ ] Status indicators accurate
-- [ ] User info displays correctly
-
----
-
-## Troubleshooting
-
-### Broker Not Showing
-
-1. Check `status` field in broker config
-2. Verify broker is returned by `getActiveBrokers()` or `getAllBrokers()`
-3. Check console for errors
-
-### Connection Status Not Updating
-
-1. Verify API response format matches expected structure
-2. Check `status?.brokers?.[brokerId]` path
-3. Ensure `onConnectionChange` callback is working
-
-### OAuth Redirect Not Working
-
-1. Verify callback URL registered with broker
-2. Check OAuth route in `App.js`
-3. Verify `authUrl` returned from API
-
----
-
-## Future Enhancements
-
-Planned improvements for multi-broker support:
-
-1. **Broker Priority**: Set primary broker for default operations
-2. **Batch Sync**: Sync all connected brokers at once
-3. **Conflict Resolution**: Handle duplicate holdings across brokers
-4. **Broker Health**: Monitor broker API status
-5. **Usage Analytics**: Track sync frequency and errors per broker
-
----
+- [ ] Config entry + types
+- [ ] Service methods + error messages
+- [ ] OAuth / Link flow end-to-end
+- [ ] Sync / disconnect
+- [ ] Mobile layout
+- [ ] Status indicators
 
 ## References
 
-- [Broker Configuration](../config/brokers.js)
-- [Broker Service](../services/broker.js)
-- [Broker Connection Component](../components/Broker/BrokerConnection.js)
-- [Kite Integration Guide](./KITE_INTEGRATION.md)
-
----
-
-**Last Updated**: October 21, 2025  
-**Version**: 2.0.0  
-**Status**: Production Ready
-
+- [Kite Integration](./KITE_INTEGRATION.md)
+- Config: `src/config/brokers.ts`
+- Services: `src/services/broker/`
+- UI: `src/features/brokers/`

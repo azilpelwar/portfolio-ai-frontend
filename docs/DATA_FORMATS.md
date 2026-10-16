@@ -12,7 +12,7 @@ This document describes the expected data formats for API responses used through
 ## Family Data
 
 **Endpoint:** `/family` (to be implemented)  
-**Component:** `FamilyPage.js`
+**Component:** `src/features/family/FamilyPage.tsx`
 
 ### Response Format
 
@@ -109,7 +109,7 @@ This document describes the expected data formats for API responses used through
 ## Recent Activity
 
 **Endpoint:** `/activity/recent` (to be implemented)  
-**Component:** `RecentActivity.js`
+**Component:** Recent activity UI not present in the current tree (endpoint still to be implemented)
 
 ### Response Format
 
@@ -173,7 +173,7 @@ This document describes the expected data formats for API responses used through
 ## Portfolio Data
 
 **Endpoint:** `/portfolio`  
-**Component:** `PortfolioPage.js`, `DashboardPage.js`, `ChatInterface.js`
+**Component:** `src/features/portfolio/PortfolioPage.tsx`, `src/features/overview/OverviewPage.tsx`, `src/features/chat/ChatPage.tsx`
 
 ### Response Format
 
