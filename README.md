@@ -1,185 +1,110 @@
-# CapitalPulse - Portfolio Management Frontend
+# CapitalPulse — Portfolio Management Frontend
 
-A modern, AI-powered portfolio management application built with React. Track your investments, connect broker accounts, and get smart insights powered by AI.
+AI-powered portfolio tracking: multi-currency holdings, broker sync (Kite + Plaid), bank cash via Gmail, and an AI chat assistant.
 
-## 🚀 Features
+## Tech stack
 
-- **Portfolio Management**: Track holdings across multiple currencies (USD, CAD, INR)
-- **Broker Integration**: Connect with Kite (Zerodha) to automatically sync holdings
-- **AI Chat**: Get intelligent insights about your portfolio (Coming Soon)
-- **Multi-Currency Support**: Manage investments in different currencies
-- **Real-time Updates**: Live portfolio value updates and performance tracking
-- **Secure Authentication**: Powered by Clerk authentication
+- **React 19** + **TypeScript** (strict)
+- **Vite 8** (dev server + production build)
+- **React Router v7**
+- **Tailwind CSS 3** + design tokens (`src/design/`)
+- **Clerk** (`@clerk/clerk-react`) — JWT `Authorization: Bearer` on API calls
+- **Charts:** TradingView `lightweight-charts` (via `src/design/charts/`)
+- **Icons:** Icons8 Line Awesome via `react-icons/lia` (`AppIcon` in `src/design/Icons.tsx`)
 
-## 🛠️ Tech Stack
+## Prerequisites
 
-- **Frontend**: React 19, React Router v7
-- **Styling**: TailwindCSS, Lucide Icons
-- **Authentication**: Clerk
-- **Charts**: Recharts
-- **Build Tool**: Create React App
+- **Node.js** `^20.19.0` or `^22.12.0` or `>=24` (Vite 8 / toolchain engines; local smoke used Node 22)
+- npm (lockfile is `package-lock.json`; do not use yarn)
+- Backend API (`portfolio-ai-backend`) reachable from the browser
+- Clerk application (publishable key)
 
-## 📋 Prerequisites
+## Setup
 
-- Node.js 16+ and npm/yarn
-- Backend API running (portfolio-ai-backend)
-- Clerk account for authentication
-- (Optional) Kite Connect API credentials for broker integration
-
-## 🔧 Installation
-
-1. **Clone the repository**
 ```bash
 git clone <repository-url>
 cd portfolio-ai-frontend
+npm ci
+cp .env.example .env.local
+# Edit .env.local with real values — never commit it
+npm run dev
 ```
 
-2. **Install dependencies**
-```bash
-npm install
-# or
-yarn install
-```
+App: [http://localhost:3000](http://localhost:3000) (port is fixed — OAuth redirect URIs are typically registered for `:3000`).
 
-3. **Set up environment variables**
+Full env docs: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
-Create a `.env.local` file in the project root:
+## Scripts
 
-```bash
-# Copy from the example
-cp env.example .env.local
-```
+| Script | Command | Notes |
+|--------|---------|--------|
+| Dev | `npm run dev` or `npm start` | Vite on port **3000** (`strictPort`) |
+| Typecheck | `npm run typecheck` | `tsc -b --noEmit` |
+| Lint | `npm run lint` | ESLint flat config |
+| Test | `npm test` | Vitest (`--passWithNoTests`) |
+| Build | `npm run build` | `tsc -b && vite build` → **`build/`** |
+| Preview | `npm run preview` | Serve production build on port 3000 |
+| CI gate | `npm run ci` | `typecheck && lint && test && build` |
 
-Edit `.env.local` with your actual values:
-```bash
-# Clerk Authentication (REQUIRED)
-REACT_APP_CLERK_PUBLISHABLE_KEY=pk_test_your_key_here
-
-# Portfolio API Base URL (REQUIRED)
-REACT_APP_API_BASE_URL=https://your-api-id.execute-api.us-east-1.amazonaws.com/dev
-
-# AI Analysis API Gateway URL (REQUIRED)
-REACT_APP_AI_API_URL=https://your-ai-api-id.execute-api.us-east-1.amazonaws.com/dev/analyze
-```
-
-⚠️ **IMPORTANT**: Never commit `.env.local` to version control!
-
-4. **Start the development server**
-```bash
-npm start
-```
-
-The app will open at [http://localhost:3000](http://localhost:3000)
-
-## 📁 Project Structure
+## Project structure (post–TS migration)
 
 ```
+index.html
+vite.config.ts
 src/
-├── components/          # React components
-│   ├── Auth/           # Login and authentication
-│   ├── Broker/         # Broker integration (Kite)
-│   ├── Chat/           # AI chat interface
-│   ├── Portfolio/      # Portfolio management
-│   ├── LandingPage.js  # Public landing page
-│   └── WaitlistPage.js # Waitlist signup
-├── config/             # Configuration files
-│   └── api.js          # API configuration
-├── contexts/           # React contexts
-│   └── AuthContext.js  # Authentication context
-├── services/           # API services
-│   ├── broker.js       # Broker API calls
-│   └── portfolio.js    # Portfolio API calls
-├── App.js              # Main app component
-└── index.js            # App entry point
+  main.tsx
+  app/                 # App shell, routes, layout, ProtectedRoute
+  config/              # env.ts (only import.meta.env), brokers.ts
+  lib/api/             # auth (Clerk JWT), client, errors, jwt
+  services/            # portfolio, analytics, bank, currency, ai, broker/*
+  contexts/  hooks/  types/  utils/
+  design/              # tokens, Icons, charts, PageShell, …
+  components/ui/       # shared primitives (Button, Card, Modal, …)
+  features/            # auth, marketing, overview, portfolio, brokers,
+                       # bank, family, chat, settings
+  styles/index.css
 ```
 
-## 🔑 Environment Variables
+Import alias: `@/*` → `src/*`. Features must not import other features (see `docs/TS_MIGRATION_PLAN.md` §4).
 
-All environment variables are **REQUIRED** for the app to function:
+## Environment variables
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `REACT_APP_CLERK_PUBLISHABLE_KEY` | Clerk authentication key | `pk_test_...` |
-| `REACT_APP_API_BASE_URL` | Backend API base URL | `https://api.yourdomain.com` |
-| `REACT_APP_AI_API_URL` | AI analysis endpoint | `https://api.yourdomain.com/analyze` |
+Names keep the CRA-era `REACT_APP_*` prefix. Vite loads them via `envPrefix: 'REACT_APP_'`. Only `src/config/env.ts` reads `import.meta.env`.
 
-See `env.example` for template.
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `REACT_APP_CLERK_PUBLISHABLE_KEY` | yes | Clerk publishable key (`pk_test_…` / `pk_live_…`) |
+| `REACT_APP_API_BASE_URL` | yes | Backend API Gateway base (no trailing path for resources) |
+| `REACT_APP_AI_API_URL` | yes | AI analyze URL — **POSTed as-is** (see BUG-09 note in CONFIGURATION) |
+| `REACT_APP_PLAID_ENV` | no | `sandbox` \| `development` \| `production` (sandbox badge when `sandbox`) |
 
-## 🔒 Security
+Template: [`.env.example`](.env.example).
 
-- ✅ No API keys or secrets in code
-- ✅ Environment variables for all sensitive data
-- ✅ `.env.local` in `.gitignore`
-- ✅ No hardcoded URLs or credentials
-- ✅ Secure OAuth flow for broker connections
+## Auth
 
-**Before committing:**
-1. Verify no `.env.local` or sensitive data in commits
-2. Check that all API URLs use environment variables
-3. Review changes for accidentally committed secrets
+- Sign-in / sign-up use Clerk (`/login`, `/signup`).
+- API requests send `Authorization: Bearer <Clerk session JWT>` from `src/lib/api/auth.ts`.
+- There is **no** `X-User-ID` header.
 
-## 📚 Available Scripts
+## Deployment (S3 / static host)
 
-- `npm start` - Run development server on http://localhost:3000
-- `npm run build` - Build production bundle to `/build`
-- `npm test` - Run test suite
+1. Set production env vars at **build time** (Vite inlines `REACT_APP_*`).
+2. `npm run build` — artifacts land in **`build/`** (not `dist/`).
+3. Sync `build/` to S3 (or equivalent) + configure SPA fallback to `index.html`.
+4. Update Clerk / Kite / Google OAuth redirect URLs for the production origin.
 
-## 🔗 Broker Integration
+## Documentation
 
-### Kite (Zerodha)
+| Doc | Topic |
+|-----|--------|
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Env vars, Vite, Clerk auth, BUG-09 |
+| [docs/DESIGN_SYSTEM_GUIDE.md](docs/DESIGN_SYSTEM_GUIDE.md) | Pointer + UI primitives (tokens live in root guide) |
+| [design_system.md](design_system.md) | Visual system source of truth |
+| [docs/KITE_INTEGRATION.md](docs/KITE_INTEGRATION.md) | Kite OAuth + sync |
+| [docs/MULTI_BROKER_SUPPORT.md](docs/MULTI_BROKER_SUPPORT.md) | Broker config / Plaid + Kite |
+| [docs/DATA_FORMATS.md](docs/DATA_FORMATS.md) | API payload shapes |
+| [docs/TS_MIGRATION_PLAN.md](docs/TS_MIGRATION_PLAN.md) | JS→TS migration plan (do not edit casually) |
 
-The app supports automatic holdings synchronization from Kite:
+## License
 
-1. Navigate to Portfolio page
-2. Click "Connect Kite Account"
-3. Authorize on Kite OAuth page
-4. Holdings automatically sync
-
-See `docs/KITE_INTEGRATION.md` for detailed integration guide.
-
-## 📖 Documentation
-
-- [Configuration Guide](docs/CONFIGURATION.md) - Environment setup and configuration
-- [Kite Integration](docs/KITE_INTEGRATION.md) - Broker integration details
-
-## 🚀 Deployment
-
-1. **Build production bundle**
-```bash
-npm run build
-```
-
-2. **Deploy `/build` folder to hosting**
-   - Vercel, Netlify, AWS S3 + CloudFront, etc.
-
-3. **Configure environment variables**
-   - Set production environment variables in hosting platform
-   - Update OAuth callback URLs in Kite dashboard
-
-4. **Test production deployment**
-   - Verify authentication works
-   - Test broker connections
-   - Check API connectivity
-
-## 🤝 Contributing
-
-1. Create a feature branch
-2. Make your changes
-3. Test thoroughly
-4. Submit a pull request
-
-## 📝 License
-
-Proprietary - All rights reserved
-
-## 🆘 Support
-
-For issues or questions:
-1. Check browser console for errors
-2. Verify environment variables are set
-3. Check backend API status
-4. Review documentation in `/docs`
-
----
-
-**Built with ❤️ for modern portfolio management**
+Proprietary — all rights reserved.
