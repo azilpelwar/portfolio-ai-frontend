@@ -15,7 +15,7 @@ const LoginPage = () => {
     >
       <SignIn
         appearance={getClerkAppearance(p)}
-        forceRedirectUrl="/portfolio"
+        forceRedirectUrl="/overview"
         signUpUrl="/signup"
       />
     </AuthLayout>
