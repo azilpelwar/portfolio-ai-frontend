@@ -4,6 +4,7 @@ import {
   ColorType,
   createChart,
   CrosshairMode,
+  type BarPrice,
   type IChartApi,
 } from 'lightweight-charts';
 import type { NetWorthPoint } from '@/types/analytics';
@@ -75,6 +76,10 @@ export function TimeSeriesChart({
       },
       handleScroll: false,
       handleScale: false,
+      localization: {
+        tickmarksPriceFormatter: (priceValue: BarPrice[]) =>
+          priceValue.map((price) => formatAxisMoney(price, currency)),
+      },
     });
 
     const series = chart.addSeries(AreaSeries, {
@@ -91,7 +96,7 @@ export function TimeSeriesChart({
     series.applyOptions({
       priceFormat: {
         type: 'custom',
-        formatter: (price: number) => formatAxisMoney(price, currency),
+        formatter: (price: number) => formatExactMoney(price, currency),
         minMove: 0.01,
       },
     });
@@ -151,6 +156,21 @@ export function TimeSeriesChart({
   }
 
   return <div ref={containerRef} className={className} style={{ height }} />;
+}
+
+function formatExactMoney(value: number, currency: string): string {
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      notation: 'standard',
+    }).format(value);
+  } catch {
+    return value.toFixed(2);
+  }
 }
 
 function formatAxisMoney(value: number, currency: string): string {

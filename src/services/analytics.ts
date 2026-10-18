@@ -13,8 +13,11 @@ import type {
   AnalyticsBundle,
   AnalyticsSummary,
   Allocation,
+  HistoryRange,
+  NetWorthHistory,
   Performance,
 } from '@/types/analytics';
+import type { CurrencyCode } from '@/types/currency';
 import type { AuthHeaders } from '@/types/api';
 
 async function fetchAnalytics(
@@ -70,3 +73,29 @@ export async function fetchAllAnalytics(signal?: AbortSignal): Promise<Analytics
 
   return { allocation, performance, summary };
 }
+
+export const analyticsService = {
+  async getHistory(
+    range: HistoryRange,
+    currency: CurrencyCode,
+    signal?: AbortSignal,
+  ): Promise<NetWorthHistory | undefined> {
+    const data = await apiRequest<NetWorthHistory & { error?: string; message?: string }>(
+      '/analytics',
+      {
+        query: { action: 'history', range, currency },
+        signal,
+        fallbackMessage: 'Failed to fetch portfolio history',
+        parseErrorBody: false,
+      },
+    );
+
+    if (data === undefined) return undefined;
+
+    if (data.error) {
+      throw new ApiError(data.message || data.error);
+    }
+
+    return data;
+  },
+};

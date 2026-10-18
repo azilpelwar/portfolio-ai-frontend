@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { currencyService } from '@/services/currency';
 import { getErrorMessage } from '@/lib/api/errors';
-import type { ConvertAmount, CurrencyCode, ExchangeRates } from '@/types/currency';
+import type { ConvertAmount, CurrencyCode, ExchangeRates, FxRateSource } from '@/types/currency';
 import { isCurrencyCode } from '@/utils/currency';
 import { convertCurrency } from '@/utils/fx';
 
@@ -16,6 +16,9 @@ export interface CurrencyContextValue {
   displayCurrency: CurrencyCode;
   setDisplayCurrency: (currency: CurrencyCode) => void;
   exchangeRates: ExchangeRates;
+  /** YYYY-MM-DD from the latest getRates quote, or null before rates load. */
+  ratesAsOf: string | null;
+  ratesSource: FxRateSource | null;
   isLoadingRates: boolean;
   ratesError: string | null;
   convertAmount: ConvertAmount;
@@ -44,6 +47,8 @@ export const CurrencyProvider = ({ children }: CurrencyProviderProps) => {
     return isCurrencyCode(stored) ? stored : 'USD';
   });
   const [exchangeRates, setExchangeRates] = useState<ExchangeRates>({});
+  const [ratesAsOf, setRatesAsOf] = useState<string | null>(null);
+  const [ratesSource, setRatesSource] = useState<FxRateSource | null>(null);
   const [isLoadingRates, setIsLoadingRates] = useState(false);
   const [ratesError, setRatesError] = useState<string | null>(null);
 
@@ -70,9 +75,11 @@ export const CurrencyProvider = ({ children }: CurrencyProviderProps) => {
     setIsLoadingRates(true);
     setRatesError(null);
     try {
-      const rates = await currencyService.getExchangeRates(baseCurrency);
+      const quote = await currencyService.getExchangeRates(baseCurrency);
       // Service may return undefined via handleApiError; {} matches convertAmount's empty-rates path
-      setExchangeRates(rates ?? {});
+      setExchangeRates(quote?.rates ?? {});
+      setRatesAsOf(quote?.asOf ?? null);
+      setRatesSource(quote?.source ?? null);
     } catch (error: unknown) {
       // Only log as error if it's not a Clerk initialization issue
       const message = getErrorMessage(error, '');
@@ -139,6 +146,8 @@ export const CurrencyProvider = ({ children }: CurrencyProviderProps) => {
     displayCurrency,
     setDisplayCurrency: updateDisplayCurrency,
     exchangeRates,
+    ratesAsOf,
+    ratesSource,
     isLoadingRates,
     ratesError,
     convertAmount,

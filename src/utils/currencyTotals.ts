@@ -1,7 +1,7 @@
 /**
- * Convert mixed-currency portfolio totals into a single display currency.
- * Backend summary sums native amounts (USD+CAD+INR) without FX; allocation.byCurrency
- * is the accurate breakdown.
+ * Convert mixed-currency portfolio totals into one display currency.
+ * performance.byCurrency converts value, invested, P&L, and day change per
+ * currency. Without that breakdown, invested and P&L keep the value-ratio fallback.
  */
 
 import type { Allocation, AnalyticsSummary, Performance } from '@/types/analytics';
@@ -21,52 +21,103 @@ export function summarizeHoldings(holdings: Holding[]): CurrencyAmounts {
   return totalValue;
 }
 
+export interface ConvertedMixedTotals {
+  totalValue: number;
+  totalInvested: number;
+  totalPnl: number;
+  dayChange: number;
+  returnPercentage: number;
+  dayChangePercentage: number;
+  /** Set on the value-ratio fallback. Omitted when each currency is converted on its own. */
+  conversionRatio?: number;
+}
+
+const EMPTY_TOTALS: ConvertedMixedTotals = {
+  totalValue: 0,
+  totalInvested: 0,
+  totalPnl: 0,
+  dayChange: 0,
+  returnPercentage: 0,
+  dayChangePercentage: 0,
+};
+
+function ratioPercent(part: number, whole: number): number {
+  if (whole === 0) return 0;
+  return (part / whole) * 100;
+}
+
+function withReturnPercents(totals: {
+  totalValue: number;
+  totalInvested: number;
+  totalPnl: number;
+  dayChange: number;
+  conversionRatio?: number;
+}): ConvertedMixedTotals {
+  return {
+    ...totals,
+    returnPercentage: ratioPercent(totals.totalPnl, totals.totalInvested),
+    dayChangePercentage: ratioPercent(totals.dayChange, totals.totalValue - totals.dayChange),
+  };
+}
+
 export function convertMixedCurrencyTotals({
   summary,
   allocation,
+  performance,
   displayCurrency,
   convertAmount,
 }: {
   summary?: AnalyticsSummary;
   allocation?: Allocation;
+  performance?: Performance | null;
   displayCurrency: string;
   convertAmount: ConvertAmount;
-}): {
-  totalValue: number;
-  totalInvested: number;
-  totalPnl: number;
-  conversionRatio?: number;
-} {
-  if (!summary) {
-    return { totalValue: 0, totalPnl: 0, totalInvested: 0 };
+}): ConvertedMixedTotals {
+  const byCurrency = performance?.byCurrency;
+  if (byCurrency && byCurrency.length > 0) {
+    let totalValue = 0;
+    let totalInvested = 0;
+    let totalPnl = 0;
+    let dayChange = 0;
+    for (const item of byCurrency) {
+      const currency = item.currency || 'USD';
+      totalValue += convertAmount(item.value || 0, currency, displayCurrency);
+      totalInvested += convertAmount(item.invested || 0, currency, displayCurrency);
+      totalPnl += convertAmount(item.pnl || 0, currency, displayCurrency);
+      dayChange += convertAmount(item.dayChange || 0, currency, displayCurrency);
+    }
+    return withReturnPercents({ totalValue, totalInvested, totalPnl, dayChange });
   }
 
-  const byCurrency = allocation?.byCurrency;
-  if (byCurrency && byCurrency.length > 0) {
-    const totalValue = byCurrency.reduce(
+  if (!summary) {
+    return { ...EMPTY_TOTALS };
+  }
+
+  const slices = allocation?.byCurrency;
+  if (slices && slices.length > 0) {
+    const totalValue = slices.reduce(
       (sum, item) => sum + convertAmount(item.value || 0, item.currency, displayCurrency),
       0
     );
-    const nativeTotal = byCurrency.reduce(
-      (sum, item) => sum + (item.value || 0),
-      0
-    );
+    const nativeTotal = slices.reduce((sum, item) => sum + (item.value || 0), 0);
     const conversionRatio = nativeTotal > 0 ? totalValue / nativeTotal : 1;
 
-    return {
+    return withReturnPercents({
       totalValue,
       totalInvested: (summary.totalInvested || 0) * conversionRatio,
       totalPnl: (summary.totalPnl || 0) * conversionRatio,
+      dayChange: (summary.dayChange || 0) * conversionRatio,
       conversionRatio,
-    };
+    });
   }
 
-  return {
+  return withReturnPercents({
     totalValue: convertAmount(summary.totalValue || 0, 'USD', displayCurrency),
     totalPnl: convertAmount(summary.totalPnl || 0, 'USD', displayCurrency),
     totalInvested: convertAmount(summary.totalInvested || 0, 'USD', displayCurrency),
+    dayChange: convertAmount(summary.dayChange || 0, 'USD', displayCurrency),
     conversionRatio: 1,
-  };
+  });
 }
 
 function withPercentages<T extends { value?: number }>(

@@ -1,3 +1,8 @@
+export interface LastSync {
+  status: string;
+  finishedAt: string | null;
+}
+
 export interface AnalyticsSummary {
   totalValue?: number;
   totalInvested?: number;
@@ -8,6 +13,15 @@ export interface AnalyticsSummary {
   holdingsCount?: number;
   currenciesCount?: number;
   brokersCount?: number;
+  /** YYYY-MM-DD. Null when no priced holdings exist. */
+  pricesAsOf?: string | null;
+  pricesAsOfByMarket?: Record<string, string | null>;
+  stalePriceCount?: number;
+  /** YYYY-MM-DD */
+  fxAsOf?: string | null;
+  /** YYYY-MM-DD */
+  lastSnapshotDate?: string | null;
+  lastSync?: LastSync | null;
 }
 export interface CurrencySlice {
   currency: string;
@@ -46,10 +60,19 @@ export interface PerformanceRow {
   currentValue?: number;
   currency?: string;
 }
+export interface PerformanceByCurrency {
+  currency: string;
+  pnl: number;
+  invested: number;
+  value?: number;
+  dayChange?: number;
+  holdingsCount?: number;
+}
+
 export interface Performance {
   winners?: PerformanceRow[];
   losers?: PerformanceRow[];
-  byCurrency?: { currency: string; pnl: number; invested: number }[];
+  byCurrency?: PerformanceByCurrency[];
 }
 export interface AnalyticsBundle {
   allocation: Allocation;
@@ -61,3 +84,21 @@ export interface NetWorthPoint {
   time: string;
   value: number;
 } // 'YYYY-MM-DD'
+
+export type HistoryRange = '1M' | '3M' | '6M' | '1Y';
+
+export interface NetWorthHistoryPoint {
+  /** YYYY-MM-DD */
+  date: string;
+  value: number;
+  estimated: boolean;
+}
+
+/** Server-converted net-worth history. Values already use each day's FX rate. */
+export interface NetWorthHistory {
+  currency: string;
+  range: HistoryRange;
+  points: NetWorthHistoryPoint[];
+  firstActualDate: string | null;
+  method: string;
+}

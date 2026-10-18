@@ -105,6 +105,7 @@ const OverviewPage = () => {
             <SummaryStatsCards
               summary={analyticsData.summary}
               allocation={analyticsData.allocation}
+              performance={analyticsData.performance}
               currency={overviewCurrency}
             />
           </div>
@@ -113,6 +114,7 @@ const OverviewPage = () => {
             <NetWorthTrendChart
               summary={analyticsData.summary}
               allocation={analyticsData.allocation}
+              performance={analyticsData.performance}
               currency={overviewCurrency}
             />
           </div>

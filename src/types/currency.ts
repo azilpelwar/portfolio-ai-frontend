@@ -4,3 +4,12 @@ export type CurrencyAmounts = Record<string, number>;
 /** Relative to USD: 1 USD = rates[code] */
 export type ExchangeRates = Record<string, number>;
 export type ConvertAmount = (amount: number, from: string, to: string) => number;
+/** Where `/currency-convert` getRates loaded the quote from. */
+export type FxRateSource = 'db' | 'live';
+
+export interface ExchangeRateQuote {
+  rates: ExchangeRates;
+  /** YYYY-MM-DD, or null when the API omitted a quote date. */
+  asOf: string | null;
+  source: FxRateSource | null;
+}

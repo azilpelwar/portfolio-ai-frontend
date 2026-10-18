@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
-import { formatCurrency, formatPercent } from '@/utils/formatters';
-import { convertMixedCurrencyTotals } from '@/utils/currencyTotals';
-import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { AppIcon, type AppIconName } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
 import { getPalette, getSystemTheme } from '@/design/tokens';
-import type { Allocation, AnalyticsSummary } from '@/types/analytics';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import type { Allocation, AnalyticsSummary, Performance } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
+import { formatDisplayDate } from '@/utils/date';
+import { formatCurrency, formatPercent } from '@/utils/formatters';
+import { convertMixedCurrencyTotals } from '@/utils/currencyTotals';
 
 /** Matches `IconWell` tone prop (not exported from design). */
 type IconWellTone = 'accent' | 'muted' | 'success';
@@ -14,6 +16,7 @@ type IconWellTone = 'accent' | 'muted' | 'success';
 interface SummaryStatsCardsProps {
   summary?: AnalyticsSummary | null;
   allocation?: Allocation;
+  performance?: Performance | null;
   currency?: CurrencyCode;
 }
 
@@ -30,7 +33,13 @@ interface StatCardConfig {
   showCurrency?: boolean;
 }
 
-const SummaryStatsCards = ({ summary, allocation, currency }: SummaryStatsCardsProps) => {
+const SummaryStatsCards = ({
+  summary,
+  allocation,
+  performance,
+  currency,
+}: SummaryStatsCardsProps) => {
+  const { ratesAsOf } = useCurrency();
   const { displayCurrency, convertAmount } = useDisplayCurrency(currency);
   const p = getPalette(getSystemTheme());
 
@@ -39,24 +48,29 @@ const SummaryStatsCards = ({ summary, allocation, currency }: SummaryStatsCardsP
       convertMixedCurrencyTotals({
         summary: summary ?? undefined,
         allocation,
+        performance,
         displayCurrency,
         convertAmount,
       }),
-    [summary, allocation, displayCurrency, convertAmount]
+    [summary, allocation, performance, displayCurrency, convertAmount]
   );
 
   const convertedTotalValue = convertedValues.totalValue;
   const convertedTotalPnl = convertedValues.totalPnl;
   const convertedTotalInvested = convertedValues.totalInvested;
+  const pnlUp = convertedTotalPnl >= 0;
+  const returnUp = convertedValues.returnPercentage >= 0;
 
   if (!summary) return null;
+
+  const freshness = buildFreshnessLine(summary, ratesAsOf);
 
   const cards: StatCardConfig[] = [
     {
       title: 'Total Value',
       value: formatCurrency(convertedTotalValue, displayCurrency),
-      change: summary.dayChange,
-      changePercent: summary.dayChangePercentage,
+      change: convertedValues.dayChange,
+      changePercent: convertedValues.dayChangePercentage,
       icon: 'wallet',
       tone: 'accent',
       iconColor: p.accent,
@@ -65,22 +79,21 @@ const SummaryStatsCards = ({ summary, allocation, currency }: SummaryStatsCardsP
     {
       title: 'Total P&L',
       value: formatCurrency(convertedTotalPnl, displayCurrency),
-      subtitle: `${formatPercent(summary.returnPercentage)} return`,
+      subtitle: `${formatPercent(convertedValues.returnPercentage)} return`,
       icon: 'pulse',
-      // Number(undefined) is NaN; NaN >= 0 is false — same as original `undefined >= 0`.
-      tone: Number(summary.totalPnl) >= 0 ? 'success' : 'muted',
-      iconColor: Number(summary.totalPnl) >= 0 ? p.gain : p.loss,
-      valueClass: Number(summary.totalPnl) >= 0 ? 'text-cp-gain' : 'text-cp-loss',
+      tone: pnlUp ? 'success' : 'muted',
+      iconColor: pnlUp ? p.gain : p.loss,
+      valueClass: pnlUp ? 'text-cp-gain' : 'text-cp-loss',
       showCurrency: true,
     },
     {
       title: 'Total Return',
-      value: formatPercent(summary.returnPercentage),
+      value: formatPercent(convertedValues.returnPercentage),
       subtitle: `On ${formatCurrency(convertedTotalInvested, displayCurrency)} invested`,
       icon: 'chart',
-      tone: Number(summary.returnPercentage) >= 0 ? 'success' : 'muted',
-      iconColor: Number(summary.returnPercentage) >= 0 ? p.gain : p.loss,
-      valueClass: Number(summary.returnPercentage) >= 0 ? 'text-cp-gain' : 'text-cp-loss',
+      tone: returnUp ? 'success' : 'muted',
+      iconColor: returnUp ? p.gain : p.loss,
+      valueClass: returnUp ? 'text-cp-gain' : 'text-cp-loss',
     },
     {
       title: 'Holdings',
@@ -93,7 +106,8 @@ const SummaryStatsCards = ({ summary, allocation, currency }: SummaryStatsCardsP
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {cards.map((card, index) => (
         <div
           key={index}
@@ -137,8 +151,32 @@ const SummaryStatsCards = ({ summary, allocation, currency }: SummaryStatsCardsP
           </div>
         </div>
       ))}
-    </div>
+      </div>
+      {freshness && <p className="mt-4 text-sm text-cp-muted">{freshness}</p>}
+    </>
   );
 };
+
+function buildFreshnessLine(summary: AnalyticsSummary, ratesAsOf: string | null): string | null {
+  if (summary.pricesAsOf == null) return null;
+
+  const fxDate = ratesAsOf ?? summary.fxAsOf ?? null;
+  const parts = [
+    `Prices as of ${formatDisplayDate(summary.pricesAsOf)}`,
+    `FX as of ${fxDate ? formatDisplayDate(fxDate) : '—'}`,
+  ];
+
+  const stale = summary.stalePriceCount ?? 0;
+  if (stale > 0) {
+    parts.push(
+      stale === 1 ? '1 holding has outdated prices' : `${stale} holdings have outdated prices`,
+    );
+  }
+  if (summary.lastSync?.status === 'failed') {
+    parts.push('last price update failed');
+  }
+
+  return parts.join(' · ');
+}
 
 export default SummaryStatsCards;

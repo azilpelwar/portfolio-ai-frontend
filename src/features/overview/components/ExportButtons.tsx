@@ -53,6 +53,7 @@ const ExportButtons = ({ analyticsData, currency }: ExportButtonsProps) => {
     const totals = convertMixedCurrencyTotals({
       summary: analyticsData.summary,
       allocation: analyticsData.allocation,
+      performance: analyticsData.performance,
       displayCurrency,
       convertAmount,
     });
@@ -143,7 +144,7 @@ const ExportButtons = ({ analyticsData, currency }: ExportButtonsProps) => {
         body: [
           ['Total value', pdfMoney(totals.totalValue, displayCurrency)],
           ['Total P&L', pdfMoney(totals.totalPnl, displayCurrency)],
-          ['Return', `${Number(summary.returnPercentage || 0).toFixed(2)}%`],
+          ['Return', `${totals.returnPercentage.toFixed(2)}%`],
           ['Holdings', String(rows.length)],
           ['Currencies', String(summary.currenciesCount || 0)],
           ['Brokers', String(summary.brokersCount || 0)],
