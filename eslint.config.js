@@ -28,8 +28,8 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
-  // Pre-existing main lint failures (#8): warn only in the files that fail on
-  // main @ 77011b5. Cleanup tracked in #9. Verified file count is 13 (not 12).
+  // Pre-existing main lint failures (#8 / #10 case B): warn only in the files
+  // that fail on main @ 77011b5. Cleanup tracked in #9. 13 files → 15 warnings.
   {
     files: [
       'src/contexts/AuthContext.tsx',
