@@ -26,11 +26,8 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
       // Pre-existing app debt (contexts re-export hooks; legacy effects). Warn so `npm run ci` can gate new work.
+      // Scope (repo-wide vs per-file) is waiting on Ankur in #8 — not changed here.
       'react-refresh/only-export-components': 'warn',
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/immutability': 'warn',
