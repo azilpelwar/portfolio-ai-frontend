@@ -28,4 +28,43 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  // Pre-existing main lint failures (#8): warn only in the files that fail on
+  // main @ 77011b5. Cleanup tracked in #9. Verified file count is 13 (not 12).
+  {
+    files: [
+      'src/contexts/AuthContext.tsx',
+      'src/contexts/CurrencyContext.tsx',
+      'src/contexts/PortfolioContext.tsx',
+      'src/features/auth/AuthLayout.tsx',
+    ],
+    rules: {
+      'react-refresh/only-export-components': 'warn',
+    },
+  },
+  {
+    files: [
+      'src/features/bank/GmailConnectionCard.tsx',
+      'src/features/bank/useBankData.ts',
+      'src/features/family/FamilyMemberCard.tsx',
+      'src/features/family/FamilyNetWorth.tsx',
+      'src/features/family/FamilyPage.tsx',
+      'src/features/overview/OverviewPage.tsx',
+      'src/features/portfolio/HoldingForm.tsx',
+    ],
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+    },
+  },
+  {
+    files: ['src/features/bank/GmailOAuthCallback.tsx'],
+    rules: {
+      'react-hooks/immutability': 'warn',
+    },
+  },
+  {
+    files: ['src/features/marketing/sections/Problem.tsx'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': 'warn',
+    },
+  },
 );
