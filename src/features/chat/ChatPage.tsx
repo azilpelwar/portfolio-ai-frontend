@@ -8,6 +8,9 @@ export function ChatPage() {
   const [searchParams] = useSearchParams();
   // Read the param only in DEV so production builds drop mock wiring.
   const mockParam = import.meta.env.DEV ? searchParams.get('mockChat') : null;
+  const mockConfirmParam = import.meta.env.DEV
+    ? searchParams.get('mockConfirm')
+    : null;
   const mockChartFetchParam = import.meta.env.DEV
     ? searchParams.get('mockChartFetch')
     : null;
@@ -27,11 +30,14 @@ export function ChatPage() {
       if (!target) {
         return;
       }
+      const confirm =
+        mod.parseMockConfirmParam(mockConfirmParam ?? '') ?? 'ok';
       const chartOpts = mod.parseMockChartFetchParam(mockChartFetchParam);
       setFetchImpl(
         mod.createMockFetch(target, {
           chunking: 'lines',
           delayMs: 40,
+          confirm,
           ...chartOpts,
         }),
       );
@@ -40,7 +46,7 @@ export function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [mockParam, mockChartFetchParam]);
+  }, [mockParam, mockConfirmParam, mockChartFetchParam]);
 
   const transport = useMemo(
     () =>

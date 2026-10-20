@@ -11,7 +11,7 @@
  * Diff 2 (ApiError.error): page 3 adds optional
  * `decision?: 'confirmed' | 'cancelled'` and
  * `result?: { outcome: ConfirmOutcome; summary: string } | null`
- * for `ACTION_ALREADY_DECIDED` (tracked backend #26).
+ * for `ACTION_ALREADY_DECIDED` (decided on page 3 §2a / backend #26).
  */
 
 export type DisplayCurrency = 'USD' | 'CAD' | 'INR';
@@ -104,17 +104,27 @@ export type GetChartQuery = {
   groupBy?: string;
 };
 
+/**
+ * Page 3 confirm outcomes; open union so unknown outcomes still render.
+ * Known literals are unchanged from page 3.
+ */
 export type ConfirmOutcome =
   | 'added'
   | 'removed'
   | 'already_exists'
   | 'not_found'
   | 'saved'
-  | 'forgotten';
+  | 'forgotten'
+  | (string & {});
 
+/** Client-sent only; keep closed. */
 export type ConfirmDecision = 'confirm' | 'cancel';
 
-export type ConfirmStatus = 'confirmed' | 'cancelled';
+/**
+ * Page 3 confirm statuses; open union so unknown 200 statuses map to failed.
+ * Known literals are unchanged from page 3.
+ */
+export type ConfirmStatus = 'confirmed' | 'cancelled' | (string & {});
 
 export type SeriesPoint = {
   x: string;
@@ -163,7 +173,8 @@ export type ConfirmRequest = {
 // page 3, not yet published by backend
 export type ConfirmResponse = {
   status: ConfirmStatus;
-  result: ConfirmResult;
+  /** Present on confirm; null/omitted when cancelled. */
+  result: ConfirmResult | null;
 };
 
 // page 3, not yet published by backend
@@ -278,3 +289,9 @@ export type StreamEvent =
   | UsageEvent
   | StreamErrorEvent
   | DoneEvent;
+
+/** Known POST /chat/confirm error codes (page 3). */
+export type KnownConfirmErrorCode =
+  | 'ACTION_NOT_FOUND'
+  | 'ACTION_EXPIRED'
+  | 'ACTION_ALREADY_DECIDED';

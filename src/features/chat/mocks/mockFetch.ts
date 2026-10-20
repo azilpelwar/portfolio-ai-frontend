@@ -1,10 +1,15 @@
-import type { StreamEvent } from '@/features/chat/contract';
+import type { ConfirmRequest, StreamEvent } from '@/features/chat/contract';
 import {
   ALL_SCENARIO_NAMES,
   getScenarioEvents,
   type NamedScenario,
 } from '@/features/chat/mocks/events';
 import { rangeChart } from '@/features/chat/mocks/fixtures';
+import {
+  createConfirmMock,
+  parseMockConfirmParam,
+  type ConfirmMockMode,
+} from '@/features/chat/mocks/mockConfirm';
 
 export type MockChunking = 'lines' | 'split' | 'burst';
 
@@ -53,6 +58,8 @@ export type CreateMockFetchOptions = {
    * aborts. `?mockChat=toolRunning` implies this.
    */
   holdOpen?: boolean;
+  /** Confirm mock mode for POST /chat/confirm (page 3). Defaults to `ok`. */
+  confirm?: ConfirmMockMode;
   /** Forces GET /chart to fail with this error mode. */
   chartError?: MockChartFetchError;
   /** Extra delay for GET /chart (abort-aware). */
@@ -238,6 +245,40 @@ function isGetChartRequest(input: RequestInfo | URL, init?: RequestInit): boolea
   return url.pathname.endsWith('/chart');
 }
 
+function isConfirmRequest(input: RequestInfo | URL, init?: RequestInit): boolean {
+  const method = (
+    init?.method ??
+    (typeof input !== 'string' && !(input instanceof URL) ? input.method : 'GET')
+  ).toUpperCase();
+  if (method !== 'POST') {
+    return false;
+  }
+  return requestUrl(input).pathname.endsWith('/chat/confirm');
+}
+
+async function parseConfirmBody(init?: RequestInit): Promise<ConfirmRequest> {
+  const raw = init?.body;
+  let text = '';
+  if (typeof raw === 'string') {
+    text = raw;
+  } else if (raw instanceof Uint8Array) {
+    text = new TextDecoder().decode(raw);
+  } else if (raw instanceof ArrayBuffer) {
+    text = new TextDecoder().decode(raw);
+  }
+  const parsed = JSON.parse(text) as unknown;
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    typeof (parsed as ConfirmRequest).pendingActionId !== 'string' ||
+    ((parsed as ConfirmRequest).decision !== 'confirm' &&
+      (parsed as ConfirmRequest).decision !== 'cancel')
+  ) {
+    throw new Error('Invalid confirm body');
+  }
+  return parsed as ConfirmRequest;
+}
+
 async function handleChartRequest(
   input: RequestInfo | URL,
   options: {
@@ -292,7 +333,7 @@ async function handleChartRequest(
 /**
  * Returns a fetch-compatible function that serves mock NDJSON chat streams
  * or pre-stream JSON errors. Used by tests and DEV-only ?mockChat=.
- * GET requests whose pathname ends with `/chart` return JSON `{ chart }`.
+ * GET `/chart` and POST `/chat/confirm` are routed to their mocks.
  */
 export function createMockFetch(
   scenarioOrError: MockFetchTarget,
@@ -306,11 +347,17 @@ export function createMockFetch(
     options.holdOpen ??
     (scenarioOrError === 'toolRunning');
   const chartDelayMs = options.chartDelayMs ?? 0;
+  const confirmHandler = createConfirmMock(options.confirm ?? 'ok');
 
   const mockFetch: typeof fetch = async (input, init) => {
     const signal = init?.signal ?? undefined;
     if (signal?.aborted) {
       throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+
+    if (isConfirmRequest(input, init)) {
+      const req = await parseConfirmBody(init);
+      return confirmHandler(req, init);
     }
 
     if (isGetChartRequest(input, init)) {
@@ -371,6 +418,9 @@ export function createMockFetch(
 
   return mockFetch;
 }
+
+export { parseMockConfirmParam };
+export type { ConfirmMockMode };
 
 /** Parse `?mockChat=` query values into a mock fetch target. */
 export function parseMockChatParam(value: string): MockFetchTarget | null {

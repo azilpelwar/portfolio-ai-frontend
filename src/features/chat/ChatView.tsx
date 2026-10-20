@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import type { ChatNotice } from '@/features/chat/chatErrors';
 import type { AssistantMessage, ChatUiMessage } from '@/features/chat/chatState';
 import { ChartCard } from '@/features/chat/charts/ChartCard';
+import { ConfirmCard } from '@/features/chat/confirm/ConfirmCard';
+import type { DecideAction } from '@/features/chat/confirm/useConfirmCard';
 import { Markdown } from '@/features/chat/markdown/Markdown';
 import { ToolTracePanel } from '@/features/chat/trace/ToolTracePanel';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
@@ -30,6 +32,7 @@ export interface ChatViewProps {
   retry: (assistantId: string) => void;
   inputError: string | null;
   notice: ChatNotice | null;
+  decideAction: DecideAction;
 }
 
 function hasRenderableText(message: AssistantMessage): boolean {
@@ -71,7 +74,7 @@ function AssistantBody({
             />
           );
         }
-        // #17 — pending_action confirm card
+        // pending_action confirm cards render outside this body (D9 / #17).
         return null;
       })}
       {showThinking ? (
@@ -155,6 +158,7 @@ export function ChatView({
   retry,
   inputError,
   notice,
+  decideAction,
 }: ChatViewProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -216,6 +220,21 @@ export function ChatView({
                   </div>
                   <div className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border text-cp-text min-w-0 max-w-full">
                     <AssistantBody message={message} isLive={isLive} />
+                    {/* Confirm cards sit outside aria-live text wrappers (D9), below body, above tool trace. */}
+                    {message.segments
+                      .filter((segment) => segment.kind === 'pending_action')
+                      .map((segment) =>
+                        segment.kind === 'pending_action' ? (
+                          <ConfirmCard
+                            key={`${message.id}:${message.attempt}:${segment.pendingActionId}`}
+                            pendingActionId={segment.pendingActionId}
+                            actionType={segment.actionType}
+                            summary={segment.summary}
+                            expiresAt={segment.expiresAt}
+                            onDecide={decideAction}
+                          />
+                        ) : null,
+                      )}
                     {message.toolTrace.length > 0 ? (
                       <ToolTracePanel
                         key={attemptKey}
