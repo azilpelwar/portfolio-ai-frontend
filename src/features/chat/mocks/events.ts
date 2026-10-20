@@ -1,0 +1,506 @@
+import type {
+  DoneEvent,
+  KnownStreamErrorCode,
+  MetaEvent,
+  StreamEvent,
+} from '@/features/chat/contract';
+import {
+  emptySeriesChart,
+  holdingPriceChart,
+  makePendingAction,
+  netWorthChart,
+  singlePointChart,
+} from '@/features/chat/mocks/fixtures';
+
+/** Page-3 fixed tool labels used by mock scenarios. */
+export const TOOL_LABELS = {
+  get_portfolio_summary: 'Summarizing your portfolio',
+  get_holdings: 'Reading your holdings',
+  get_price_history: 'Fetching price history',
+  get_net_worth_history: 'Loading net worth history',
+  get_fx_rates: 'Checking exchange rates',
+  get_transactions: 'Reading transactions',
+  search_transactions: 'Searching transactions',
+  get_watchlist: 'Reading your watchlist',
+  propose: 'Preparing a change for you to confirm',
+  render_chart: 'Drawing a chart',
+  search_knowledge: 'Searching the help library',
+} as const;
+
+const META: MetaEvent = {
+  type: 'meta',
+  seq: 1,
+  conversationId: 'conv-mock-0001',
+  messageId: 'msg-mock-0001',
+  model: 'mock-model',
+};
+
+function usage(seq: number): StreamEvent {
+  return {
+    type: 'usage',
+    seq,
+    inputTokens: 120,
+    outputTokens: 80,
+    costUsd: 0.0042,
+  };
+}
+
+function done(seq: number, stopReason: DoneEvent['stopReason']): StreamEvent {
+  return {
+    type: 'done',
+    seq,
+    stopReason,
+  };
+}
+
+/** Markdown answer with a heartbeat mid-stream. */
+export const text: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: '# Portfolio snapshot\n\nHere is a **quick look** at your holdings:\n\n',
+  },
+  {
+    type: 'text_delta',
+    seq: 3,
+    text: '- Cash is healthy\n- Equities are mixed\n- FX exposure is modest\n\n',
+  },
+  { type: 'heartbeat', seq: 4 },
+  {
+    type: 'text_delta',
+    seq: 5,
+    text:
+      'Try `get_holdings` for details.\n\n' +
+      '| Symbol | Weight |\n| --- | --- |\n| ACME | 12% |\n| BETA | 8% |\n\n' +
+      '_Figures are illustrative only._',
+  },
+  usage(6),
+  done(7, 'end_turn'),
+];
+
+/** Single tool call that succeeds. */
+export const tools: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-1',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-1',
+    status: 'ok',
+    ms: 42,
+  },
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'I read your holdings. ACME is your largest position.',
+  },
+  usage(5),
+  done(6, 'end_turn'),
+];
+
+/** Two tools; ends arrive in reverse order; one errors. */
+export const parallelTools: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-a',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'tool_start',
+    seq: 3,
+    toolCallId: 'tool-b',
+    name: 'get_fx_rates',
+    label: TOOL_LABELS.get_fx_rates,
+  },
+  {
+    type: 'tool_end',
+    seq: 4,
+    toolCallId: 'tool-b',
+    status: 'error',
+    ms: 18,
+  },
+  {
+    type: 'tool_end',
+    seq: 5,
+    toolCallId: 'tool-a',
+    status: 'ok',
+    ms: 55,
+  },
+  {
+    type: 'text_delta',
+    seq: 6,
+    text: 'Holdings loaded; FX rates were unavailable.',
+  },
+  usage(7),
+  done(8, 'end_turn'),
+];
+
+const TOOL_LIMIT_NAMES = [
+  'get_portfolio_summary',
+  'get_holdings',
+  'get_price_history',
+  'get_net_worth_history',
+  'get_fx_rates',
+  'get_transactions',
+  'search_transactions',
+  'get_watchlist',
+  'search_knowledge',
+] as const;
+
+/** Nine tool rows; the 9th ends with error. */
+export const toolLimit: StreamEvent[] = (() => {
+  const events: StreamEvent[] = [META];
+  let seq = 2;
+  for (let i = 0; i < TOOL_LIMIT_NAMES.length; i += 1) {
+    const name = TOOL_LIMIT_NAMES[i]!;
+    const toolCallId = `tool-limit-${i + 1}`;
+    const label =
+      name === 'search_knowledge'
+        ? TOOL_LABELS.search_knowledge
+        : TOOL_LABELS[name];
+    events.push({
+      type: 'tool_start',
+      seq,
+      toolCallId,
+      name,
+      label,
+    });
+    seq += 1;
+    events.push({
+      type: 'tool_end',
+      seq,
+      toolCallId,
+      status: i === TOOL_LIMIT_NAMES.length - 1 ? 'error' : 'ok',
+      ms: 10 + i,
+    });
+    seq += 1;
+  }
+  events.push({
+    type: 'text_delta',
+    seq,
+    text: 'I hit the tool limit and answered with what I had.',
+  });
+  seq += 1;
+  events.push(usage(seq));
+  seq += 1;
+  events.push(done(seq, 'end_turn'));
+  return events;
+})();
+
+/** Chart event with net_worth series in all currencies. */
+export const chart: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-chart-1',
+    name: 'render_chart',
+    label: TOOL_LABELS.render_chart,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-chart-1',
+    status: 'ok',
+    ms: 33,
+  },
+  {
+    type: 'chart',
+    seq: 4,
+    chart: netWorthChart,
+  },
+  {
+    type: 'text_delta',
+    seq: 5,
+    text: 'Here is your net worth over the last three months.',
+  },
+  usage(6),
+  done(7, 'end_turn'),
+];
+
+/** Extra chart fixtures shipped with the chart scenario pack. */
+export const chartFixtures = {
+  holdingPrice: holdingPriceChart,
+  emptySeries: emptySeriesChart,
+  singlePoint: singlePointChart,
+};
+
+/** Pending action for add_to_watchlist. */
+export function pendingAction(nowMs: number = Date.now()): StreamEvent[] {
+  const pending = makePendingAction({
+    expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+  });
+  return [
+    META,
+    {
+      type: 'tool_start',
+      seq: 2,
+      toolCallId: 'tool-propose-1',
+      name: 'propose_add_to_watchlist',
+      label: TOOL_LABELS.propose,
+    },
+    {
+      type: 'tool_end',
+      seq: 3,
+      toolCallId: 'tool-propose-1',
+      status: 'ok',
+      ms: 21,
+    },
+    {
+      type: 'pending_action',
+      seq: 4,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 5,
+      text: 'I prepared a change for you to confirm.',
+    },
+    usage(6),
+    done(7, 'end_turn'),
+  ];
+}
+
+/** Pending action with an unknown actionType (generic card). */
+export function pendingActionUnknown(nowMs: number = Date.now()): StreamEvent[] {
+  const pending = makePendingAction({
+    actionType: 'future_action_type',
+    summary: 'Do a future action the client does not know yet.',
+    pendingActionId: 'pending-action-unknown-1',
+    expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+  });
+  return [
+    {
+      type: 'meta',
+      seq: 1,
+      conversationId: 'conv-mock-0001',
+      messageId: 'msg-mock-unknown-action',
+      model: 'mock-model',
+    },
+    {
+      type: 'pending_action',
+      seq: 2,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 3,
+      text: 'Please confirm when ready.',
+    },
+    usage(4),
+    done(5, 'end_turn'),
+  ];
+}
+
+/** max_tokens path: cut-short note as text_delta, no error event. */
+export const maxTokens: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: 'Your portfolio looks balanced across three currencies. The largest',
+  },
+  {
+    type: 'text_delta',
+    seq: 3,
+    text: '\n\n_(Answer was cut short. Ask me to continue.)_',
+  },
+  usage(4),
+  done(5, 'max_tokens'),
+];
+
+/** content_filtered path: can't-help note as text_delta. */
+export const contentFiltered: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: '*(I can\'t help with that one.)*',
+  },
+  usage(3),
+  done(4, 'content_filtered'),
+];
+
+/** Stream error then done with stopReason error. */
+export function streamError(code: KnownStreamErrorCode): StreamEvent[] {
+  const messages: Record<KnownStreamErrorCode, string> = {
+    TURN_TIMEOUT: 'This turn took too long. Try again.',
+    MODEL_ERROR: 'The model failed on this turn. Try again.',
+    TOOL_LIMIT: 'Too many tools were used on this turn.',
+    INTERNAL: 'Something went wrong on the server. Try again.',
+  };
+  return [
+    META,
+    {
+      type: 'text_delta',
+      seq: 2,
+      text: 'I started looking into that…',
+    },
+    {
+      type: 'error',
+      seq: 3,
+      code,
+      message: messages[code],
+    },
+    usage(4),
+    done(5, 'error'),
+  ];
+}
+
+/** Unknown stream error code — client must not reject; notice falls back to generic. */
+export function streamErrorUnknown(code: string = 'FUTURE_ERROR_CODE'): StreamEvent[] {
+  return [
+    META,
+    {
+      type: 'text_delta',
+      seq: 2,
+      text: 'I started looking into that…',
+    },
+    {
+      type: 'error',
+      seq: 3,
+      code,
+      message: 'Server said something new.',
+    },
+    usage(4),
+    done(5, 'error'),
+  ];
+}
+
+/** Unknown stopReason — frontend treats as end_turn. */
+export const unknownStopReason: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: 'Finished with an unexpected stop reason.',
+  },
+  usage(3),
+  {
+    type: 'done',
+    seq: 4,
+    // Fixture-only cast: unknown stopReason must be ignored as end_turn.
+    stopReason: 'something_new' as DoneEvent['stopReason'],
+  },
+];
+
+/**
+ * Includes an unknown event type the client must ignore.
+ * Typed loosely so the fixture can carry a future type.
+ */
+export const unknownEventType: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: 'Before the unknown event. ',
+  },
+  // Unknown type — cast at the fixture boundary only.
+  { type: 'future_thing', seq: 3 } as unknown as StreamEvent,
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'After the unknown event.',
+  },
+  usage(5),
+  done(6, 'end_turn'),
+];
+
+/** Connection drop: meta + text, then stream closes with no done. */
+export const connectionDrop: StreamEvent[] = [
+  META,
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: 'Partial answer before the connection dropped…',
+  },
+];
+
+export type NamedScenario =
+  | 'text'
+  | 'tools'
+  | 'parallelTools'
+  | 'toolLimit'
+  | 'chart'
+  | 'pendingAction'
+  | 'pendingActionUnknown'
+  | 'maxTokens'
+  | 'contentFiltered'
+  | 'streamError:TURN_TIMEOUT'
+  | 'streamError:MODEL_ERROR'
+  | 'streamError:TOOL_LIMIT'
+  | 'streamError:INTERNAL'
+  | 'unknownStopReason'
+  | 'unknownEventType'
+  | 'connectionDrop';
+
+export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEvent[] {
+  switch (name) {
+    case 'text':
+      return text;
+    case 'tools':
+      return tools;
+    case 'parallelTools':
+      return parallelTools;
+    case 'toolLimit':
+      return toolLimit;
+    case 'chart':
+      return chart;
+    case 'pendingAction':
+      return pendingAction(nowMs);
+    case 'pendingActionUnknown':
+      return pendingActionUnknown(nowMs);
+    case 'maxTokens':
+      return maxTokens;
+    case 'contentFiltered':
+      return contentFiltered;
+    case 'streamError:TURN_TIMEOUT':
+      return streamError('TURN_TIMEOUT');
+    case 'streamError:MODEL_ERROR':
+      return streamError('MODEL_ERROR');
+    case 'streamError:TOOL_LIMIT':
+      return streamError('TOOL_LIMIT');
+    case 'streamError:INTERNAL':
+      return streamError('INTERNAL');
+    case 'unknownStopReason':
+      return unknownStopReason;
+    case 'unknownEventType':
+      return unknownEventType;
+    case 'connectionDrop':
+      return connectionDrop;
+    default: {
+      const _exhaustive: never = name;
+      return _exhaustive;
+    }
+  }
+}
+
+/** All named scenarios for ordering/coverage tests. */
+export const ALL_SCENARIO_NAMES: NamedScenario[] = [
+  'text',
+  'tools',
+  'parallelTools',
+  'toolLimit',
+  'chart',
+  'pendingAction',
+  'pendingActionUnknown',
+  'maxTokens',
+  'contentFiltered',
+  'streamError:TURN_TIMEOUT',
+  'streamError:MODEL_ERROR',
+  'streamError:TOOL_LIMIT',
+  'streamError:INTERNAL',
+  'unknownStopReason',
+  'unknownEventType',
+  'connectionDrop',
+];
