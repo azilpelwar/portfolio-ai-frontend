@@ -188,7 +188,8 @@ export type ToolEndEvent = {
   type: 'tool_end';
   seq: number;
   toolCallId: string;
-  status: 'ok' | 'error';
+  /** Page 3 lists `ok | error`; open union so unknown statuses still render. */
+  status: 'ok' | 'error' | (string & {});
   ms: number;
 };
 
