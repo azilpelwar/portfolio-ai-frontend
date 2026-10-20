@@ -40,13 +40,25 @@ const OverviewPage = () => {
     }
   };
 
+  // Mount path: isLoading already starts true. Avoid sync setState in the effect;
+  // updates run in the promise callbacks after fetchAllAnalytics settles.
   useEffect(() => {
     const abortController = new AbortController();
-    loadAnalytics(abortController.signal);
+    fetchAllAnalytics(abortController.signal)
+      .then((data) => {
+        setAnalyticsData(data);
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err)) return;
+        console.error('Failed to load analytics:', err);
+        setError(getErrorMessage(err, 'Failed to load analytics data'));
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
     return () => {
       abortController.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

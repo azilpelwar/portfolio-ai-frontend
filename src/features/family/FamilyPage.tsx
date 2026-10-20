@@ -86,7 +86,11 @@ const FamilyPage = () => {
   };
 
   useEffect(() => {
-    loadFamilyData();
+    // Yield once so loadFamilyData's setState is not synchronous in the effect.
+    void (async () => {
+      await Promise.resolve();
+      await loadFamilyData();
+    })();
   }, []);
 
   const handleAddFamilyMember = async (memberData: NewFamilyMember) => {
