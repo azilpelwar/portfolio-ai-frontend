@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useCurrency } from '@/contexts/currencyContext';
 import { formatCurrency } from '@/utils/formatters';
 import { AppIcon } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';

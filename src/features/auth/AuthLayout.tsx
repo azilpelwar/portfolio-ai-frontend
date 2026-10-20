@@ -11,7 +11,7 @@ interface Highlight {
   icon: AppIconName;
 }
 
-export const AUTH_HIGHLIGHTS: Highlight[] = [
+const AUTH_HIGHLIGHTS: Highlight[] = [
   { text: 'Multi-currency net worth', icon: 'globe' },
   { text: 'Read-only broker sync', icon: 'lock' },
   { text: 'AI on your real holdings', icon: 'spark' },

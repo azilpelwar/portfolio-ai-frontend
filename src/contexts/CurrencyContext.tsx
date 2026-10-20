@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useState,
   useEffect,
   useCallback,
@@ -11,29 +9,7 @@ import { getErrorMessage } from '@/lib/api/errors';
 import type { ConvertAmount, CurrencyCode, ExchangeRates, FxRateSource } from '@/types/currency';
 import { isCurrencyCode } from '@/utils/currency';
 import { convertCurrency } from '@/utils/fx';
-
-export interface CurrencyContextValue {
-  displayCurrency: CurrencyCode;
-  setDisplayCurrency: (currency: CurrencyCode) => void;
-  exchangeRates: ExchangeRates;
-  /** YYYY-MM-DD from the latest getRates quote, or null before rates load. */
-  ratesAsOf: string | null;
-  ratesSource: FxRateSource | null;
-  isLoadingRates: boolean;
-  ratesError: string | null;
-  convertAmount: ConvertAmount;
-  loadExchangeRates: (baseCurrency?: string) => Promise<void>;
-}
-
-const CurrencyContext = createContext<CurrencyContextValue | null>(null);
-
-export const useCurrency = (): CurrencyContextValue => {
-  const context = useContext(CurrencyContext);
-  if (!context) {
-    throw new Error('useCurrency must be used within a CurrencyProvider');
-  }
-  return context;
-};
+import { CurrencyContext, type CurrencyContextValue } from '@/contexts/currencyContext';
 
 interface CurrencyProviderProps {
   children: ReactNode;

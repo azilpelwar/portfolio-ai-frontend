@@ -1,32 +1,7 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useUser, useClerk } from '@clerk/clerk-react';
 import { clearTokenCache } from '@/lib/api/auth';
-
-export interface AppUser {
-  id: string;
-  email?: string;
-  name: string;
-  firstName?: string | null;
-  lastName?: string | null;
-  picture?: string;
-}
-
-export interface AuthContextValue {
-  user: AppUser | null;
-  loading: boolean;
-  logout: () => Promise<void>;
-  isAuthenticated: boolean;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export const useAuth = (): AuthContextValue => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+import { AuthContext, type AppUser, type AuthContextValue } from '@/contexts/authContext';
 
 interface AuthProviderProps {
   children: ReactNode;
