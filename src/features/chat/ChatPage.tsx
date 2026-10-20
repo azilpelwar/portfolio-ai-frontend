@@ -33,7 +33,8 @@ export function ChatPage() {
       const confirm =
         mod.parseMockConfirmParam(mockConfirmParam ?? '') ?? 'ok';
       const chartOpts = mod.parseMockChartFetchParam(mockChartFetchParam);
-      setFetchImpl(
+      // Wrap in an updater so React does not call the fetch impl as a reducer.
+      setFetchImpl(() =>
         mod.createMockFetch(target, {
           chunking: 'lines',
           delayMs: 40,

@@ -73,4 +73,17 @@ describe('normalizeChart', () => {
     expect(chart.rangeOptions).toEqual([]);
     expect(chart.type).toBe('unknown');
   });
+
+  it('rejects a plain object missing chartId or type', () => {
+    expect(() => normalizeChart({})).toThrow(/missing chartId or type/i);
+    expect(() =>
+      normalizeChart({ chartId: 'x', title: 'T' }),
+    ).toThrow(/missing chartId or type/i);
+    expect(() =>
+      normalizeChart({ type: 'line', title: 'T' }),
+    ).toThrow(/missing chartId or type/i);
+    expect(() =>
+      normalizeChart({ chartId: '  ', type: 'line' }),
+    ).toThrow(/missing chartId or type/i);
+  });
 });

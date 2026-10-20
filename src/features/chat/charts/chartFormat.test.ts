@@ -58,6 +58,12 @@ describe('formatChartValue', () => {
     ).toBe('83.1000');
   });
 
+  it('omits As of from the summary when asOf is blank', () => {
+    const summary = chartSummary({ ...netWorthChart, asOf: '' }, 'USD');
+    expect(summary).not.toMatch(/As of/i);
+    expect(summary).not.toMatch(/As of\s*\./i);
+  });
+
   it('includes BASE/QUOTE from params.symbol in the fx_rate summary', () => {
     const summary = chartSummary(
       {

@@ -65,16 +65,16 @@ function ToolTracePanelBody({
       <button
         type="button"
         aria-expanded={expanded}
-        aria-controls={listId}
+        {...(expanded ? { 'aria-controls': listId } : {})}
         onClick={() => setUserChoice(!expanded)}
-        className="flex w-full items-center justify-between gap-2 rounded-cp px-1 py-1 text-left text-cp-muted hover:text-cp-text focus:outline-none focus:ring-2 focus:ring-primary-300"
+        className="flex w-full min-h-11 items-center justify-between gap-2 rounded-cp px-1 py-1 text-left text-cp-muted hover:text-cp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
       >
         <span>{summary}</span>
         <AppIcon
           name="chevronDown"
           size={16}
           color="currentColor"
-          className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          className={`shrink-0 motion-safe:transition-transform ${expanded ? 'rotate-180' : ''}`}
         />
       </button>
       {expanded ? (
@@ -96,7 +96,7 @@ function ToolTracePanelBody({
                   name={icon.name}
                   size={16}
                   color={palette[icon.colorKey]}
-                  className={`mt-0.5 shrink-0 ${icon.spin ? 'animate-spin' : ''}`}
+                  className={`mt-0.5 shrink-0 ${icon.spin ? 'motion-safe:animate-spin' : ''}`}
                 />
                 <span className="min-w-0 flex-1 break-words" aria-hidden="true">
                   {label}

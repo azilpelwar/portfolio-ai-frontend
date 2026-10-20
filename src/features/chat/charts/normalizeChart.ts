@@ -93,13 +93,53 @@ function normalizeFootnotes(value: unknown): string[] {
   return value.filter((note): note is string => typeof note === 'string');
 }
 
+export class ChartNormalizeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ChartNormalizeError';
+  }
+}
+
+function emptyChart(): ChartPayload {
+  return {
+    chartId: 'unknown',
+    kind: 'unknown',
+    type: 'unknown',
+    title: 'Chart',
+    range: null,
+    rangeOptions: [],
+    params: {},
+    defaultCurrency: 'CAD',
+    series: {},
+    valueFormat: 'currency',
+    asOf: '',
+    footnotes: [],
+  };
+}
+
 /**
  * Coerce unknown / partial chart JSON into a safe ChartPayload.
  * Missing series → {}; non-array series values → []; non-finite y dropped;
  * rangeOptions / params / footnotes get empty defaults.
+ *
+ * Used on the stream `chart` path (chatState) and GET /chart.
+ * Non-object input soft-coerces to an empty chart. A plain object missing a
+ * non-empty `chartId` or `type` is rejected so GET /chart can keep the
+ * previous chart (#22 follow-up / `{ chart: {} }`).
  */
 export function normalizeChart(input: unknown): ChartPayload {
-  const raw = asRecord(input) ?? {};
+  const raw = asRecord(input);
+  if (!raw) {
+    return emptyChart();
+  }
+
+  const chartId =
+    typeof raw.chartId === 'string' ? raw.chartId.trim() : '';
+  const chartType =
+    typeof raw.type === 'string' ? raw.type.trim() : '';
+  if (!chartId || !chartType) {
+    throw new ChartNormalizeError('Chart payload missing chartId or type');
+  }
 
   const range =
     raw.range === null
@@ -108,10 +148,13 @@ export function normalizeChart(input: unknown): ChartPayload {
         ? raw.range
         : null;
 
+  // Empty / whitespace asOf → '' so UI never renders "As of ." (#22).
+  const asOfRaw = typeof raw.asOf === 'string' ? raw.asOf.trim() : '';
+
   return {
-    chartId: typeof raw.chartId === 'string' ? raw.chartId : 'unknown',
+    chartId,
     kind: typeof raw.kind === 'string' ? raw.kind : 'unknown',
-    type: typeof raw.type === 'string' ? raw.type : 'unknown',
+    type: chartType,
     title: typeof raw.title === 'string' ? raw.title : 'Chart',
     range,
     rangeOptions: normalizeRangeOptions(raw.rangeOptions),
@@ -121,7 +164,7 @@ export function normalizeChart(input: unknown): ChartPayload {
     series: normalizeSeries(raw.series),
     valueFormat:
       typeof raw.valueFormat === 'string' ? raw.valueFormat : 'currency',
-    asOf: typeof raw.asOf === 'string' ? raw.asOf : '',
+    asOf: asOfRaw,
     footnotes: normalizeFootnotes(raw.footnotes),
   };
 }
