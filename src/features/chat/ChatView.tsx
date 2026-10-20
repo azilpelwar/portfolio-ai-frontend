@@ -14,6 +14,7 @@ import { ChartErrorFallback } from '@/features/chat/charts/ChartErrorFallback';
 import { ConfirmCard } from '@/features/chat/confirm/ConfirmCard';
 import type { DecideAction } from '@/features/chat/confirm/useConfirmCard';
 import { Markdown } from '@/features/chat/markdown/Markdown';
+import { followUpsForTools } from '@/features/chat/followUps';
 import { STARTER_QUESTIONS } from '@/features/chat/starterQuestions';
 import { ToolTracePanel } from '@/features/chat/trace/ToolTracePanel';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
@@ -22,6 +23,41 @@ import { IconWell } from '@/design/IconWell';
 import { getPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
 import { useSystemTheme } from '@/hooks/useSystemTheme';
+
+function FollowUpChips({
+  tools,
+  disabled,
+  onSend,
+}: {
+  tools: string[];
+  disabled: boolean;
+  onSend: (text: string) => void;
+}) {
+  const headingId = useId();
+  const chips = followUpsForTools(tools);
+  return (
+    <div className="mt-3">
+      <p id={headingId} className="text-xs text-cp-muted mb-2">
+        Suggested follow-ups
+      </p>
+      <div aria-labelledby={headingId} className="flex flex-wrap gap-2">
+        {chips.map((text) => (
+          <button
+            key={text}
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              onSend(text);
+            }}
+            className="min-h-11 px-3 py-2 text-[13px] text-left bg-cp-canvas border border-cp-border text-cp-muted hover:text-cp-text hover:border-primary-300 rounded-cp motion-safe:transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export interface ChatViewProps {
   messages: ChatUiMessage[];
@@ -414,6 +450,15 @@ export function ChatView({
                       }
                       onRetry={() => retry(message.id)}
                     />
+                    {message.status === 'done' && message.id !== 'welcome' ? (
+                      <FollowUpChips
+                        tools={message.toolTrace.map((row) => row.name)}
+                        disabled={isStreaming}
+                        onSend={(text) => {
+                          void sendMessage(text);
+                        }}
+                      />
+                    ) : null}
                     <div className="text-xs mt-2 tabular-nums text-cp-muted">
                       {new Date(message.createdAt).toLocaleTimeString()}
                     </div>

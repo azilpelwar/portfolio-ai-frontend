@@ -227,6 +227,14 @@ describe('ChatView tool trace', () => {
     expect(screen.getByText('Reading your holdings: completed in 42 ms')).toBeInTheDocument();
     expect(screen.getByText('42 ms')).toBeInTheDocument();
     expect(screen.getByText(/I read your holdings/i)).toBeInTheDocument();
+
+    const chip = 'Which holding is the largest share of the portfolio?';
+    expect(screen.getByText('Suggested follow-ups')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: chip }));
+    await waitFor(() => {
+      const nodes = screen.getAllByText(chip);
+      expect(nodes.some((node) => node.tagName !== 'BUTTON')).toBe(true);
+    });
   });
 
   it('matches parallelTools by toolCallId with one warning', async () => {

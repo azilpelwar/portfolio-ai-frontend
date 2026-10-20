@@ -1,0 +1,49 @@
+/**
+ * Suggested follow-ups (M10). Three chips, no model call.
+ * Wording is a proposed rule table — page 2 does not list the chip text.
+ * See docs/agent-build-log.md "Questions for Ankur".
+ */
+
+const BY_TOOL: Record<string, string> = {
+  get_net_worth_history: 'How does that compare with a market benchmark?',
+  get_holdings: 'Which holding is the largest share of the portfolio?',
+  get_allocation: 'What would a more even allocation look like?',
+  get_transactions: 'Which of those moves changed my net worth the most?',
+  get_fx_rates: 'How much of this change is just the exchange rate?',
+  get_watchlist: 'What changed on my watchlist?',
+  propose_add_to_watchlist: 'What else should I watch?',
+  propose_remove_from_watchlist: 'What is still on my watchlist?',
+  propose_save_memory: 'What else do you remember about me?',
+  propose_forget_memory: 'What do you still remember about me?',
+  render_chart: 'Show this in another currency',
+};
+
+const FALLBACKS = [
+  'How does that compare with a market benchmark?',
+  'Show my allocation by sector',
+  'What is on my watchlist?',
+] as const;
+
+export function followUpsForTools(toolNames: readonly string[]): string[] {
+  const picked: string[] = [];
+  const seen = new Set<string>();
+
+  function add(text: string): void {
+    if (picked.length >= 3 || seen.has(text)) {
+      return;
+    }
+    seen.add(text);
+    picked.push(text);
+  }
+
+  for (const name of toolNames) {
+    const text = BY_TOOL[name];
+    if (text) {
+      add(text);
+    }
+  }
+  for (const text of FALLBACKS) {
+    add(text);
+  }
+  return picked;
+}

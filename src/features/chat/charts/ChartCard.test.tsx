@@ -310,6 +310,13 @@ describe('ChartCard', () => {
     expect(
       screen.getByText(/Benchmark is a blended market index \(mock\)/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('+7.40%')).toBeInTheDocument();
+    expect(screen.queryByText(/\(\+0\.00%\)/)).toBeNull();
+    expect(
+      screen.getByText(
+        'Net worth change includes deposits and withdrawals; not a like-for-like return.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('omits secondary series when b is absent', () => {

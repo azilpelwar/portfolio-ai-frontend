@@ -56,7 +56,7 @@ Nothing in M6. Citations are M7 and are not on this step.
 
 ## M8 — memories
 
-- Commit: `feat(m8): settings memories` (hash recorded after the commit lands).
+- Commit: `d7c5774` `feat(m8): settings memories`.
 - Settings section **What the assistant remembers**: list, delete, empty, error + Retry. `GET /memories`, `DELETE /memories/{id}`.
 - `save_memory` and `forget_memory` confirm cards already render `summary` and ignore `actionType` for copy. Covered by `ConfirmCard` test.
 - DEV `?mockMemories=` and `/dev/settings` (no Clerk) for screenshots. Production settings calls the real endpoints.
@@ -90,10 +90,48 @@ Tests:
 
 Citation UI (M7), as above.
 
+## M10 — benchmark line, percent badge, follow-ups
+
+- Commit: `feat(m10): benchmark badge and follow-up chips` (hash recorded after the commit lands).
+- `net_worth_vs_benchmark` was already a second series on `TimeSeriesChart` (`secondaryData`) with percent `valueFormat`. Overview is unchanged.
+- Percent series no longer append `(+0.00%)`. A currency move that displays as `$0.00` and `0.00%` is treated as flat, so the badge is hidden. A real currency move whose percent rounds to `0.00%` shows the amount only.
+- The page-2 benchmark footnote is appended when the payload omits it: "Net worth change includes deposits and withdrawals; not a like-for-like return."
+- Three follow-up chips after each finished answer, from `src/features/chat/followUps.ts`. Clicking one sends that text. No model call. Wording is proposed (see Questions).
+- No new npm dependency.
+
+### Acceptance checklist
+
+- [x] Second line + percent format (existing chart kit, covered by ChartCard)
+- [x] Footnote shown
+- [x] `(+0.00%)` gone on the percent benchmark fixture
+- [x] Three chips, click sends the text
+
+Tests:
+
+- `src/features/chat/charts/chartFormat.test.ts` — percent series hides the parenthetical; a `$0.00` / `0.00%` move is flat
+- `src/features/chat/charts/ChartCard.test.tsx` — benchmark card shows `+7.40%`, omits `(+0.00%)`, shows the canonical footnote, keeps `data-secondary-count`
+- `src/features/chat/followUps.test.ts` — three chips from tools, unknown tools fall back, no duplicate prompts
+- `src/features/chat/ChatView.test.tsx` — tools scenario renders a chip and sending it adds the user message
+
+### Page 5 edge cases covered
+
+- Benchmark comparison is not described as a like-for-like return; the footnote is always present for that chart kind.
+- Chips are not shown on the welcome message, while streaming, or after stop / error / connection lost.
+
+### Screenshots
+
+- `docs/screenshots/m10/desktop-benchmark.png` — two lines, badge `+7.40%`
+- `docs/screenshots/m10/desktop-follow-ups.png` — footnote and three chips
+- `docs/screenshots/m10/mobile-375-benchmark.png`
+
+### Skipped
+
+Nothing in the milestone. Chip wording is implemented as a proposal, not left out.
+
 ## Questions for Ankur
 
-- Page 3 does not define citation fields. M7 will render assistant text as-is and add no citation UI unless you say otherwise.
-- Page 2 says suggested follow-up chips are chosen by rules from the tools used, but it does not list the chip text. M10 will use a deterministic map (logged with that step) so you can change the wording.
+- Page 3 does not define citation fields. Assistant text is rendered as-is. No citation UI was added.
+- Page 2 says suggested follow-up chips are chosen by rules from the tools used, but it does not list the chip text. The map in `src/features/chat/followUps.ts` is a proposal. Change the strings there if you want different wording.
 - Backend `src/agent/contract.ts` does not yet publish the M6/M8 list types. Frontend types follow page 3.
 
 ## Flagged for Ankur
@@ -101,3 +139,4 @@ Citation UI (M7), as above.
 - Textarea stays enabled while streaming; only submit is blocked.
 - Client unions for event types and error codes stay open. Unknown values are handled without throwing. Backend publishes closed enums.
 - The "selling" starter question stays removed.
+- Follow-up chip wording is a proposed table. Page 2 does not list the sentences.

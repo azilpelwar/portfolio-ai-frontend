@@ -138,6 +138,21 @@ describe('formatChartDelta', () => {
     expect(down.sign).toBe('−');
     expect(down.direction).toBe('down');
     expect(down.abs).toMatch(/^C\$/);
+    expect(down.showPercentOfStart).toBe(true);
+  });
+
+  it('hides a zero percent-of-start and a percent-series parenthetical', () => {
+    const percent = formatChartDelta(0, 7.4, {
+      currency: 'USD',
+      valueFormat: 'percent',
+    });
+    expect(percent.abs).toBe('7.40%');
+    expect(percent.showPercentOfStart).toBe(false);
+    expect(percent.direction).toBe('up');
+
+    const tiny = formatChartDelta(100, 100.001, { currency: 'USD' });
+    expect(tiny.abs).toBe('$0.00');
+    expect(tiny.direction).toBe('flat');
   });
 });
 

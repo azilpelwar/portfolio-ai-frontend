@@ -18,7 +18,32 @@ export type ChartDelta = {
   direction: 'up' | 'down' | 'flat';
   delta: number;
   pctValue: number;
+  /**
+   * Percent-of-start in parentheses. Hidden when the series is already a
+   * percent, and when that percent rounds to 0.00.
+   */
+  showPercentOfStart: boolean;
 };
+
+/** Page 2 footnote for net_worth_vs_benchmark. Shown even if the server omits it. */
+export const BENCHMARK_FOOTNOTE =
+  'Net worth change includes deposits and withdrawals; not a like-for-like return.';
+
+export function footnotesForChart(chart: ChartPayload): string[] {
+  const notes = chart.footnotes ?? [];
+  if (chart.kind !== 'net_worth_vs_benchmark') {
+    return notes;
+  }
+  if (notes.includes(BENCHMARK_FOOTNOTE)) {
+    return notes;
+  }
+  return [...notes, BENCHMARK_FOOTNOTE];
+}
+
+function displayedMagnitudeIsZero(formatted: string): boolean {
+  const digits = formatted.replace(/\D/g, '');
+  return digits.length > 0 && /^0+$/.test(digits);
+}
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -86,16 +111,36 @@ export function formatChartDelta(
   last: number,
   opts: FormatChartValueOpts,
 ): ChartDelta {
+  const format = resolveValueFormat(opts.valueFormat, opts.kind);
   const delta = last - first;
   const pctValue = first === 0 ? 0 : (delta / Math.abs(first)) * 100;
-  const direction: ChartDelta['direction'] =
+  const abs = formatChartValue(Math.abs(delta), opts);
+  const pctRounded = Math.abs(pctValue).toFixed(2);
+  const pct = `${pctRounded}%`;
+  const pctRoundsToZero = pctRounded === '0.00';
+  const absRoundsToZero = displayedMagnitudeIsZero(abs);
+  const showPercentOfStart = format !== 'percent' && !pctRoundsToZero;
+
+  let direction: ChartDelta['direction'] =
     delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
-  const sign: ChartDelta['sign'] =
-    delta > 0 ? '+' : delta < 0 ? '−' : '';
-  const absValue = Math.abs(delta);
-  const abs = formatChartValue(absValue, opts);
-  const pct = `${Math.abs(pctValue).toFixed(2)}%`;
-  return { sign, abs, pct, direction, delta, pctValue };
+  let sign: ChartDelta['sign'] = delta > 0 ? '+' : delta < 0 ? '−' : '';
+
+  // A move that displays as 0 (and has no meaningful percent) is flat, so the
+  // badge does not read "(+0.00%)".
+  if (absRoundsToZero && (format === 'percent' || pctRoundsToZero)) {
+    direction = 'flat';
+    sign = '';
+  }
+
+  return {
+    sign,
+    abs,
+    pct,
+    direction,
+    delta,
+    pctValue,
+    showPercentOfStart,
+  };
 }
 
 /**
@@ -195,7 +240,7 @@ function seriesFor(
 }
 
 export function chartSummary(chart: ChartPayload, currency: string): string {
-  const footnotes = chart.footnotes ?? [];
+  const footnotes = footnotesForChart(chart);
   const points = seriesFor(chart, currency);
   const formatOpts: FormatChartValueOpts = {
     currency,
@@ -250,10 +295,13 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
   const rangePart = chart.range ? `${chart.range}, ` : '';
   const firstFmt = formatChartValue(first.value, formatOpts);
   const lastFmt = formatChartValue(last.value, formatOpts);
+  const percentSuffix = delta.showPercentOfStart
+    ? ` (${delta.sign === '−' ? '−' : '+'}${delta.pct})`
+    : '';
   const deltaPart =
     delta.direction === 'flat'
       ? 'unchanged'
-      : `${directionWord} ${delta.sign}${delta.abs} (${delta.sign === '−' ? '−' : '+'}${delta.pct})`;
+      : `${directionWord} ${delta.sign}${delta.abs}${percentSuffix}`;
 
   // fx_rate: prefer BASE/QUOTE from params.symbol in the summary unit slot.
   const unitLabel =

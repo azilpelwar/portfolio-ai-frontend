@@ -9,6 +9,7 @@ import { AppIcon } from '@/design/Icons';
 import { getPalette } from '@/design/tokens';
 import type { ChartPayload } from '@/features/chat/contract';
 import {
+  footnotesForChart,
   formatChartValue,
   groupPieSlices,
   isSeriesEmpty,
@@ -35,7 +36,7 @@ function UnknownTypeFallback({
       {chart.asOf ? (
         <p className="mt-2 text-xs">As of {chart.asOf}</p>
       ) : null}
-      {(chart.footnotes ?? []).map((note) => (
+      {footnotesForChart(chart).map((note) => (
         <p key={note} className="mt-1 text-xs">
           {note}
         </p>
@@ -48,7 +49,7 @@ export function ChartBody({ chart, currency }: ChartBodyProps) {
   const [theme] = useSystemTheme();
   const palette = getPalette(theme);
   const empty = isSeriesEmpty(chart, currency);
-  const footnotes = chart.footnotes ?? [];
+  const footnotes = footnotesForChart(chart);
 
   if (chart.type !== 'line' && chart.type !== 'pie' && chart.type !== 'bar') {
     return <UnknownTypeFallback chart={chart} />;

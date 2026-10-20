@@ -7,6 +7,7 @@ import { ChartBody } from '@/features/chat/charts/ChartBody';
 import { ChartRenderBoundary } from '@/features/chat/charts/ChartRenderBoundary';
 import {
   chartSummary,
+  footnotesForChart,
   formatChartDelta,
   seriesKeys,
   toLinePoints,
@@ -42,7 +43,7 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
     chart.range != null &&
     (chart.rangeOptions?.length ?? 0) > 0;
   const loading = status === 'loading';
-  const footnotes = chart.footnotes ?? [];
+  const footnotes = footnotesForChart(chart);
   // role=status announces when this text changes (successful range switch).
   const rangeAnnouncement =
     status === 'idle' && chart.range ? `Showing ${chart.range}` : '';
@@ -85,8 +86,10 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
             />
             <span>
               {delta.sign}
-              {delta.abs} ({delta.sign}
-              {delta.pct})
+              {delta.abs}
+              {delta.showPercentOfStart
+                ? ` (${delta.sign}${delta.pct})`
+                : null}
             </span>
           </span>
         ) : null}
