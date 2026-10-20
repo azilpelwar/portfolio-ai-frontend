@@ -350,6 +350,33 @@ describe('useChartView', () => {
     });
   });
 
+  it('keeps previous chart when GET /chart returns { chart: {} }', async () => {
+    const fetchImpl: typeof fetch = async (input) => {
+      if (String(input).includes('/chart')) {
+        return new Response(JSON.stringify({ chart: {} }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return createMockFetch('chart')(input);
+    };
+
+    const { result } = renderHook(() => useChartView(netWorthChart), {
+      wrapper: wrapperFor(fetchImpl),
+    });
+
+    await act(async () => {
+      await result.current.selectRange('1M');
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.chart.range).toBe('3M');
+    expect(result.current.chart.chartId).toBe(netWorthChart.chartId);
+    expect(result.current.error).toBe("Couldn't load that range. Try again.");
+  });
+
   it('keeps previous chart when GET /chart returns a chart array', async () => {
     const fetchImpl: typeof fetch = async (input) => {
       if (String(input).includes('/chart')) {

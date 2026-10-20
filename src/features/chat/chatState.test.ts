@@ -291,6 +291,17 @@ describe('reduceStreamEvent', () => {
     }
   });
 
+  it('skips stream chart payloads missing chartId or type', () => {
+    const withGood = apply(fresh(), [
+      { type: 'chart', seq: 1, chart: netWorthChart },
+    ]);
+    const afterEmpty = apply(withGood, [
+      { type: 'chart', seq: 2, chart: {} as unknown as typeof netWorthChart },
+    ]);
+    expect(afterEmpty.assistant.segments).toHaveLength(1);
+    expect(afterEmpty.assistant.segments[0]?.kind).toBe('chart');
+  });
+
   it('updates an existing pending_action by pendingActionId instead of duplicating', () => {
     const state = apply(fresh(), [
       {

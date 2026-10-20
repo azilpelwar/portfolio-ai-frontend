@@ -6,7 +6,10 @@ import {
   type StreamErrorCode,
   type StreamEvent,
 } from '@/features/chat/contract';
-import { normalizeChart } from '@/features/chat/charts/normalizeChart';
+import {
+  ChartNormalizeError,
+  normalizeChart,
+} from '@/features/chat/charts/normalizeChart';
 import type { ChatStreamEvent } from '@/services/chat';
 
 const GENERIC_ERROR_NOTICE = 'Something went wrong. Try again.';
@@ -280,17 +283,29 @@ export function reduceStreamEvent(
           ms: event.ms,
         }),
       };
-    case 'chart':
+    case 'chart': {
+      // Reject empty/missing id|type without crashing the turn; GET /chart
+      // path keeps the previous chart via ChartNormalizeError in fetchChart.
+      let chart: ChartPayload;
+      try {
+        chart = normalizeChart(event.chart);
+      } catch (error) {
+        if (error instanceof ChartNormalizeError) {
+          return base;
+        }
+        throw error;
+      }
       return {
         ...base,
         assistant: {
           ...base.assistant,
           segments: [
             ...base.assistant.segments,
-            { kind: 'chart', chart: normalizeChart(event.chart) },
+            { kind: 'chart', chart },
           ],
         },
       };
+    }
     case 'pending_action': {
       // De-dupe by pendingActionId so a repeat updates the existing card (#23).
       const nextSegment = {
