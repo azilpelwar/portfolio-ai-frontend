@@ -51,11 +51,18 @@ describe('formatToolDuration', () => {
     [0, '0 ms'],
     [42, '42 ms'],
     [999, '999 ms'],
+    [999.4, '999 ms'],
+    [999.5, '1.0 s'],
+    [999.6, '1.0 s'],
     [1000, '1.0 s'],
     [1234, '1.2 s'],
-    [59999, '60.0 s'],
-    [60000, '1 min 0 s'],
-    [65000, '1 min 5 s'],
+    [59_949, '59.9 s'],
+    [59_950, '1 min 0 s'],
+    [59_960, '1 min 0 s'],
+    [60_000, '1 min 0 s'],
+    [65_000, '1 min 5 s'],
+    [119_499, '1 min 59 s'],
+    [119_500, '2 min 0 s'],
   ] as const)('formats %s → %s', (ms, expected) => {
     expect(formatToolDuration(ms)).toBe(expected);
   });

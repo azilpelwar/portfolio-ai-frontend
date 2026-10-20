@@ -27,16 +27,20 @@ export function rowLabel(row: Pick<ToolTraceRow, 'label'>): string {
   return trimmed.length > 0 ? trimmed : FALLBACK_LABEL;
 }
 
-/** Finished-row duration only; invalid / missing ms → null. */
+/**
+ * Finished-row duration only; invalid / missing ms → null.
+ * Round to the display unit first, then pick the unit (D5).
+ */
 export function formatToolDuration(ms: unknown): string | null {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) {
     return null;
   }
-  if (ms < 1000) {
+  if (Math.round(ms) < 1000) {
     return `${Math.round(ms)} ms`;
   }
-  if (ms < 60_000) {
-    return `${(ms / 1000).toFixed(1)} s`;
+  const tenths = Math.round(ms / 100);
+  if (tenths < 600) {
+    return `${(tenths / 10).toFixed(1)} s`;
   }
   const totalSeconds = Math.round(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
