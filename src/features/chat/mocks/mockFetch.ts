@@ -1,9 +1,14 @@
-import type { StreamEvent } from '@/features/chat/contract';
+import type { ConfirmRequest, StreamEvent } from '@/features/chat/contract';
 import {
   ALL_SCENARIO_NAMES,
   getScenarioEvents,
   type NamedScenario,
 } from '@/features/chat/mocks/events';
+import {
+  createConfirmMock,
+  parseMockConfirmParam,
+  type ConfirmMockMode,
+} from '@/features/chat/mocks/mockConfirm';
 
 export type MockChunking = 'lines' | 'split' | 'burst';
 
@@ -46,6 +51,8 @@ export type CreateMockFetchOptions = {
    * aborts. `?mockChat=toolRunning` implies this.
    */
   holdOpen?: boolean;
+  /** Confirm mock mode for POST /chat/confirm (page 3). Defaults to `ok`. */
+  confirm?: ConfirmMockMode;
 };
 
 const encoder = new TextEncoder();
@@ -208,9 +215,56 @@ function jsonErrorResponse(
   });
 }
 
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === 'string') {
+    return input;
+  }
+  if (input instanceof URL) {
+    return input.toString();
+  }
+  return input.url;
+}
+
+function isConfirmRequest(input: RequestInfo | URL, init?: RequestInit): boolean {
+  const method = (init?.method ?? (typeof input !== 'string' && !(input instanceof URL) ? input.method : 'GET')).toUpperCase();
+  if (method !== 'POST') {
+    return false;
+  }
+  try {
+    const url = new URL(requestUrl(input), 'https://example.invalid');
+    return url.pathname.endsWith('/chat/confirm');
+  } catch {
+    return requestUrl(input).includes('/chat/confirm');
+  }
+}
+
+async function parseConfirmBody(init?: RequestInit): Promise<ConfirmRequest> {
+  const raw = init?.body;
+  let text = '';
+  if (typeof raw === 'string') {
+    text = raw;
+  } else if (raw instanceof Uint8Array) {
+    text = new TextDecoder().decode(raw);
+  } else if (raw instanceof ArrayBuffer) {
+    text = new TextDecoder().decode(raw);
+  }
+  const parsed = JSON.parse(text) as unknown;
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    typeof (parsed as ConfirmRequest).pendingActionId !== 'string' ||
+    ((parsed as ConfirmRequest).decision !== 'confirm' &&
+      (parsed as ConfirmRequest).decision !== 'cancel')
+  ) {
+    throw new Error('Invalid confirm body');
+  }
+  return parsed as ConfirmRequest;
+}
+
 /**
  * Returns a fetch-compatible function that serves mock NDJSON chat streams
  * or pre-stream JSON errors. Used by tests and DEV-only ?mockChat=.
+ * POST /chat/confirm is routed to the confirm mock (additive for #17).
  */
 export function createMockFetch(
   scenarioOrError: MockFetchTarget,
@@ -223,11 +277,17 @@ export function createMockFetch(
   const holdOpen =
     options.holdOpen ??
     (scenarioOrError === 'toolRunning');
+  const confirmHandler = createConfirmMock(options.confirm ?? 'ok');
 
-  const mockFetch: typeof fetch = async (_input, init) => {
+  const mockFetch: typeof fetch = async (input, init) => {
     const signal = init?.signal ?? undefined;
     if (signal?.aborted) {
       throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+
+    if (isConfirmRequest(input, init)) {
+      const req = await parseConfirmBody(init);
+      return confirmHandler(req, init);
     }
 
     const resolved = resolveEvents(scenarioOrError);
@@ -279,6 +339,9 @@ export function createMockFetch(
 
   return mockFetch;
 }
+
+export { parseMockConfirmParam };
+export type { ConfirmMockMode };
 
 /** Parse `?mockChat=` query values into a mock fetch target. */
 export function parseMockChatParam(value: string): MockFetchTarget | null {

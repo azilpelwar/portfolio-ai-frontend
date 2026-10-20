@@ -302,6 +302,174 @@ export function pendingActionUnknown(nowMs: number = Date.now()): StreamEvent[] 
   ];
 }
 
+/** Several pending actions in one turn (page 5). */
+export function pendingActionMulti(nowMs: number = Date.now()): StreamEvent[] {
+  const expiresAt = new Date(nowMs + 10 * 60 * 1000).toISOString();
+  return [
+    META,
+    {
+      type: 'text_delta',
+      seq: 2,
+      text: 'I prepared a few changes for you to confirm.',
+    },
+    {
+      type: 'pending_action',
+      seq: 3,
+      ...makePendingAction({
+        actionType: 'add_to_watchlist',
+        summary: 'Add DEMO to your watchlist so you can track it later.',
+        pendingActionId: 'pending-action-multi-add',
+        expiresAt,
+      }),
+    },
+    {
+      type: 'pending_action',
+      seq: 4,
+      ...makePendingAction({
+        actionType: 'remove_from_watchlist',
+        summary: 'Remove DEMO from your watchlist.',
+        pendingActionId: 'pending-action-multi-remove',
+        expiresAt,
+      }),
+    },
+    {
+      type: 'pending_action',
+      seq: 5,
+      ...makePendingAction({
+        actionType: 'future_action_type',
+        summary: 'Do a future action the client does not know yet.',
+        pendingActionId: 'pending-action-multi-unknown',
+        expiresAt,
+      }),
+    },
+    {
+      type: 'tool_start',
+      seq: 6,
+      toolCallId: 'tool-multi-1',
+      name: 'get_watchlist',
+      label: TOOL_LABELS.get_watchlist,
+    },
+    {
+      type: 'tool_end',
+      seq: 7,
+      toolCallId: 'tool-multi-1',
+      status: 'ok',
+      ms: 12,
+    },
+    usage(8),
+    done(9, 'end_turn'),
+  ];
+}
+
+/** Pending action expiring in 20 seconds (countdown demo). */
+export function pendingActionExpiring(nowMs: number = Date.now()): StreamEvent[] {
+  const pending = makePendingAction({
+    pendingActionId: 'pending-action-expiring-1',
+    expiresAt: new Date(nowMs + 20_000).toISOString(),
+  });
+  return [
+    META,
+    {
+      type: 'pending_action',
+      seq: 2,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 3,
+      text: 'This confirmation expires soon.',
+    },
+    usage(4),
+    done(5, 'end_turn'),
+  ];
+}
+
+/** Pending action already past expiry. */
+export function pendingActionExpired(nowMs: number = Date.now()): StreamEvent[] {
+  const pending = makePendingAction({
+    pendingActionId: 'pending-action-expired-1',
+    expiresAt: new Date(nowMs - 60_000).toISOString(),
+  });
+  return [
+    META,
+    {
+      type: 'pending_action',
+      seq: 2,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 3,
+      text: 'This confirmation has already expired.',
+    },
+    usage(4),
+    done(5, 'end_turn'),
+  ];
+}
+
+/** Pending action with an unparseable expiresAt (D5). */
+export function pendingActionBadExpiry(nowMs: number = Date.now()): StreamEvent[] {
+  void nowMs;
+  const pending = makePendingAction({
+    pendingActionId: 'pending-action-bad-expiry-1',
+    expiresAt: 'not-a-date',
+  });
+  return [
+    META,
+    {
+      type: 'pending_action',
+      seq: 2,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 3,
+      text: 'Confirm when ready — expiry is unavailable.',
+    },
+    usage(4),
+    done(5, 'end_turn'),
+  ];
+}
+
+/** M8 sample: save_memory pending action. */
+export function pendingActionMemory(nowMs: number = Date.now()): StreamEvent[] {
+  const pending = makePendingAction({
+    actionType: 'save_memory',
+    summary: 'Remember that you prefer answers in INR.',
+    pendingActionId: 'pending-action-memory-1',
+    expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+  });
+  return [
+    META,
+    {
+      type: 'tool_start',
+      seq: 2,
+      toolCallId: 'tool-propose-memory-1',
+      name: 'propose_save_memory',
+      label: TOOL_LABELS.propose,
+    },
+    {
+      type: 'tool_end',
+      seq: 3,
+      toolCallId: 'tool-propose-memory-1',
+      status: 'ok',
+      ms: 15,
+    },
+    {
+      type: 'pending_action',
+      seq: 4,
+      ...pending,
+    },
+    {
+      type: 'text_delta',
+      seq: 5,
+      text: 'I can remember that preference if you confirm.',
+    },
+    usage(6),
+    done(7, 'end_turn'),
+  ];
+}
+
 /** max_tokens path: cut-short note as text_delta, no error event. */
 export const maxTokens: StreamEvent[] = [
   META,
@@ -638,6 +806,11 @@ export type NamedScenario =
   | 'chart'
   | 'pendingAction'
   | 'pendingActionUnknown'
+  | 'pendingActionMulti'
+  | 'pendingActionExpiring'
+  | 'pendingActionExpired'
+  | 'pendingActionBadExpiry'
+  | 'pendingActionMemory'
   | 'maxTokens'
   | 'contentFiltered'
   | 'streamError:TURN_TIMEOUT'
@@ -672,6 +845,16 @@ export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEv
       return pendingAction(nowMs);
     case 'pendingActionUnknown':
       return pendingActionUnknown(nowMs);
+    case 'pendingActionMulti':
+      return pendingActionMulti(nowMs);
+    case 'pendingActionExpiring':
+      return pendingActionExpiring(nowMs);
+    case 'pendingActionExpired':
+      return pendingActionExpired(nowMs);
+    case 'pendingActionBadExpiry':
+      return pendingActionBadExpiry(nowMs);
+    case 'pendingActionMemory':
+      return pendingActionMemory(nowMs);
     case 'maxTokens':
       return maxTokens;
     case 'contentFiltered':
@@ -722,6 +905,11 @@ export const ALL_SCENARIO_NAMES: NamedScenario[] = [
   'chart',
   'pendingAction',
   'pendingActionUnknown',
+  'pendingActionMulti',
+  'pendingActionExpiring',
+  'pendingActionExpired',
+  'pendingActionBadExpiry',
+  'pendingActionMemory',
   'maxTokens',
   'contentFiltered',
   'streamError:TURN_TIMEOUT',
