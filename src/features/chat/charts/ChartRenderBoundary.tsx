@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import type { ChartPayload } from '@/features/chat/contract';
 
 export type ChartRenderBoundaryProps = {
@@ -22,10 +22,6 @@ export class ChartRenderBoundary extends Component<
 
   static getDerivedStateFromError(): ChartRenderBoundaryState {
     return { hasError: true };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Intentionally empty — UI fallback is enough; no console.* per hard rules.
   }
 
   render(): ReactNode {
