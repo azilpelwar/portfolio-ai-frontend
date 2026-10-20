@@ -437,7 +437,7 @@ describe('ChatView inline charts', () => {
           retry={noop}
           inputError={null}
           notice={null}
-          decideAction={async () => {}}
+          decideAction={async () => ({ kind: 'aborted' })}
         />
       </MemoryRouter>,
     );
