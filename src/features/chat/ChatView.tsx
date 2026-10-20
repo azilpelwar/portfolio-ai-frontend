@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ChatNotice } from '@/features/chat/chatErrors';
 import type { AssistantMessage, ChatUiMessage } from '@/features/chat/chatState';
 import { Markdown } from '@/features/chat/markdown/Markdown';
+import { ToolTracePanel } from '@/features/chat/trace/ToolTracePanel';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
 import { AppIcon } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
@@ -38,16 +39,20 @@ function hasRenderableText(message: AssistantMessage): boolean {
 
 function AssistantBody({ message }: { message: AssistantMessage }) {
   const textSegments = message.segments.filter((segment) => segment.kind === 'text');
+  const showThinking =
+    message.status === 'streaming' &&
+    !hasRenderableText(message) &&
+    message.toolTrace.length === 0;
 
   return (
     <div className="space-y-2">
-      {/* toolTrace / chart / pending_action rendered in #15/#16/#17 */}
+      {/* chart / pending_action rendered in #16/#17 */}
       {textSegments.map((segment, index) =>
         segment.kind === 'text' ? (
           <Markdown key={`${message.id}-text-${index}`} text={segment.text} />
         ) : null,
       )}
-      {message.status === 'streaming' && !hasRenderableText(message) ? (
+      {showThinking ? (
         <div className="flex items-center gap-2">
           <AppIcon
             name="spinner"
@@ -180,17 +185,25 @@ export function ChatView({
             }
 
             const isLive = message.status === 'streaming';
+            const attemptKey = `${message.id}:${message.attempt}`;
             return (
               <div key={message.id} className="flex justify-start">
                 <div className="flex gap-3 max-w-3xl">
                   <div className="flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center border bg-cp-card border-cp-border text-cp-muted">
                     <AppIcon name="bot" size={16} color="currentColor" />
                   </div>
-                  <div
-                    className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border text-cp-text"
-                    {...(isLive ? { 'aria-live': 'polite' as const } : {})}
-                  >
-                    <AssistantBody message={message} />
+                  <div className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border text-cp-text">
+                    <div {...(isLive ? { 'aria-live': 'polite' as const } : {})}>
+                      <AssistantBody message={message} />
+                    </div>
+                    {message.toolTrace.length > 0 ? (
+                      <ToolTracePanel
+                        key={attemptKey}
+                        rows={message.toolTrace}
+                        messageStatus={message.status}
+                        attemptKey={attemptKey}
+                      />
+                    ) : null}
                     <StatusLine
                       message={message}
                       notice={
