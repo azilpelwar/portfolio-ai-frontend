@@ -5,6 +5,7 @@ import {
   formatChartValue,
   groupPieSlices,
   pickInitialCurrency,
+  toBenchmarkPoints,
   toLinePoints,
 } from '@/features/chat/charts/chartFormat';
 import type { ChartPayload } from '@/features/chat/contract';
@@ -13,6 +14,9 @@ import {
   emptySeriesChart,
   holdingsBarChart,
   netWorthChart,
+  netWorthVsBenchmarkChart,
+  netWorthVsBenchmarkNoBChart,
+  netWorthVsBenchmarkPartialBChart,
 } from '@/features/chat/mocks/fixtures';
 
 describe('formatChartValue', () => {
@@ -35,6 +39,36 @@ describe('formatChartValue', () => {
     expect(
       formatChartValue(83.12345, { currency: 'USD', kind: 'fx_rate' }),
     ).toBe('83.1235');
+  });
+
+  it('formats fx_rate by kind even when valueFormat is currency', () => {
+    expect(
+      formatChartValue(83.1, {
+        currency: 'USD',
+        kind: 'fx_rate',
+        valueFormat: 'currency',
+      }),
+    ).toBe('83.1000');
+  });
+
+  it('uses full Indian digit grouping for INR display values (D6 tooltips/summary)', () => {
+    expect(formatChartValue(1234567.89, { currency: 'INR' })).toBe(
+      '₹12,34,567.89',
+    );
+    expect(
+      chartSummary(
+        {
+          ...netWorthChart,
+          series: {
+            INR: [
+              { x: '2026-07-01', y: 1234567.89 },
+              { x: '2026-10-01', y: 2345678.9 },
+            ],
+          },
+        },
+        'INR',
+      ),
+    ).toContain('₹12,34,567.89');
   });
 
   it('falls unknown valueFormat back to currency', () => {
@@ -103,6 +137,26 @@ describe('toLinePoints', () => {
       { time: '2026-10-01', value: 11 },
       { time: '2026-10-02', value: 2 },
       { time: '2026-10-03', value: 3 },
+    ]);
+  });
+});
+
+describe('toBenchmarkPoints', () => {
+  it('includes only finite b points (with / without / partial)', () => {
+    expect(toBenchmarkPoints(netWorthVsBenchmarkChart.series.USD)).toEqual([
+      { time: '2026-07-01', value: 0 },
+      { time: '2026-08-01', value: 1.8 },
+      { time: '2026-09-01', value: 3.2 },
+      { time: '2026-10-01', value: 4.9 },
+    ]);
+    expect(toBenchmarkPoints(netWorthVsBenchmarkNoBChart.series.USD)).toEqual(
+      [],
+    );
+    expect(
+      toBenchmarkPoints(netWorthVsBenchmarkPartialBChart.series.USD),
+    ).toEqual([
+      { time: '2026-07-01', value: 0 },
+      { time: '2026-09-01', value: 3.2 },
     ]);
   });
 });

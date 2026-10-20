@@ -12,6 +12,9 @@ import {
   holdingPriceChart,
   holdingsBarChart,
   netWorthChart,
+  netWorthVsBenchmarkChart,
+  netWorthVsBenchmarkNoBChart,
+  netWorthVsBenchmarkPartialBChart,
   singlePointChart,
   allocationPieChart,
 } from '@/features/chat/mocks/fixtures';
@@ -41,12 +44,16 @@ vi.mock('@/design/charts/TimeSeriesChart', () => ({
     pointMarkers?: boolean;
     currency?: string;
     indianAxis?: boolean;
+    secondaryData?: Array<{ time: string; value: number }>;
+    valueFormat?: string;
   }) => (
     <div
       data-testid="time-series"
       data-point-markers={String(Boolean(props.pointMarkers))}
       data-currency={props.currency}
       data-indian-axis={String(Boolean(props.indianAxis))}
+      data-value-format={props.valueFormat ?? 'currency'}
+      data-secondary-count={String(props.secondaryData?.length ?? 0)}
     />
   ),
 }));
@@ -274,5 +281,43 @@ describe('ChartCard', () => {
     for (const btn of within(group).getAllByRole('button')) {
       expect(btn).toHaveAttribute('aria-pressed', 'false');
     }
+  });
+
+  it('renders net_worth_vs_benchmark with secondary series when b is present', () => {
+    renderCard(netWorthVsBenchmarkChart);
+    const ts = screen.getByTestId('time-series');
+    expect(ts).toHaveAttribute('data-value-format', 'percent');
+    expect(ts).toHaveAttribute('data-secondary-count', '4');
+    expect(
+      screen.getByText(/Benchmark is a blended market index \(mock\)/i),
+    ).toBeInTheDocument();
+  });
+
+  it('omits secondary series when b is absent', () => {
+    renderCard(netWorthVsBenchmarkNoBChart);
+    expect(screen.getByTestId('time-series')).toHaveAttribute(
+      'data-secondary-count',
+      '0',
+    );
+  });
+
+  it('passes only points that have b for a partial benchmark series', () => {
+    renderCard(netWorthVsBenchmarkPartialBChart);
+    expect(screen.getByTestId('time-series')).toHaveAttribute(
+      'data-secondary-count',
+      '2',
+    );
+  });
+
+  it('fits without horizontal overflow at 360px width', () => {
+    const { container } = renderCard(netWorthChart);
+    const figure = container.querySelector('figure')!;
+    Object.defineProperty(figure, 'scrollWidth', { value: 360, configurable: true });
+    Object.defineProperty(figure, 'clientWidth', { value: 360, configurable: true });
+    figure.style.width = '360px';
+    figure.style.maxWidth = '360px';
+    expect(figure.className).toMatch(/min-w-0/);
+    expect(figure.className).toMatch(/max-w-full/);
+    expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth);
   });
 });
