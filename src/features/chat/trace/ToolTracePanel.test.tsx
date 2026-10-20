@@ -77,7 +77,11 @@ describe('ToolTracePanel', () => {
     expect(screen.getByText(`${TOOL_LABELS.get_fx_rates}: failed`)).toBeInTheDocument();
     expect(screen.getByText(`${TOOL_LABELS.get_transactions}: in progress`)).toBeInTheDocument();
     expect(screen.getByText(`${TOOL_LABELS.get_watchlist}: failed`)).toBeInTheDocument();
-    expect(document.querySelector('.animate-spin')).toBeTruthy();
+    const spinner = document.querySelector('[class*="animate-spin"]');
+    expect(spinner).toBeTruthy();
+    const classAttr = spinner?.getAttribute('class') ?? '';
+    expect(classAttr).toContain('motion-safe:animate-spin');
+    expect(classAttr.split(/\s+/)).not.toContain('animate-spin');
   });
 
   it('marks interrupted rows after stop with muted close and sr text', async () => {
@@ -142,7 +146,7 @@ describe('ToolTracePanel', () => {
     expect(screen.getByRole('list')).toBeInTheDocument();
   });
 
-  it('wires aria-expanded and aria-controls to the list id', async () => {
+  it('sets aria-controls only while expanded', async () => {
     render(
       <ToolTracePanel
         rows={makeRows(1)}
@@ -151,12 +155,13 @@ describe('ToolTracePanel', () => {
       />,
     );
     const toggle = screen.getByRole('button');
-    const listId = toggle.getAttribute('aria-controls');
-    expect(listId).toBeTruthy();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).not.toHaveAttribute('aria-controls');
 
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const listId = toggle.getAttribute('aria-controls');
+    expect(listId).toBeTruthy();
     const list = document.getElementById(listId!);
     expect(list).toBeTruthy();
     expect(list?.tagName).toBe('UL');
