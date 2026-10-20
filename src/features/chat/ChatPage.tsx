@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ChatTransportProvider } from '@/features/chat/chatTransport';
 import { ChatView } from '@/features/chat/ChatView';
 import { useChat } from '@/features/chat/useChat';
 
@@ -7,6 +8,9 @@ export function ChatPage() {
   const [searchParams] = useSearchParams();
   // Read the param only in DEV so production builds drop mock wiring.
   const mockParam = import.meta.env.DEV ? searchParams.get('mockChat') : null;
+  const mockChartFetchParam = import.meta.env.DEV
+    ? searchParams.get('mockChartFetch')
+    : null;
   const [fetchImpl, setFetchImpl] = useState<typeof fetch | undefined>(undefined);
 
   useEffect(() => {
@@ -23,26 +27,39 @@ export function ChatPage() {
       if (!target) {
         return;
       }
+      const chartOpts = mod.parseMockChartFetchParam(mockChartFetchParam);
       setFetchImpl(
-        mod.createMockFetch(target, { chunking: 'lines', delayMs: 40 }),
+        mod.createMockFetch(target, {
+          chunking: 'lines',
+          delayMs: 40,
+          ...chartOpts,
+        }),
       );
     });
 
     return () => {
       cancelled = true;
     };
-  }, [mockParam]);
+  }, [mockParam, mockChartFetchParam]);
 
-  const chat = useChat(
-    mockParam && fetchImpl
-      ? {
-          fetchImpl,
-          // Mock mode never talks to Clerk; satisfy streamChat's auth header builder.
-          getToken: async () => 'dev-mock-token',
-        }
-      : {},
+  const transport = useMemo(
+    () =>
+      mockParam && fetchImpl
+        ? {
+            fetchImpl,
+            // Mock mode never talks to Clerk; satisfy streamChat's auth header builder.
+            getToken: async () => 'dev-mock-token',
+          }
+        : {},
+    [mockParam, fetchImpl],
   );
-  return <ChatView {...chat} />;
+
+  const chat = useChat(transport);
+  return (
+    <ChatTransportProvider value={transport}>
+      <ChatView {...chat} />
+    </ChatTransportProvider>
+  );
 }
 
 export default ChatPage;

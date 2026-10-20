@@ -5,10 +5,15 @@ import type {
   StreamEvent,
 } from '@/features/chat/contract';
 import {
+  allocationPieChart,
   emptySeriesChart,
+  fxRateChart,
   holdingPriceChart,
+  holdingsBarChart,
+  largeInrChart,
   makePendingAction,
   netWorthChart,
+  netWorthVsBenchmarkChart,
   singlePointChart,
 } from '@/features/chat/mocks/fixtures';
 
@@ -197,35 +202,160 @@ export const toolLimit: StreamEvent[] = (() => {
   return events;
 })();
 
+function chartScenario(
+  chartPayload: typeof netWorthChart,
+  text: string,
+  messageId = 'msg-mock-0001',
+): StreamEvent[] {
+  return [
+    {
+      type: 'meta',
+      seq: 1,
+      conversationId: 'conv-mock-0001',
+      messageId,
+      model: 'mock-model',
+    },
+    {
+      type: 'tool_start',
+      seq: 2,
+      toolCallId: 'tool-chart-1',
+      name: 'render_chart',
+      label: TOOL_LABELS.render_chart,
+    },
+    {
+      type: 'tool_end',
+      seq: 3,
+      toolCallId: 'tool-chart-1',
+      status: 'ok',
+      ms: 33,
+    },
+    {
+      type: 'chart',
+      seq: 4,
+      chart: chartPayload,
+    },
+    {
+      type: 'text_delta',
+      seq: 5,
+      text,
+    },
+    usage(6),
+    done(7, 'end_turn'),
+  ];
+}
+
 /** Chart event with net_worth series in all currencies. */
-export const chart: StreamEvent[] = [
-  META,
+export const chart: StreamEvent[] = chartScenario(
+  netWorthChart,
+  'Here is your net worth over the last three months.',
+);
+
+export const chartPie: StreamEvent[] = chartScenario(
+  allocationPieChart,
+  'Here is your allocation by sector.',
+  'msg-mock-chart-pie',
+);
+
+export const chartBar: StreamEvent[] = chartScenario(
+  holdingsBarChart,
+  'Here are your top 10 holdings by value.',
+  'msg-mock-chart-bar',
+);
+
+export const chartFx: StreamEvent[] = chartScenario(
+  fxRateChart,
+  'Here is the USD/INR rate over three months.',
+  'msg-mock-chart-fx',
+);
+
+export const chartEmpty: StreamEvent[] = chartScenario(
+  emptySeriesChart,
+  'No history is available for this range yet.',
+  'msg-mock-chart-empty',
+);
+
+export const chartSinglePoint: StreamEvent[] = chartScenario(
+  singlePointChart,
+  'Only one data point is available in this range.',
+  'msg-mock-chart-single',
+);
+
+export const chartInrLarge: StreamEvent[] = chartScenario(
+  largeInrChart,
+  'Net worth in INR with crore-scale values.',
+  'msg-mock-chart-inr',
+);
+
+export const chartBenchmark: StreamEvent[] = chartScenario(
+  netWorthVsBenchmarkChart,
+  'Here is net worth versus the benchmark.',
+  'msg-mock-chart-benchmark',
+);
+
+/** text → line chart → text → pie → text */
+export const chartMulti: StreamEvent[] = [
+  {
+    type: 'meta',
+    seq: 1,
+    conversationId: 'conv-mock-0001',
+    messageId: 'msg-mock-chart-multi',
+    model: 'mock-model',
+  },
+  {
+    type: 'text_delta',
+    seq: 2,
+    text: 'First, your net worth trend:\n\n',
+  },
   {
     type: 'tool_start',
-    seq: 2,
-    toolCallId: 'tool-chart-1',
+    seq: 3,
+    toolCallId: 'tool-chart-multi-1',
     name: 'render_chart',
     label: TOOL_LABELS.render_chart,
   },
   {
     type: 'tool_end',
-    seq: 3,
-    toolCallId: 'tool-chart-1',
+    seq: 4,
+    toolCallId: 'tool-chart-multi-1',
     status: 'ok',
-    ms: 33,
+    ms: 28,
   },
   {
     type: 'chart',
-    seq: 4,
+    seq: 5,
     chart: netWorthChart,
   },
   {
     type: 'text_delta',
-    seq: 5,
-    text: 'Here is your net worth over the last three months.',
+    seq: 6,
+    text: '\n\nAnd here is allocation by sector:\n\n',
   },
-  usage(6),
-  done(7, 'end_turn'),
+  {
+    type: 'tool_start',
+    seq: 7,
+    toolCallId: 'tool-chart-multi-2',
+    name: 'render_chart',
+    label: TOOL_LABELS.render_chart,
+  },
+  {
+    type: 'tool_end',
+    seq: 8,
+    toolCallId: 'tool-chart-multi-2',
+    status: 'ok',
+    ms: 31,
+  },
+  {
+    type: 'chart',
+    seq: 9,
+    chart: allocationPieChart,
+  },
+  {
+    type: 'text_delta',
+    seq: 10,
+    text: '\n\nFigures are illustrative only.',
+  },
+  usage(11),
+  done(12, 'end_turn'),
 ];
 
 /** Extra chart fixtures shipped with the chart scenario pack. */
@@ -233,6 +363,11 @@ export const chartFixtures = {
   holdingPrice: holdingPriceChart,
   emptySeries: emptySeriesChart,
   singlePoint: singlePointChart,
+  allocationPie: allocationPieChart,
+  holdingsBar: holdingsBarChart,
+  fxRate: fxRateChart,
+  largeInr: largeInrChart,
+  netWorthVsBenchmark: netWorthVsBenchmarkChart,
 };
 
 /** Pending action for add_to_watchlist. */
@@ -636,6 +771,14 @@ export type NamedScenario =
   | 'parallelTools'
   | 'toolLimit'
   | 'chart'
+  | 'chartPie'
+  | 'chartBar'
+  | 'chartFx'
+  | 'chartEmpty'
+  | 'chartSinglePoint'
+  | 'chartInrLarge'
+  | 'chartBenchmark'
+  | 'chartMulti'
   | 'pendingAction'
   | 'pendingActionUnknown'
   | 'maxTokens'
@@ -668,6 +811,22 @@ export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEv
       return toolLimit;
     case 'chart':
       return chart;
+    case 'chartPie':
+      return chartPie;
+    case 'chartBar':
+      return chartBar;
+    case 'chartFx':
+      return chartFx;
+    case 'chartEmpty':
+      return chartEmpty;
+    case 'chartSinglePoint':
+      return chartSinglePoint;
+    case 'chartInrLarge':
+      return chartInrLarge;
+    case 'chartBenchmark':
+      return chartBenchmark;
+    case 'chartMulti':
+      return chartMulti;
     case 'pendingAction':
       return pendingAction(nowMs);
     case 'pendingActionUnknown':
@@ -720,6 +879,14 @@ export const ALL_SCENARIO_NAMES: NamedScenario[] = [
   'parallelTools',
   'toolLimit',
   'chart',
+  'chartPie',
+  'chartBar',
+  'chartFx',
+  'chartEmpty',
+  'chartSinglePoint',
+  'chartInrLarge',
+  'chartBenchmark',
+  'chartMulti',
   'pendingAction',
   'pendingActionUnknown',
   'maxTokens',

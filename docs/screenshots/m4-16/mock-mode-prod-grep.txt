@@ -1,0 +1,3 @@
+Command: rg -n "mockChat|mockChartFetch|createMockFetch|rangeChart" build/assets || echo "(no matches)"
+Output:
+(no matches — mock mode absent from production bundle)

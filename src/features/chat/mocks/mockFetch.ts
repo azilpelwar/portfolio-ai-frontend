@@ -4,6 +4,7 @@ import {
   getScenarioEvents,
   type NamedScenario,
 } from '@/features/chat/mocks/events';
+import { rangeChart } from '@/features/chat/mocks/fixtures';
 
 export type MockChunking = 'lines' | 'split' | 'burst';
 
@@ -37,6 +38,12 @@ export type MockPreStreamError =
 
 export type MockFetchTarget = NamedScenario | StreamEvent[] | MockPreStreamError;
 
+export type MockChartFetchError =
+  | 'INVALID_INPUT'
+  | 'UNKNOWN_SYMBOL'
+  | 'network'
+  | 'nonJson500';
+
 export type CreateMockFetchOptions = {
   chunking?: MockChunking;
   delayMs?: number;
@@ -46,6 +53,10 @@ export type CreateMockFetchOptions = {
    * aborts. `?mockChat=toolRunning` implies this.
    */
   holdOpen?: boolean;
+  /** Forces GET /chart to fail with this error mode. */
+  chartError?: MockChartFetchError;
+  /** Extra delay for GET /chart (abort-aware). */
+  chartDelayMs?: number;
 };
 
 const encoder = new TextEncoder();
@@ -208,9 +219,80 @@ function jsonErrorResponse(
   });
 }
 
+function requestUrl(input: RequestInfo | URL): URL {
+  if (typeof input === 'string') {
+    return new URL(input, 'https://mock.local');
+  }
+  if (input instanceof URL) {
+    return input;
+  }
+  return new URL(input.url, 'https://mock.local');
+}
+
+function isGetChartRequest(input: RequestInfo | URL, init?: RequestInit): boolean {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  if (method !== 'GET') {
+    return false;
+  }
+  const url = requestUrl(input);
+  return url.pathname.endsWith('/chart');
+}
+
+async function handleChartRequest(
+  input: RequestInfo | URL,
+  options: {
+    requestId: string;
+    chartError?: MockChartFetchError;
+    chartDelayMs: number;
+    signal?: AbortSignal;
+  },
+): Promise<Response> {
+  if (options.chartDelayMs > 0) {
+    await sleep(options.chartDelayMs, options.signal);
+  }
+
+  if (options.chartError === 'network') {
+    throw new TypeError('Failed to fetch');
+  }
+  if (options.chartError === 'nonJson500') {
+    return new Response('internal server error', {
+      status: 500,
+      headers: { 'Content-Type': 'text/plain' },
+    });
+  }
+  if (options.chartError === 'INVALID_INPUT') {
+    return jsonErrorResponse(
+      400,
+      'INVALID_INPUT',
+      'Invalid chart range or params',
+      options.requestId,
+    );
+  }
+  if (options.chartError === 'UNKNOWN_SYMBOL') {
+    return jsonErrorResponse(
+      404,
+      'UNKNOWN_SYMBOL',
+      'Unknown symbol',
+      options.requestId,
+    );
+  }
+
+  const url = requestUrl(input);
+  const kind = url.searchParams.get('kind') ?? 'net_worth';
+  const range = url.searchParams.get('range') ?? undefined;
+  const symbol = url.searchParams.get('symbol') ?? undefined;
+  const groupBy = url.searchParams.get('groupBy') ?? undefined;
+  const chart = rangeChart(kind, range, { symbol, groupBy });
+  return new Response(JSON.stringify({ chart }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 /**
  * Returns a fetch-compatible function that serves mock NDJSON chat streams
  * or pre-stream JSON errors. Used by tests and DEV-only ?mockChat=.
+ * GET requests whose pathname ends with `/chart` return JSON `{ chart }`.
  */
 export function createMockFetch(
   scenarioOrError: MockFetchTarget,
@@ -223,11 +305,21 @@ export function createMockFetch(
   const holdOpen =
     options.holdOpen ??
     (scenarioOrError === 'toolRunning');
+  const chartDelayMs = options.chartDelayMs ?? 0;
 
-  const mockFetch: typeof fetch = async (_input, init) => {
+  const mockFetch: typeof fetch = async (input, init) => {
     const signal = init?.signal ?? undefined;
     if (signal?.aborted) {
       throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+
+    if (isGetChartRequest(input, init)) {
+      return handleChartRequest(input, {
+        requestId,
+        chartError: options.chartError,
+        chartDelayMs,
+        signal,
+      });
     }
 
     const resolved = resolveEvents(scenarioOrError);
@@ -337,4 +429,33 @@ export function parseMockChatParam(value: string): MockFetchTarget | null {
   }
 
   return null;
+}
+
+/**
+ * Parse `?mockChartFetch=` into createMockFetch chart options.
+ * Values: ok | slow | error:400 | error:404 | network | 500
+ */
+export function parseMockChartFetchParam(
+  value: string | null | undefined,
+): Pick<CreateMockFetchOptions, 'chartError' | 'chartDelayMs'> {
+  if (!value) {
+    return {};
+  }
+  const trimmed = value.trim();
+  switch (trimmed) {
+    case 'ok':
+      return {};
+    case 'slow':
+      return { chartDelayMs: 1500 };
+    case 'error:400':
+      return { chartError: 'INVALID_INPUT' };
+    case 'error:404':
+      return { chartError: 'UNKNOWN_SYMBOL' };
+    case 'network':
+      return { chartError: 'network' };
+    case '500':
+      return { chartError: 'nonJson500' };
+    default:
+      return {};
+  }
 }

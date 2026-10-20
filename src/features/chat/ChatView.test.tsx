@@ -1,8 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { ChatTransportProvider } from '@/features/chat/chatTransport';
+// Shared transport for useChat + chart range fetches.
 import { ChatView } from '@/features/chat/ChatView';
 import { useChat } from '@/features/chat/useChat';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
@@ -12,6 +14,10 @@ vi.mock('@/hooks/useDisplayCurrency', () => ({
     displayCurrency: 'USD',
     convertAmount: (n: number) => n,
   }),
+}));
+
+vi.mock('@/hooks/useSystemTheme', () => ({
+  useSystemTheme: () => ['light', vi.fn()],
 }));
 
 vi.mock('@/lib/api/client', async (importOriginal) => {
@@ -29,9 +35,21 @@ vi.mock('@/lib/api/auth', () => ({
   }),
 }));
 
+vi.mock('@/design/charts/TimeSeriesChart', () => ({
+  TimeSeriesChart: () => <div data-testid="time-series" />,
+}));
+
 function Harness({ fetchImpl }: { fetchImpl: typeof fetch }) {
-  const chat = useChat({ fetchImpl });
-  return <ChatView {...chat} />;
+  const transport = {
+    fetchImpl,
+    getToken: async () => 'test-token',
+  };
+  const chat = useChat(transport);
+  return (
+    <ChatTransportProvider value={transport}>
+      <ChatView {...chat} />
+    </ChatTransportProvider>
+  );
 }
 
 function renderChat(fetchImpl: typeof fetch) {
@@ -363,6 +381,129 @@ describe('ChatView tool trace', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /stop generating/i })).toBeNull();
+    });
+  });
+});
+
+describe('ChatView inline charts', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+    mockMatchMedia();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders chartMulti text and charts in stream order', async () => {
+    renderChat(createMockFetch('chartMulti', { chunking: 'burst' }));
+    await sendChat('multi');
+
+    await waitFor(() => {
+      expect(screen.getByText(/First, your net worth trend/i)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/And here is allocation by sector/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Allocation by sector \(mock\)/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Figures are illustrative only/i)).toBeInTheDocument();
+  });
+
+  it('range switch inside chat uses the transport fetchImpl', async () => {
+    const fetchImpl = createMockFetch('chart', { chunking: 'burst' });
+    renderChat(fetchImpl);
+    await sendChat('chart range');
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
+    });
+
+    const group = screen.getByRole('group', { name: /chart range/i });
+    await userEvent.click(within(group).getByRole('button', { name: '1M' }));
+
+    await waitFor(() => {
+      expect(
+        within(group).getByRole('button', { name: '1M' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  it('range switch on an earlier chart still works after a pre-stream 503', async () => {
+    let call = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes('/chart')) {
+        return createMockFetch('chart', { chunking: 'burst' })(input, init);
+      }
+      call += 1;
+      if (call === 1) {
+        return createMockFetch('chart', { chunking: 'burst' })(input, init);
+      }
+      return createMockFetch({
+        kind: 'error',
+        status: 503,
+        code: 'CHAT_DISABLED',
+      })(input, init);
+    };
+
+    renderChat(fetchImpl);
+    await sendChat('first chart');
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
+    });
+
+    await sendChat('second fails');
+    await waitFor(() => {
+      expect(screen.getByText('Assistant paused for today')).toBeInTheDocument();
+    });
+
+    const group = screen.getByRole('group', { name: /chart range/i });
+    await userEvent.click(within(group).getByRole('button', { name: '1W' }));
+    await waitFor(() => {
+      expect(
+        within(group).getByRole('button', { name: '1W' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  it('Retry of a turn remounts chart cards with a fresh key', async () => {
+    let call = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      if (String(input).includes('/chart')) {
+        return createMockFetch('chart', { chunking: 'burst' })(input, init);
+      }
+      call += 1;
+      if (call === 1) {
+        return createMockFetch('connectionDrop', { chunking: 'burst' })(
+          input,
+          init,
+        );
+      }
+      return createMockFetch('chart', { chunking: 'burst' })(input, init);
+    };
+
+    renderChat(fetchImpl);
+    await sendChat('drop then chart');
+
+    await waitFor(() => {
+      expect(screen.getByText(/connection lost/i)).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
     });
   });
 });
