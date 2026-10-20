@@ -400,6 +400,35 @@ describe('ChatView accessibility and empty state', () => {
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(0);
   });
 
+  it('sr-only live region announces rendered Markdown, not raw syntax (B3)', async () => {
+    // `text` scenario streams a heading, bold, and a pipe table.
+    renderChat(
+      createMockFetch('text', { chunking: 'lines', delayMs: 20 }),
+    );
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /^message$/i }),
+      'md',
+    );
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    });
+
+    await waitFor(() => {
+      const live = document.querySelector('[aria-live="polite"]');
+      expect(live).toBeTruthy();
+      const announced = live!.textContent ?? '';
+      expect(announced.length).toBeGreaterThan(0);
+      // Heading, bold, and table markers must be rendered away for SRs.
+      expect(announced).not.toMatch(/#/);
+      expect(announced).not.toMatch(/\*\*/);
+      expect(announced).not.toMatch(/\|/);
+      expect(announced).toMatch(/Portfolio snapshot/i);
+      expect(announced).toMatch(/quick look/i);
+    });
+  });
+
   it('textarea has accessible name Message and describedby resolves to counter', () => {
     renderChat(createMockFetch('text', { chunking: 'burst' }));
     const textarea = screen.getByRole('textbox', { name: /^message$/i });

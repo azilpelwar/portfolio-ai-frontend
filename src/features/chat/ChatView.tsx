@@ -69,7 +69,8 @@ function AssistantBody({
     <div className="space-y-2 min-w-0 max-w-full">
       {isLive ? (
         <div aria-live="polite" className="sr-only">
-          {liveText}
+          {/* Rendered Markdown so SRs hear prose, not raw #/** /| syntax (B3). */}
+          <Markdown text={liveText} />
         </div>
       ) : null}
       {message.segments.map((segment, index) => {
