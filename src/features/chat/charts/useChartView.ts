@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChartPayload } from '@/features/chat/contract';
-import { useChatTransport } from '@/features/chat/chatTransport';
+import { useChatTransport } from '@/features/chat/useChatTransport';
 import { pickInitialCurrency } from '@/features/chat/charts/chartFormat';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { fetchChart } from '@/services/chart';

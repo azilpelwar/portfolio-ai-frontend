@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ChatTransportProvider } from '@/features/chat/chatTransport';
+// Provider-only import; hook is used inside useChartView.
 import { useChartView } from '@/features/chat/charts/useChartView';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
 import { netWorthChart } from '@/features/chat/mocks/fixtures';
@@ -101,14 +102,21 @@ describe('useChartView', () => {
       wrapper: wrapperFor(fetchImpl),
     });
 
-    void act(() => {
-      void result.current.selectRange('1W');
+    // Let each selectRange register its fetch before the next abort.
+    await act(async () => {
+      const p = result.current.selectRange('1W');
+      await Promise.resolve();
+      void p;
     });
-    void act(() => {
-      void result.current.selectRange('1M');
+    await act(async () => {
+      const p = result.current.selectRange('1M');
+      await Promise.resolve();
+      void p;
     });
-    void act(() => {
-      void result.current.selectRange('1Y');
+    await act(async () => {
+      const p = result.current.selectRange('1Y');
+      await Promise.resolve();
+      void p;
     });
 
     await waitFor(() => {

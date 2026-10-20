@@ -1,11 +1,10 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import {
+  ChatTransportContext,
+  type ChatTransportValue,
+} from '@/features/chat/useChatTransport';
 
-export type ChatTransportValue = {
-  fetchImpl?: typeof fetch;
-  getToken?: () => Promise<string | null>;
-};
-
-const ChatTransportContext = createContext<ChatTransportValue>({});
+export type { ChatTransportValue };
 
 export function ChatTransportProvider({
   value,
@@ -19,8 +18,4 @@ export function ChatTransportProvider({
       {children}
     </ChatTransportContext.Provider>
   );
-}
-
-export function useChatTransport(): ChatTransportValue {
-  return useContext(ChatTransportContext);
 }

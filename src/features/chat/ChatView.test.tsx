@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { ChatTransportProvider } from '@/features/chat/chatTransport';
+// Shared transport for useChat + chart range fetches.
 import { ChatView } from '@/features/chat/ChatView';
 import { useChat } from '@/features/chat/useChat';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
@@ -402,9 +403,13 @@ describe('ChatView inline charts', () => {
     await waitFor(() => {
       expect(screen.getByText(/First, your net worth trend/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Net worth \(mock\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/And here is allocation by sector/i)).toBeInTheDocument();
-    expect(screen.getByText(/Allocation by sector \(mock\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Allocation by sector \(mock\)/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Figures are illustrative only/i)).toBeInTheDocument();
   });
 
@@ -414,7 +419,9 @@ describe('ChatView inline charts', () => {
     await sendChat('chart range');
 
     await waitFor(() => {
-      expect(screen.getByText(/Net worth \(mock\)/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
     });
 
     const group = screen.getByRole('group', { name: /chart range/i });
@@ -449,7 +456,9 @@ describe('ChatView inline charts', () => {
     await sendChat('first chart');
 
     await waitFor(() => {
-      expect(screen.getByText(/Net worth \(mock\)/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
     });
 
     await sendChat('second fails');
@@ -492,7 +501,9 @@ describe('ChatView inline charts', () => {
     await userEvent.click(screen.getByRole('button', { name: /retry/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Net worth \(mock\)/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
+      ).toBeInTheDocument();
     });
   });
 });

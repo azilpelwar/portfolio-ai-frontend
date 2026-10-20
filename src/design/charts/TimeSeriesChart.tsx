@@ -241,9 +241,8 @@ function formatAxisValue(
   indianAxis: boolean,
 ): string {
   if (valueFormat === 'percent') {
-    const abs = Math.abs(value);
-    const digits = abs >= 10 ? 1 : 2;
-    return `${value.toFixed(digits)}%`;
+    // Axis: one decimal for readability (e.g. "12.3%"); price format keeps 2.
+    return `${value.toFixed(1)}%`;
   }
   if (valueFormat === 'number') {
     return value.toFixed(4);
@@ -253,11 +252,3 @@ function formatAxisValue(
   }
   return formatAxisMoney(value, currency);
 }
-
-/** Exported for back-compat tests that assert default formatters. */
-export const __testFormatters = {
-  formatExactMoney,
-  formatAxisMoney,
-  formatExactValue,
-  formatAxisValue,
-};

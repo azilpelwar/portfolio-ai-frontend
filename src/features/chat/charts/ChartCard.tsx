@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { AppIcon } from '@/design/Icons';
 import { getPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +33,6 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
   const palette = getPalette(theme);
   const titleId = useId();
   const summaryId = useId();
-  const [rangeAnnouncement, setRangeAnnouncement] = useState('');
 
   const keys = seriesKeys(chart);
   const showCurrency = keys.length > 1;
@@ -41,6 +40,9 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
     chart.type === 'line' && chart.range != null && chart.rangeOptions.length > 0;
   const loading = status === 'loading';
   const footnotes = chart.footnotes ?? [];
+  // role=status announces when this text changes (successful range switch).
+  const rangeAnnouncement =
+    status === 'idle' && chart.range ? `Showing ${chart.range}` : '';
 
   const linePoints = toLinePoints(chart.series[currency] ?? []);
   const delta =
@@ -51,12 +53,6 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
           kind: chart.kind,
         })
       : null;
-
-  useEffect(() => {
-    if (status === 'idle' && chart.range) {
-      setRangeAnnouncement(`Showing ${chart.range}`);
-    }
-  }, [status, chart.range]);
 
   return (
     <figure
