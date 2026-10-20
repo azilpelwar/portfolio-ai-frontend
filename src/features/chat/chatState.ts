@@ -1,5 +1,6 @@
 import {
   isKnownStreamErrorCode,
+  type ActionType,
   type ChartPayload,
   type StopReason,
   type StreamErrorCode,
@@ -22,7 +23,7 @@ export type ChartSegment = {
 export type PendingActionSegment = {
   kind: 'pending_action';
   pendingActionId: string;
-  actionType: string;
+  actionType: ActionType | (string & {});
   summary: string;
   expiresAt: string;
 };

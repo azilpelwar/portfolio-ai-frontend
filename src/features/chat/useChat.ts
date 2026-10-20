@@ -90,7 +90,8 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const conversationIdRef = useRef<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
-  const turnRef = useRef<ChatTurnState | null>(null);
+  /** Synchronous guard so two rapid sends/retries cannot both start. */
+  const inFlightRef = useRef(false);
   const messagesRef = useRef(messages);
   const fetchImplRef = useRef(options.fetchImpl);
   const getTokenRef = useRef(options.getToken);
@@ -142,21 +143,25 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     }) => {
       const { text, assistantId, conversationId, seed } = args;
 
-      abortRef.current?.abort();
+      const previous = abortRef.current;
       const controller = new AbortController();
       abortRef.current = controller;
+      // Abort any prior run only after this controller is installed, so the
+      // prior run's finally sees it is no longer current and skips cleanup.
+      previous?.abort();
 
       const assistant =
         seed !== undefined
           ? resetAssistantForRetry(seed)
           : createAssistantMessage(assistantId, text);
 
-      let turn = createTurnState(assistant, conversationId);
-      turnRef.current = turn;
+      let turn: ChatTurnState = createTurnState(assistant, conversationId);
       patchAssistant(turn.assistant);
       setIsStreaming(true);
       setNotice(null);
       setInputError(null);
+
+      const isCurrentRun = (): boolean => abortRef.current === controller;
 
       try {
         const body: {
@@ -179,38 +184,49 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
 
         let next = await iterator.next();
         while (!next.done) {
+          if (!isCurrentRun()) {
+            // Superseded by a newer run — finalize this assistant only.
+            turn = markStopped(turn);
+            patchAssistant(turn.assistant);
+            return;
+          }
           const event = next.value as ChatStreamEvent;
           turn = reduceStreamEvent(turn, event);
-          turnRef.current = turn;
           if (turn.conversationId) {
             conversationIdRef.current = turn.conversationId;
           }
           patchAssistant(turn.assistant);
           next = await iterator.next();
         }
+        if (!isCurrentRun()) {
+          turn = markStopped(turn);
+          patchAssistant(turn.assistant);
+          return;
+        }
+
         const receivedDone = next.value?.receivedDone === true;
 
         if (controller.signal.aborted) {
           turn = markStopped(turn);
-          turnRef.current = turn;
           patchAssistant(turn.assistant);
           return;
         }
 
         if (!receivedDone && turn.assistant.status === 'streaming') {
           turn = markConnectionLost(turn);
-          turnRef.current = turn;
           patchAssistant(turn.assistant);
           setNotice({ text: 'Connection lost', action: 'retry' });
         }
       } catch (error: unknown) {
         if (isAbortError(error) || controller.signal.aborted) {
-          const current = turnRef.current;
-          if (current) {
-            const stopped = markStopped(current);
-            turnRef.current = stopped;
-            patchAssistant(stopped.assistant);
-          }
+          // Always mark this run's assistant stopped (local `turn`), even when
+          // superseded — but only the current run may touch shared flags.
+          turn = markStopped(turn);
+          patchAssistant(turn.assistant);
+          return;
+        }
+
+        if (!isCurrentRun()) {
           return;
         }
 
@@ -219,39 +235,39 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
           applyNoticeAction(mapped.action);
           setNotice(mapped);
 
-          const current = turnRef.current;
-          if (current) {
-            if (mapped.action === 'retry') {
-              const lost = markConnectionLost(current);
-              const withNotice = {
-                ...lost,
-                assistant: { ...lost.assistant, notice: mapped.text },
-              };
-              turnRef.current = withNotice;
-              patchAssistant(withNotice.assistant);
-            } else {
-              const nextAssistant: AssistantMessage = {
-                ...current.assistant,
+          if (mapped.action === 'retry') {
+            const lost = markConnectionLost(turn);
+            turn = {
+              ...lost,
+              assistant: { ...lost.assistant, notice: mapped.text },
+            };
+            patchAssistant(turn.assistant);
+          } else {
+            turn = {
+              ...turn,
+              assistant: {
+                ...turn.assistant,
                 status: 'error',
                 notice: mapped.text,
-              };
-              turnRef.current = { ...current, assistant: nextAssistant };
-              patchAssistant(nextAssistant);
-            }
+              },
+            };
+            patchAssistant(turn.assistant);
           }
 
-          // Ensure clear_conversation also drops conversationId when
-          // CONVERSATION_NOT_FOUND arrives (Lead Q3).
-          if (mapped.clearConversationId || isChatApiError(error) && error.code === 'CONVERSATION_NOT_FOUND') {
+          if (
+            mapped.clearConversationId ||
+            (isChatApiError(error) && error.code === 'CONVERSATION_NOT_FOUND')
+          ) {
             conversationIdRef.current = undefined;
           }
         }
       } finally {
-        if (abortRef.current === controller) {
+        // Only the latest run may clear shared streaming state.
+        if (isCurrentRun()) {
           abortRef.current = null;
+          setIsStreaming(false);
+          inFlightRef.current = false;
         }
-        setIsStreaming(false);
-        turnRef.current = null;
       }
     },
     [applyNoticeAction, displayCurrency, patchAssistant],
@@ -259,7 +275,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
 
   const sendMessage = useCallback(
     async (textArg?: string) => {
-      if (isStreaming) return;
+      if (inFlightRef.current) return;
 
       const raw = textArg ?? inputMessage;
       const text = raw.trim();
@@ -272,6 +288,8 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         setInputError(`Message must be ${MAX_MESSAGE_LENGTH} characters or fewer.`);
         return;
       }
+
+      inFlightRef.current = true;
 
       setInputError(null);
       setNotice(null);
@@ -296,22 +314,31 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         conversationId: conversationIdRef.current,
       });
     },
-    [inputMessage, isStreaming, runStream],
+    [inputMessage, runStream],
   );
 
   const stop = useCallback(() => {
-    abortRef.current?.abort();
+    const controller = abortRef.current;
+    if (!controller || controller.signal.aborted) {
+      return;
+    }
+    controller.abort();
+    // Allow a new send/retry immediately. The aborted run's finally must not
+    // clear shared state once a newer run has replaced abortRef.
+    inFlightRef.current = false;
   }, []);
 
   const retry = useCallback(
     async (assistantId: string) => {
-      if (isStreaming) return;
+      if (inFlightRef.current) return;
 
       const assistant = messagesRef.current.find(
         (message): message is AssistantMessage =>
           message.role === 'assistant' && message.id === assistantId,
       );
       if (!assistant || !assistant.requestText) return;
+
+      inFlightRef.current = true;
 
       const reset = resetAssistantForRetry(assistant);
       setMessages((prev) =>
@@ -325,7 +352,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         seed: assistant,
       });
     },
-    [isStreaming, runStream],
+    [runStream],
   );
 
   return {

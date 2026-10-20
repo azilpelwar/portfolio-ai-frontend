@@ -109,10 +109,9 @@ function StatusLine({
     );
   }
 
-  if (message.streamError?.message && message.status === 'done') {
-    return (
-      <p className="text-xs mt-2 text-cp-loss">{message.streamError.message}</p>
-    );
+  // Prefer notice (already generic for unknown stream codes) over raw streamError.message.
+  if (message.status === 'done' && message.notice) {
+    return <p className="text-xs mt-2 text-cp-loss">{message.notice}</p>;
   }
 
   return null;

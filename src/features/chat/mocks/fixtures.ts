@@ -102,7 +102,7 @@ export const singlePointChart: ChartPayload = {
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
 export function makePendingAction(opts?: {
-  actionType?: ActionType | string;
+  actionType?: ActionType | (string & {});
   summary?: string;
   pendingActionId?: string;
   expiresAt?: string;

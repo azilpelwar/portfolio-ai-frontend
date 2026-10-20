@@ -204,7 +204,8 @@ export type PendingActionEvent = {
   type: 'pending_action';
   seq: number;
   pendingActionId: string;
-  actionType: string;
+  /** Page 3 ActionType union, open so unknown types still render a generic card. */
+  actionType: ActionType | (string & {});
   summary: string;
   expiresAt: string;
 };
