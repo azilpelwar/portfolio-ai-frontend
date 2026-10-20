@@ -6,6 +6,7 @@ import {
   type StreamErrorCode,
   type StreamEvent,
 } from '@/features/chat/contract';
+import { normalizeChart } from '@/features/chat/charts/normalizeChart';
 import type { ChatStreamEvent } from '@/services/chat';
 
 const GENERIC_ERROR_NOTICE = 'Something went wrong. Try again.';
@@ -284,7 +285,10 @@ export function reduceStreamEvent(
         ...base,
         assistant: {
           ...base.assistant,
-          segments: [...base.assistant.segments, { kind: 'chart', chart: event.chart }],
+          segments: [
+            ...base.assistant.segments,
+            { kind: 'chart', chart: normalizeChart(event.chart) },
+          ],
         },
       };
     case 'pending_action':

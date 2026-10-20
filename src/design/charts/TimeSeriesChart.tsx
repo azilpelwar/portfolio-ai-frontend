@@ -4,15 +4,20 @@ import {
   ColorType,
   createChart,
   CrosshairMode,
+  LineSeries,
   type BarPrice,
   type IChartApi,
 } from 'lightweight-charts';
 import type { NetWorthPoint } from '@/types/analytics';
-import { getTimeSeriesTheme } from '@/design/charts/chartTheme';
+import { getChartColors, getTimeSeriesTheme } from '@/design/charts/chartTheme';
+import { formatIndianCompact } from '@/design/charts/indianAxis';
 
 /**
  * TradingView Lightweight Charts area series, themed to CapitalPulse tokens.
  * `data`: [{ time: 'YYYY-MM-DD' | unix, value: number }, ...]
+ *
+ * Opt-in props (`valueFormat`, `indianAxis`, `pointMarkers`, `ariaLabel`,
+ * `secondaryData`) default to today's Overview behaviour when omitted.
  */
 interface TimeSeriesChartProps {
   data?: NetWorthPoint[];
@@ -20,6 +25,19 @@ interface TimeSeriesChartProps {
   positive?: boolean;
   currency?: string;
   className?: string;
+  /** Default `'currency'` — Overview behaviour. */
+  valueFormat?: 'currency' | 'percent' | 'number';
+  /** When true + INR + currency format, axis ticks use L/Cr. Default false. */
+  indianAxis?: boolean;
+  /** When true, show point markers (single-point dots). Default false. */
+  pointMarkers?: boolean;
+  /** When set, container gets role="img" + aria-label. */
+  ariaLabel?: string;
+  /**
+   * Optional second line series (e.g. benchmark %). Drawn only when provided
+   * and non-empty. Default undefined — Overview unchanged.
+   */
+  secondaryData?: NetWorthPoint[];
 }
 
 export function TimeSeriesChart({
@@ -28,6 +46,11 @@ export function TimeSeriesChart({
   positive = true,
   currency = 'USD',
   className = '',
+  valueFormat = 'currency',
+  indianAxis = false,
+  pointMarkers = false,
+  ariaLabel,
+  secondaryData,
 }: TimeSeriesChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -78,7 +101,9 @@ export function TimeSeriesChart({
       handleScale: false,
       localization: {
         tickmarksPriceFormatter: (priceValue: BarPrice[]) =>
-          priceValue.map((price) => formatAxisMoney(price, currency)),
+          priceValue.map((price) =>
+            formatAxisValue(price, currency, valueFormat, indianAxis),
+          ),
       },
     });
 
@@ -91,18 +116,38 @@ export function TimeSeriesChart({
       crosshairMarkerRadius: 4,
       priceLineVisible: false,
       lastValueVisible: true,
+      pointMarkersVisible: pointMarkers,
     });
 
-    series.applyOptions({
-      priceFormat: {
-        type: 'custom',
-        formatter: (price: number) => formatExactMoney(price, currency),
-        minMove: 0.01,
-      },
-    });
+    const priceFormat = {
+      type: 'custom' as const,
+      formatter: (price: number) =>
+        formatExactValue(price, currency, valueFormat),
+      minMove: valueFormat === 'number' ? 0.0001 : 0.01,
+    };
+
+    series.applyOptions({ priceFormat });
 
     if (data.length) {
       series.setData(data);
+    }
+
+    let secondarySeries: ReturnType<typeof chart.addSeries> | null = null;
+    if (secondaryData && secondaryData.length > 0) {
+      const colors = getChartColors();
+      secondarySeries = chart.addSeries(LineSeries, {
+        color: colors.accent,
+        lineWidth: 2,
+        crosshairMarkerVisible: true,
+        crosshairMarkerRadius: 3,
+        priceLineVisible: false,
+        lastValueVisible: true,
+      });
+      secondarySeries.applyOptions({ priceFormat });
+      secondarySeries.setData(secondaryData);
+    }
+
+    if (data.length || (secondaryData && secondaryData.length > 0)) {
       chart.timeScale().fitContent();
     }
 
@@ -131,6 +176,10 @@ export function TimeSeriesChart({
         topColor: next.areaTop,
         bottomColor: next.areaBottom,
       });
+      if (secondarySeries) {
+        const colors = getChartColors();
+        secondarySeries.applyOptions({ color: colors.accent });
+      }
     };
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -142,20 +191,41 @@ export function TimeSeriesChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [data, height, positive, currency]);
+  }, [
+    data,
+    height,
+    positive,
+    currency,
+    valueFormat,
+    indianAxis,
+    pointMarkers,
+    secondaryData,
+  ]);
 
   if (!data.length) {
     return (
       <div
         className={`flex items-center justify-center text-sm text-cp-muted border border-cp-border rounded-cp bg-cp-canvas ${className}`}
         style={{ height }}
+        {...(ariaLabel
+          ? { role: 'img' as const, 'aria-label': ariaLabel }
+          : {})}
       >
         No trend data yet
       </div>
     );
   }
 
-  return <div ref={containerRef} className={className} style={{ height }} />;
+  return (
+    <div
+      ref={containerRef}
+      className={className}
+      style={{ height }}
+      {...(ariaLabel
+        ? { role: 'img' as const, 'aria-label': ariaLabel }
+        : {})}
+    />
+  );
 }
 
 function formatExactMoney(value: number, currency: string): string {
@@ -186,4 +256,37 @@ function formatAxisMoney(value: number, currency: string): string {
   } catch {
     return value.toFixed(digits);
   }
+}
+
+function formatExactValue(
+  value: number,
+  currency: string,
+  valueFormat: 'currency' | 'percent' | 'number',
+): string {
+  if (valueFormat === 'percent') {
+    return `${value.toFixed(2)}%`;
+  }
+  if (valueFormat === 'number') {
+    return value.toFixed(4);
+  }
+  return formatExactMoney(value, currency);
+}
+
+function formatAxisValue(
+  value: number,
+  currency: string,
+  valueFormat: 'currency' | 'percent' | 'number',
+  indianAxis: boolean,
+): string {
+  if (valueFormat === 'percent') {
+    return `${value.toFixed(1)}%`;
+  }
+  if (valueFormat === 'number') {
+    return value.toFixed(4);
+  }
+  // D6: L/Cr compact applies to axis ticks only.
+  if (indianAxis && currency === 'INR') {
+    return formatIndianCompact(value);
+  }
+  return formatAxisMoney(value, currency);
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /**
  * Horizontal ranked bars — hairline rows, single fill color, no chart chrome.
  * Prefer this over SVG bar charts for winners / holdings.
@@ -16,7 +18,8 @@ interface BarListProps {
   valueKey?: keyof BarListRow;
   maxValue?: number;
   formatValue?: (value: number, row: BarListRow) => string;
-  formatSecondary?: (row: BarListRow) => string | null | undefined;
+  /** Optional secondary line; may return a React node (additive, strings still work). */
+  formatSecondary?: (row: BarListRow) => ReactNode;
   secondaryKey?: keyof BarListRow;
   color?: string;
   emptyLabel?: string;

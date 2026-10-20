@@ -64,7 +64,8 @@ export function isKnownStreamErrorCode(code: string): code is KnownStreamErrorCo
   }
 }
 
-export type ChartKind =
+/** Page-3 chart kinds; open so unknown kinds still render by `type`. */
+export type KnownChartKind =
   | 'net_worth'
   | 'holding_price'
   | 'holding_value'
@@ -73,11 +74,35 @@ export type ChartKind =
   | 'fx_rate'
   | 'net_worth_vs_benchmark';
 
-export type ChartType = 'line' | 'bar' | 'pie';
+export type ChartKind = KnownChartKind | (string & {});
 
-export type ChartRange = '1W' | '1M' | '3M' | '6M' | '1Y';
+/** Page-3 chart types; open so unknown types get a fallback card. */
+export type KnownChartType = 'line' | 'bar' | 'pie';
 
-export type ValueFormat = 'currency' | 'percent';
+export type ChartType = KnownChartType | (string & {});
+
+/** Page-3 ranges; open so unknown ranges leave no button pressed. */
+export type KnownChartRange = '1W' | '1M' | '3M' | '6M' | '1Y';
+
+export type ChartRange = KnownChartRange | (string & {});
+
+/** Page-3 value formats; unknown → treat as currency at render time. */
+export type KnownValueFormat = 'currency' | 'percent';
+
+export type ValueFormat = KnownValueFormat | (string & {});
+
+/** page 3, not yet published by backend */
+export type KnownChartErrorCode = 'INVALID_INPUT' | 'UNKNOWN_SYMBOL';
+
+export type ChartErrorCode = KnownChartErrorCode | (string & {});
+
+/** page 3, not yet published by backend */
+export type GetChartQuery = {
+  kind: string;
+  range?: string;
+  symbol?: string;
+  groupBy?: string;
+};
 
 /**
  * Page 3 confirm outcomes; open union so unknown outcomes still render.
@@ -120,8 +145,9 @@ export type ChartPayload = {
     symbol?: string;
     groupBy?: string;
   };
-  defaultCurrency: DisplayCurrency;
-  series: Partial<Record<DisplayCurrency, SeriesPoint[]>>;
+  defaultCurrency: DisplayCurrency | (string & {});
+  /** Page 3 keys USD/CAD/INR; unknown keys are shown by their key. */
+  series: Record<string, SeriesPoint[]>;
   valueFormat: ValueFormat;
   asOf: string;
   footnotes: string[];
