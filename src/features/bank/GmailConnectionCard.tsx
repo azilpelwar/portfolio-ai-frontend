@@ -24,18 +24,25 @@ interface GmailConnectionCardProps {
 }
 
 const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }: GmailConnectionCardProps) => {
-  const [status, setStatus] = useState<GmailStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<GmailStatus | null>(initialStatus);
+  const [loading, setLoading] = useState(() => initialStatus == null);
   const [error, setError] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
 
-  useEffect(() => {
-    // If initial status provided, use it
+  // When the parent later provides status, adopt it during render (same as prior effect).
+  if (initialStatus !== prevInitialStatus) {
+    setPrevInitialStatus(initialStatus);
     if (initialStatus) {
       setStatus(initialStatus);
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (initialStatus) {
       const isActuallyConnected = initialStatus.connected === true && initialStatus.isActive === true;
       if (onConnectionChange) onConnectionChange(isActuallyConnected);
-      setLoading(false);
       return;
     }
     

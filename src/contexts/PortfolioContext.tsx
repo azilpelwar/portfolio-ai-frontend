@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useState,
   useRef,
   useCallback,
@@ -11,24 +9,7 @@ import { portfolioService } from '@/services/portfolio';
 import { getErrorMessage } from '@/lib/api/errors';
 import type { PortfolioData } from '@/types/portfolio';
 import { summarizeHoldings } from '@/utils/currencyTotals';
-
-export interface PortfolioContextValue {
-  portfolioData: PortfolioData | null;
-  isLoading: boolean;
-  error: string | null;
-  loadPortfolio: (forceRefresh?: boolean) => Promise<PortfolioData | null>;
-  refreshPortfolio: () => Promise<PortfolioData | null>;
-}
-
-const PortfolioContext = createContext<PortfolioContextValue | null>(null);
-
-export const usePortfolio = (): PortfolioContextValue => {
-  const context = useContext(PortfolioContext);
-  if (!context) {
-    throw new Error('usePortfolio must be used within a PortfolioProvider');
-  }
-  return context;
-};
+import { PortfolioContext, type PortfolioContextValue } from '@/contexts/usePortfolio';
 
 interface PortfolioProviderProps {
   children: ReactNode;

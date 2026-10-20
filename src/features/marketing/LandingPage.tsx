@@ -99,7 +99,7 @@ const LandingPage = ({ onNavigate }: LandingPageProps) => {
       }}
     >
       <Hero {...chrome} />
-      <Problem {...chrome} />
+      <Problem />
       <NetWorthDemo {...chrome} />
       <Features {...chrome} />
       <HowItWorks {...chrome} />

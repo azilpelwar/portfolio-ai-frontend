@@ -1,4 +1,4 @@
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useCurrency } from '@/contexts/useCurrency';
 import type { ConvertAmount, CurrencyCode } from '@/types/currency';
 
 export function useDisplayCurrency(override?: CurrencyCode): {

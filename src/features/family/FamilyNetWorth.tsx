@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useMemo } from 'react';
+import { useCurrency } from '@/contexts/useCurrency';
 import { formatCurrency } from '@/utils/formatters';
 import { AppIcon } from '@/design/Icons';
 import { TimeSeriesChart } from '@/design/charts';
 import type { FamilyData } from '@/types/family';
+import type { ConvertAmount, CurrencyAmounts, CurrencyCode } from '@/types/currency';
 import { toDateString } from '@/utils/date';
 import { round2 } from '@/utils/number';
 
@@ -11,23 +12,27 @@ interface FamilyNetWorthProps {
   familyData: FamilyData | null;
 }
 
+function convertNetWorthTotal(
+  totalNetWorth: CurrencyAmounts | undefined,
+  displayCurrency: CurrencyCode,
+  convertAmount: ConvertAmount,
+): number {
+  const amounts = totalNetWorth || { USD: 0 };
+  let total = 0;
+  for (const [currency, amount] of Object.entries(amounts)) {
+    if (amount > 0) {
+      total += convertAmount(amount, currency, displayCurrency);
+    }
+  }
+  return total;
+}
+
 const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
   const { displayCurrency, convertAmount } = useCurrency();
   const totalNetWorth = familyData?.totalNetWorth;
   const monthlyChange = familyData?.monthlyChange || 0;
   const yearlyChange = familyData?.yearlyChange || 0;
-  const [convertedTotal, setConvertedTotal] = useState(0);
-
-  useEffect(() => {
-    const amounts = totalNetWorth || { USD: 0 };
-    let total = 0;
-    for (const [currency, amount] of Object.entries(amounts)) {
-      if (amount > 0) {
-        total += convertAmount(amount, currency, displayCurrency);
-      }
-    }
-    setConvertedTotal(total);
-  }, [totalNetWorth, displayCurrency, convertAmount]);
+  const convertedTotal = convertNetWorthTotal(totalNetWorth, displayCurrency, convertAmount);
 
   const series = useMemo(() => {
     if (convertedTotal <= 0) return [];

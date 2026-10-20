@@ -1,0 +1,78 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import OverviewPage from '@/features/overview/OverviewPage';
+import type { AnalyticsBundle } from '@/types/analytics';
+
+const fetchAllAnalytics = vi.fn();
+const navigate = vi.fn();
+
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => navigate,
+}));
+
+vi.mock('@/services/analytics', () => ({
+  fetchAllAnalytics: (...args: unknown[]) => fetchAllAnalytics(...args),
+}));
+
+vi.mock('@/features/overview/components/SummaryStatsCards', () => ({
+  default: () => <div data-testid="summary-stats" />,
+}));
+vi.mock('@/features/overview/components/NetWorthTrendChart', () => ({
+  default: () => <div data-testid="net-worth-trend" />,
+}));
+vi.mock('@/features/overview/components/AllocationCharts', () => ({
+  default: () => <div data-testid="allocation" />,
+}));
+vi.mock('@/features/overview/components/PerformanceCharts', () => ({
+  default: () => <div data-testid="performance" />,
+}));
+vi.mock('@/features/overview/components/TopHoldingsChart', () => ({
+  default: () => <div data-testid="top-holdings" />,
+}));
+vi.mock('@/features/overview/components/ExportButtons', () => ({
+  default: () => null,
+}));
+vi.mock('@/components/ui/CurrencySwitch', () => ({
+  default: () => <div data-testid="currency-switch" />,
+}));
+
+const bundle = {
+  summary: {},
+  allocation: { topHoldings: [] },
+  performance: {},
+} as unknown as AnalyticsBundle;
+
+describe('OverviewPage', () => {
+  beforeEach(() => {
+    fetchAllAnalytics.mockReset();
+  });
+
+  it('loads analytics on mount and renders the overview sections', async () => {
+    fetchAllAnalytics.mockResolvedValue(bundle);
+
+    render(<OverviewPage />);
+
+    expect(screen.getByText('Overview')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('summary-stats')).toBeInTheDocument();
+    });
+
+    expect(fetchAllAnalytics).toHaveBeenCalledTimes(1);
+    expect(fetchAllAnalytics.mock.calls[0]?.[0]).toBeInstanceOf(AbortSignal);
+    expect(screen.getByTestId('net-worth-trend')).toBeInTheDocument();
+    expect(screen.getByTestId('allocation')).toBeInTheDocument();
+    expect(screen.getByTestId('performance')).toBeInTheDocument();
+  });
+
+  it('shows an error alert when analytics fail to load', async () => {
+    fetchAllAnalytics.mockRejectedValue(new Error('boom'));
+
+    render(<OverviewPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('boom')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Try again')).toBeInTheDocument();
+  });
+});
