@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { useChat, MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
+import { streamErrorUnknown } from '@/features/chat/mocks/events';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
 import { assistantPlainText, type AssistantMessage } from '@/features/chat/chatState';
 
@@ -207,6 +208,44 @@ describe('useChat', () => {
     const assistant = lastAssistant(result.current.messages);
     expect(assistant.status).toBe('error');
     expect(assistant.notice).toContain('model failed');
+  });
+
+  it('unknown stream error code keeps the stream and shows the generic notice', async () => {
+    const fetchImpl = createMockFetch(streamErrorUnknown('FUTURE_ERROR_CODE'), {
+      chunking: 'burst',
+    });
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    await act(async () => {
+      await result.current.sendMessage('future-err');
+    });
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+
+    const assistant = lastAssistant(result.current.messages);
+    expect(assistant.status).toBe('error');
+    expect(assistant.streamError?.code).toBe('FUTURE_ERROR_CODE');
+    expect(assistantPlainText(assistant)).toContain('I started looking into that');
+    expect(assistant.notice).toBe('Something went wrong. Try again.');
+  });
+
+  it('unknown pre-stream error code with 5xx shows the generic retry notice', async () => {
+    const fetchImpl = createMockFetch({
+      kind: 'error',
+      status: 502,
+      code: 'FUTURE_GATEWAY_CODE',
+      message: 'Brand new failure',
+    });
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    await act(async () => {
+      await result.current.sendMessage('future-5xx');
+    });
+
+    expect(result.current.notice).toEqual({
+      text: 'Something went wrong. Try again.',
+      action: 'retry',
+    });
+    expect(lastAssistant(result.current.messages).status).toBe('connection_lost');
   });
 
   it('maxTokens and contentFiltered show only streamed text', async () => {

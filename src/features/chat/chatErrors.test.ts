@@ -139,6 +139,19 @@ describe('mapChatError', () => {
     });
   });
 
+  it('maps an unknown pre-stream error code with 5xx to the generic retry notice', () => {
+    const notice = mapChatError(
+      new ChatApiError('Brand new failure', {
+        status: 502,
+        code: 'FUTURE_GATEWAY_CODE',
+      }),
+    );
+    expect(notice).toEqual({
+      text: 'Something went wrong. Try again.',
+      action: 'retry',
+    });
+  });
+
   it('returns null for AbortError', () => {
     expect(
       mapChatError(new DOMException('aborted', 'AbortError')),

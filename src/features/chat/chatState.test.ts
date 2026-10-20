@@ -146,6 +146,7 @@ describe('reduceStreamEvent', () => {
     ['content_filtered', 'done'],
     ['error', 'error'],
     ['something_new', 'done'],
+    ['tool_use', 'done'],
   ] as const)('stopReason %s → status %s', (stopReason, status) => {
     const state = apply(fresh(), [
       { type: 'text_delta', seq: 1, text: 'partial' },
@@ -153,7 +154,9 @@ describe('reduceStreamEvent', () => {
     ]);
     expect(state.assistant.status).toBe(status);
     expect(state.assistant.stopReason).toBe(
-      stopReason === 'something_new' ? 'end_turn' : stopReason,
+      stopReason === 'something_new' || stopReason === 'tool_use'
+        ? 'end_turn'
+        : stopReason,
     );
     expect(state.assistant.streamError).toBeUndefined();
   });
@@ -171,5 +174,34 @@ describe('reduceStreamEvent', () => {
     expect(state.assistant.status).toBe('done');
     expect(state.assistant.streamError).toBeUndefined();
     expect(state.assistant.notice).toBeUndefined();
+  });
+
+  it('accepts an unknown stream error code without dropping the event', () => {
+    const state = apply(fresh(), [
+      { type: 'text_delta', seq: 1, text: 'partial' },
+      {
+        type: 'error',
+        seq: 2,
+        code: 'FUTURE_ERROR_CODE',
+        message: 'Server said something new.',
+      },
+      {
+        type: 'usage',
+        seq: 3,
+        inputTokens: 1,
+        outputTokens: 1,
+        costUsd: 0,
+      },
+      { type: 'done', seq: 4, stopReason: 'error' },
+    ]);
+
+    expect(state.assistant.segments).toEqual([{ kind: 'text', text: 'partial' }]);
+    expect(state.assistant.streamError).toEqual({
+      code: 'FUTURE_ERROR_CODE',
+      message: 'Server said something new.',
+    });
+    expect(state.assistant.notice).toBe('Something went wrong. Try again.');
+    expect(state.assistant.status).toBe('error');
+    expect(state.lastSeq).toBe(4);
   });
 });
