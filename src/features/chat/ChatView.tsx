@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import type { ChatNotice } from '@/features/chat/chatErrors';
 import type { AssistantMessage, ChatUiMessage } from '@/features/chat/chatState';
 import { ChartCard } from '@/features/chat/charts/ChartCard';
+import { ChartErrorFallback } from '@/features/chat/charts/ChartErrorFallback';
 import { ConfirmCard } from '@/features/chat/confirm/ConfirmCard';
 import type { DecideAction } from '@/features/chat/confirm/useConfirmCard';
 import { Markdown } from '@/features/chat/markdown/Markdown';
@@ -74,27 +75,40 @@ function AssistantBody({
         </div>
       ) : null}
       {message.segments.map((segment, index) => {
-        if (segment.kind === 'text') {
-          return (
-            <div
-              key={`${message.id}-text-${index}`}
-              className="break-words"
-              dir="auto"
-            >
-              <Markdown text={segment.text} />
-            </div>
-          );
+        switch (segment.kind) {
+          case 'text':
+            return (
+              <div
+                key={`${message.id}-text-${index}`}
+                className="break-words"
+                dir="auto"
+              >
+                <Markdown text={segment.text} />
+              </div>
+            );
+          case 'chart':
+            return (
+              <ChartCard
+                key={`${message.id}:${message.attempt}:${segment.chart.chartId}:${index}`}
+                chart={segment.chart}
+              />
+            );
+          case 'chart_error':
+            return (
+              <ChartErrorFallback
+                key={`${message.id}-chart-error-${index}`}
+                title={segment.title}
+                asOf={segment.asOf || undefined}
+              />
+            );
+          case 'pending_action':
+            // Confirm cards render outside this body (D9 / #17).
+            return null;
+          default: {
+            const _exhaustive: never = segment;
+            return _exhaustive;
+          }
         }
-        if (segment.kind === 'chart') {
-          return (
-            <ChartCard
-              key={`${message.id}:${message.attempt}:${segment.chart.chartId}:${index}`}
-              chart={segment.chart}
-            />
-          );
-        }
-        // pending_action confirm cards render outside this body (D9 / #17).
-        return null;
       })}
       {showThinking ? (
         <div className="flex items-center gap-2">

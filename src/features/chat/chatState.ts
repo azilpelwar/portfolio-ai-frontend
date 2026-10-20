@@ -24,6 +24,13 @@ export type ChartSegment = {
   chart: ChartPayload;
 };
 
+/** Stream chart missing chartId/type — render ChartErrorFallback in order. */
+export type ChartErrorSegment = {
+  kind: 'chart_error';
+  title: string;
+  asOf: string;
+};
+
 export type PendingActionSegment = {
   kind: 'pending_action';
   pendingActionId: string;
@@ -32,7 +39,25 @@ export type PendingActionSegment = {
   expiresAt: string;
 };
 
-export type AssistantSegment = TextSegment | ChartSegment | PendingActionSegment;
+export type AssistantSegment =
+  | TextSegment
+  | ChartSegment
+  | ChartErrorSegment
+  | PendingActionSegment;
+
+function chartErrorMeta(raw: unknown): { title: string; asOf: string } {
+  if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+    const record = raw as Record<string, unknown>;
+    const title =
+      typeof record.title === 'string' && record.title.trim().length > 0
+        ? record.title.trim()
+        : 'Chart';
+    const asOf =
+      typeof record.asOf === 'string' ? record.asOf.trim() : '';
+    return { title, asOf };
+  }
+  return { title: 'Chart', asOf: '' };
+}
 
 /** Page 3 known values plus open string so unknown statuses still render. */
 export type ToolTraceStatus = 'running' | 'ok' | 'error' | (string & {});
@@ -284,14 +309,28 @@ export function reduceStreamEvent(
         }),
       };
     case 'chart': {
-      // Reject empty/missing id|type without crashing the turn; GET /chart
-      // path keeps the previous chart via ChartNormalizeError in fetchChart.
+      // Missing id|type → inline fallback in stream order (#19). GET /chart
+      // still keeps the previous chart via ChartNormalizeError in fetchChart.
       let chart: ChartPayload;
       try {
         chart = normalizeChart(event.chart);
       } catch (error) {
         if (error instanceof ChartNormalizeError) {
-          return base;
+          const meta = chartErrorMeta(event.chart);
+          return {
+            ...base,
+            assistant: {
+              ...base.assistant,
+              segments: [
+                ...base.assistant.segments,
+                {
+                  kind: 'chart_error',
+                  title: meta.title,
+                  asOf: meta.asOf,
+                },
+              ],
+            },
+          };
         }
         throw error;
       }

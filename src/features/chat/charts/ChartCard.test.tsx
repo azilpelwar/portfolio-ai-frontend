@@ -388,7 +388,7 @@ describe('ChartCard', () => {
     );
     expect(screen.getByTestId('chart-error-fallback')).toBeInTheDocument();
     expect(
-      screen.getByText(/this chart type isn't supported yet/i),
+      screen.getByText(/couldn't display this chart/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Throwing chart')).toBeInTheDocument();
     spy.mockRestore();
