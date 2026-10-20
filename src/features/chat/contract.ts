@@ -22,16 +22,47 @@ export type ActionType =
   | 'save_memory'
   | 'forget_memory';
 
+/**
+ * Final `done.stopReason` values (page 3 / backend #11).
+ * `tool_use` is never a final value and must not appear here.
+ * Runtime payloads may still send other strings; the client treats unknowns as `end_turn`.
+ */
 export type StopReason = 'end_turn' | 'max_tokens' | 'content_filtered' | 'error';
 
-export type StreamErrorCode = 'TURN_TIMEOUT' | 'MODEL_ERROR' | 'TOOL_LIMIT' | 'INTERNAL';
+/**
+ * Known stream `error.code` values (page 3). Backend keeps `code` as a plain string,
+ * so the open type below also accepts any other string without rejecting the event.
+ */
+export type KnownStreamErrorCode =
+  | 'TURN_TIMEOUT'
+  | 'MODEL_ERROR'
+  | 'TOOL_LIMIT'
+  | 'INTERNAL';
 
-export type PreStreamErrorCode =
+/** Open error code: known literals for autocomplete, any string accepted. */
+export type StreamErrorCode = KnownStreamErrorCode | (string & {});
+
+export type KnownPreStreamErrorCode =
   | 'INVALID_INPUT'
   | 'UNAUTHORIZED'
   | 'CONVERSATION_NOT_FOUND'
   | 'USAGE_LIMIT'
   | 'CHAT_DISABLED';
+
+/** Open pre-stream error code: known literals for autocomplete, any string accepted. */
+export type PreStreamErrorCode = KnownPreStreamErrorCode | (string & {});
+
+export function isKnownStreamErrorCode(code: string): code is KnownStreamErrorCode {
+  switch (code) {
+    case 'TURN_TIMEOUT':
+    case 'MODEL_ERROR':
+    case 'TOOL_LIMIT':
+    case 'INTERNAL':
+      return true;
+    default:
+      return false;
+  }
+}
 
 export type ChartKind =
   | 'net_worth'
@@ -116,7 +147,8 @@ export type GetChartResponse = {
 
 export type ApiErrorBody = {
   error: {
-    code: string;
+    /** Backend publishes `code` as a plain string; do not validate strictly. */
+    code: PreStreamErrorCode | StreamErrorCode | (string & {});
     message: string;
     resetAt?: string;
     /** Present only for ACTION_ALREADY_DECIDED (Diff 2). */
@@ -196,14 +228,15 @@ export type UsageEvent = {
 export type StreamErrorEvent = {
   type: 'error';
   seq: number;
-  code: StreamErrorCode | string;
+  code: StreamErrorCode;
   message: string;
 };
 
 export type DoneEvent = {
   type: 'done';
   seq: number;
-  stopReason: StopReason | string;
+  /** Known StopReason values, or any other string (treated as end_turn). */
+  stopReason: StopReason | (string & {});
 };
 
 export type StreamEvent =

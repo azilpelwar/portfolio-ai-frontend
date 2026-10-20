@@ -1,10 +1,13 @@
-import type {
-  ChartPayload,
-  StopReason,
-  StreamErrorCode,
-  StreamEvent,
+import {
+  isKnownStreamErrorCode,
+  type ChartPayload,
+  type StopReason,
+  type StreamErrorCode,
+  type StreamEvent,
 } from '@/features/chat/contract';
 import type { ChatStreamEvent } from '@/services/chat';
+
+const GENERIC_ERROR_NOTICE = 'Something went wrong. Try again.';
 
 export type TextSegment = {
   kind: 'text';
@@ -44,7 +47,7 @@ export type AssistantStatus =
   | 'error';
 
 export type StreamErrorInfo = {
-  code: StreamErrorCode | string;
+  code: StreamErrorCode;
   message: string;
 };
 
@@ -68,7 +71,7 @@ export type AssistantMessage = {
   segments: AssistantSegment[];
   toolTrace: ToolTraceRow[];
   streamError?: StreamErrorInfo;
-  stopReason?: StopReason | string;
+  stopReason?: StopReason;
   usage?: UsageInfo;
   notice?: string;
   /** Original user text for this turn (used by retry). */
@@ -198,7 +201,8 @@ function upsertToolEnd(
   return { ...assistant, toolTrace };
 }
 
-function normalizeStopReason(stopReason: string): StopReason | string {
+/** Map done.stopReason; unknown values (incl. tool_use) → end_turn. */
+function normalizeStopReason(stopReason: string): StopReason {
   switch (stopReason) {
     case 'end_turn':
     case 'max_tokens':
@@ -208,6 +212,13 @@ function normalizeStopReason(stopReason: string): StopReason | string {
     default:
       return 'end_turn';
   }
+}
+
+function noticeForStreamError(code: string, message: string): string {
+  if (isKnownStreamErrorCode(code) && message.trim().length > 0) {
+    return message;
+  }
+  return GENERIC_ERROR_NOTICE;
 }
 
 /**
@@ -299,15 +310,19 @@ export function reduceStreamEvent(
           },
         },
       };
-    case 'error':
+    case 'error': {
+      const code = String(event.code);
+      const message = typeof event.message === 'string' ? event.message : '';
       return {
         ...base,
         assistant: {
           ...base.assistant,
-          streamError: { code: event.code, message: event.message },
-          notice: event.message,
+          streamError: { code, message },
+          // Unknown codes must not break the stream; fall back to generic notice.
+          notice: noticeForStreamError(code, message),
         },
       };
+    }
     case 'done': {
       const stopReason = normalizeStopReason(String(event.stopReason));
       const status: AssistantStatus = stopReason === 'error' ? 'error' : 'done';
@@ -319,9 +334,7 @@ export function reduceStreamEvent(
           stopReason,
           notice:
             status === 'error'
-              ? base.assistant.streamError?.message ??
-                base.assistant.notice ??
-                'Something went wrong. Try again.'
+              ? base.assistant.notice ?? GENERIC_ERROR_NOTICE
               : base.assistant.notice,
         },
       };

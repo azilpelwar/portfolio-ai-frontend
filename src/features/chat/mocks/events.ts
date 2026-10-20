@@ -1,7 +1,7 @@
 import type {
   DoneEvent,
+  KnownStreamErrorCode,
   MetaEvent,
-  StreamErrorCode,
   StreamEvent,
 } from '@/features/chat/contract';
 import {
@@ -332,8 +332,8 @@ export const contentFiltered: StreamEvent[] = [
 ];
 
 /** Stream error then done with stopReason error. */
-export function streamError(code: StreamErrorCode): StreamEvent[] {
-  const messages: Record<StreamErrorCode, string> = {
+export function streamError(code: KnownStreamErrorCode): StreamEvent[] {
+  const messages: Record<KnownStreamErrorCode, string> = {
     TURN_TIMEOUT: 'This turn took too long. Try again.',
     MODEL_ERROR: 'The model failed on this turn. Try again.',
     TOOL_LIMIT: 'Too many tools were used on this turn.',
@@ -351,6 +351,26 @@ export function streamError(code: StreamErrorCode): StreamEvent[] {
       seq: 3,
       code,
       message: messages[code],
+    },
+    usage(4),
+    done(5, 'error'),
+  ];
+}
+
+/** Unknown stream error code — client must not reject; notice falls back to generic. */
+export function streamErrorUnknown(code: string = 'FUTURE_ERROR_CODE'): StreamEvent[] {
+  return [
+    META,
+    {
+      type: 'text_delta',
+      seq: 2,
+      text: 'I started looking into that…',
+    },
+    {
+      type: 'error',
+      seq: 3,
+      code,
+      message: 'Server said something new.',
     },
     usage(4),
     done(5, 'error'),

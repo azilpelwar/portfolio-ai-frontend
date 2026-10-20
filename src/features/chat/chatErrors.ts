@@ -117,6 +117,16 @@ export function mapChatError(
   };
 }
 
+const GENERIC_RETRY_NOTICE: ChatNotice = {
+  text: 'Something went wrong. Try again.',
+  action: 'retry',
+};
+
+/**
+ * Map a ChatApiError to a UI notice.
+ * `error.code` is a plain string from the backend — unknown codes must not throw;
+ * they (and unmapped / 5xx statuses) fall back to the generic retry notice.
+ */
 export function mapChatApiError(
   error: ChatApiError,
   options?: FormatResetAtOptions,
@@ -147,26 +157,9 @@ export function mapChatApiError(
       };
     case 'EMPTY_BODY':
     case 'UNKNOWN':
-      return {
-        text: 'Something went wrong. Try again.',
-        action: 'retry',
-      };
+      return GENERIC_RETRY_NOTICE;
     default:
-      if (error.status >= 500 || error.status === 0) {
-        return {
-          text: 'Something went wrong. Try again.',
-          action: 'retry',
-        };
-      }
-      if (error.status >= 400) {
-        return {
-          text: 'Something went wrong. Try again.',
-          action: 'retry',
-        };
-      }
-      return {
-        text: 'Something went wrong. Try again.',
-        action: 'retry',
-      };
+      // Unknown code, 5xx, or any other unmapped status → generic notice.
+      return GENERIC_RETRY_NOTICE;
   }
 }

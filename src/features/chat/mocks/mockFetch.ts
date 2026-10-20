@@ -24,6 +24,14 @@ export type MockPreStreamError =
       resetAt: string;
     }
   | { kind: 'error'; status: 503; code: 'CHAT_DISABLED'; message?: string }
+  /** Any status/code — for unknown-code / unmapped 5xx coverage. */
+  | {
+      kind: 'error';
+      status: number;
+      code: string;
+      message?: string;
+      resetAt?: string;
+    }
   | { kind: 'network' }
   | { kind: 'nonJson500' };
 
@@ -194,13 +202,18 @@ export function createMockFetch(
         USAGE_LIMIT: 'Usage limit reached',
         CHAT_DISABLED: 'Chat is disabled',
       };
-      const message = resolved.message ?? defaults[resolved.code] ?? resolved.code;
+      const message =
+        resolved.message ?? defaults[resolved.code] ?? resolved.code;
+      const resetAt =
+        'resetAt' in resolved && typeof resolved.resetAt === 'string'
+          ? resolved.resetAt
+          : undefined;
       return jsonErrorResponse(
         resolved.status,
         resolved.code,
         message,
         requestId,
-        resolved.code === 'USAGE_LIMIT' ? resolved.resetAt : undefined,
+        resetAt,
       );
     }
 
