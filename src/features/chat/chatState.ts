@@ -30,7 +30,8 @@ export type PendingActionSegment = {
 
 export type AssistantSegment = TextSegment | ChartSegment | PendingActionSegment;
 
-export type ToolTraceStatus = 'running' | 'ok' | 'error';
+/** Page 3 known values plus open string so unknown statuses still render. */
+export type ToolTraceStatus = 'running' | 'ok' | 'error' | (string & {});
 
 export type ToolTraceRow = {
   toolCallId: string;
@@ -77,6 +78,11 @@ export type AssistantMessage = {
   notice?: string;
   /** Original user text for this turn (used by retry). */
   requestText: string;
+  /**
+   * Per-run counter keyed with `id` for UI state (e.g. tool-trace toggle).
+   * Starts at 0; bumped by `resetAssistantForRetry`.
+   */
+  attempt: number;
   createdAt: number;
 };
 
@@ -102,6 +108,7 @@ export function createAssistantMessage(
     segments: [],
     toolTrace: [],
     requestText,
+    attempt: 0,
     createdAt,
   };
 }
@@ -180,7 +187,7 @@ function upsertToolStart(
 
 function upsertToolEnd(
   assistant: AssistantMessage,
-  row: { toolCallId: string; status: 'ok' | 'error'; ms: number },
+  row: { toolCallId: string; status: ToolTraceStatus; ms: number },
 ): AssistantMessage {
   const toolTrace = [...assistant.toolTrace];
   const index = toolTrace.findIndex((item) => item.toolCallId === row.toolCallId);
@@ -379,6 +386,7 @@ export function resetAssistantForRetry(assistant: AssistantMessage): AssistantMe
     stopReason: undefined,
     usage: undefined,
     notice: undefined,
+    attempt: assistant.attempt + 1,
   };
 }
 

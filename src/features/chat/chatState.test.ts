@@ -3,6 +3,7 @@ import {
   createAssistantMessage,
   createTurnState,
   reduceStreamEvent,
+  resetAssistantForRetry,
   type ChatTurnState,
 } from '@/features/chat/chatState';
 import type { ChatStreamEvent } from '@/services/chat';
@@ -203,5 +204,63 @@ describe('reduceStreamEvent', () => {
     expect(state.assistant.notice).toBe('Something went wrong. Try again.');
     expect(state.assistant.status).toBe('error');
     expect(state.lastSeq).toBe(4);
+  });
+
+  it('keeps a single row when tool_start is duplicated for the same id', () => {
+    const state = apply(fresh(), [
+      {
+        type: 'tool_start',
+        seq: 1,
+        toolCallId: 't1',
+        name: 'get_holdings',
+        label: 'Reading your holdings',
+      },
+      {
+        type: 'tool_start',
+        seq: 2,
+        toolCallId: 't1',
+        name: 'get_holdings',
+        label: 'Reading your holdings again',
+      },
+    ]);
+
+    expect(state.assistant.toolTrace).toHaveLength(1);
+    expect(state.assistant.toolTrace[0]).toMatchObject({
+      toolCallId: 't1',
+      label: 'Reading your holdings again',
+      status: 'running',
+    });
+  });
+
+  it('stores an unknown tool_end.status as-is', () => {
+    const state = apply(fresh(), [
+      {
+        type: 'tool_start',
+        seq: 1,
+        toolCallId: 't1',
+        name: 'get_holdings',
+        label: 'Reading your holdings',
+      },
+      {
+        type: 'tool_end',
+        seq: 2,
+        toolCallId: 't1',
+        status: 'skipped',
+        ms: 9,
+      },
+    ]);
+
+    expect(state.assistant.toolTrace[0]?.status).toBe('skipped');
+    expect(state.assistant.toolTrace[0]?.ms).toBe(9);
+  });
+
+  it('starts attempt at 0 and increments it on retry reset', () => {
+    const created = createAssistantMessage('a1', 'hello');
+    expect(created.attempt).toBe(0);
+    const once = resetAssistantForRetry(created);
+    expect(once.attempt).toBe(1);
+    const twice = resetAssistantForRetry(once);
+    expect(twice.attempt).toBe(2);
+    expect(twice.toolTrace).toEqual([]);
   });
 });

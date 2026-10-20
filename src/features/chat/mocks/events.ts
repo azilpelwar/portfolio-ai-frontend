@@ -426,6 +426,210 @@ export const connectionDrop: StreamEvent[] = [
   },
 ];
 
+/**
+ * Tool starts and stays running (no tool_end, no done).
+ * Pair with mockFetch `holdOpen` (implied by `?mockChat=toolRunning`).
+ */
+export const toolRunning: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-running-1',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+];
+
+/** Tool start + some text, then stream closes (no tool_end, no done). */
+export const toolDrop: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-drop-1',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'text_delta',
+    seq: 3,
+    text: 'Still reading your holdings…',
+  },
+];
+
+/** Two finished tools with multi-second durations for format checks. */
+export const toolSlow: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-slow-a',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'tool_start',
+    seq: 3,
+    toolCallId: 'tool-slow-b',
+    name: 'get_fx_rates',
+    label: TOOL_LABELS.get_fx_rates,
+  },
+  {
+    type: 'tool_end',
+    seq: 4,
+    toolCallId: 'tool-slow-a',
+    status: 'ok',
+    ms: 1234,
+  },
+  {
+    type: 'tool_end',
+    seq: 5,
+    toolCallId: 'tool-slow-b',
+    status: 'ok',
+    ms: 65000,
+  },
+  {
+    type: 'text_delta',
+    seq: 6,
+    text: 'Both lookups finished.',
+  },
+  usage(7),
+  done(8, 'end_turn'),
+];
+
+/** Tool error, then the model keeps answering with text. */
+export const toolErrorThenText: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-err-1',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-err-1',
+    status: 'error',
+    ms: 27,
+  },
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'Holdings data was unavailable. ',
+  },
+  {
+    type: 'text_delta',
+    seq: 5,
+    text: 'I can still summarize what I know.',
+  },
+  usage(6),
+  done(7, 'end_turn'),
+];
+
+/** Orphan tool_end with no matching tool_start. */
+export const toolOrphanEnd: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_end',
+    seq: 2,
+    toolCallId: 'tool-orphan-1',
+    status: 'ok',
+    ms: 15,
+  },
+  {
+    type: 'text_delta',
+    seq: 3,
+    text: 'Answer after an orphan tool_end.',
+  },
+  usage(4),
+  done(5, 'end_turn'),
+];
+
+/** Unknown tool_end.status — client must render as warning. */
+export const toolUnknownStatus: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-unknown-1',
+    name: 'get_holdings',
+    label: TOOL_LABELS.get_holdings,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-unknown-1',
+    // Fixture-only: unknown status must render as warning.
+    status: 'skipped',
+    ms: 11,
+  },
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'Continued after an unknown tool status.',
+  },
+  usage(5),
+  done(6, 'end_turn'),
+];
+
+/** propose_* label only (no pending_action — that is #17). */
+export const toolPropose: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-propose-trace-1',
+    name: 'propose_add_to_watchlist',
+    label: TOOL_LABELS.propose,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-propose-trace-1',
+    status: 'ok',
+    ms: 19,
+  },
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'I prepared a change for you to confirm.',
+  },
+  usage(5),
+  done(6, 'end_turn'),
+];
+
+const LONG_TOOL_LABEL =
+  'Reading your holdings across every brokerage account and currency bucket so the summary stays accurate even when labels get unexpectedly long for layout checks';
+
+/** Long label to verify wrapping at 375px (no truncation). */
+export const toolLongLabel: StreamEvent[] = [
+  META,
+  {
+    type: 'tool_start',
+    seq: 2,
+    toolCallId: 'tool-long-1',
+    name: 'get_holdings',
+    label: LONG_TOOL_LABEL,
+  },
+  {
+    type: 'tool_end',
+    seq: 3,
+    toolCallId: 'tool-long-1',
+    status: 'ok',
+    ms: 40,
+  },
+  {
+    type: 'text_delta',
+    seq: 4,
+    text: 'Done with the long-label tool.',
+  },
+  usage(5),
+  done(6, 'end_turn'),
+];
+
 export type NamedScenario =
   | 'text'
   | 'tools'
@@ -442,7 +646,15 @@ export type NamedScenario =
   | 'streamError:INTERNAL'
   | 'unknownStopReason'
   | 'unknownEventType'
-  | 'connectionDrop';
+  | 'connectionDrop'
+  | 'toolRunning'
+  | 'toolDrop'
+  | 'toolSlow'
+  | 'toolErrorThenText'
+  | 'toolOrphanEnd'
+  | 'toolUnknownStatus'
+  | 'toolPropose'
+  | 'toolLongLabel';
 
 export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEvent[] {
   switch (name) {
@@ -478,6 +690,22 @@ export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEv
       return unknownEventType;
     case 'connectionDrop':
       return connectionDrop;
+    case 'toolRunning':
+      return toolRunning;
+    case 'toolDrop':
+      return toolDrop;
+    case 'toolSlow':
+      return toolSlow;
+    case 'toolErrorThenText':
+      return toolErrorThenText;
+    case 'toolOrphanEnd':
+      return toolOrphanEnd;
+    case 'toolUnknownStatus':
+      return toolUnknownStatus;
+    case 'toolPropose':
+      return toolPropose;
+    case 'toolLongLabel':
+      return toolLongLabel;
     default: {
       const _exhaustive: never = name;
       return _exhaustive;
@@ -503,4 +731,19 @@ export const ALL_SCENARIO_NAMES: NamedScenario[] = [
   'unknownStopReason',
   'unknownEventType',
   'connectionDrop',
+  'toolRunning',
+  'toolDrop',
+  'toolSlow',
+  'toolErrorThenText',
+  'toolOrphanEnd',
+  'toolUnknownStatus',
+  'toolPropose',
+  'toolLongLabel',
 ];
+
+/** Scenarios that close without `done` (drop / hold-open). */
+export const SCENARIOS_WITHOUT_DONE: ReadonlySet<NamedScenario> = new Set([
+  'connectionDrop',
+  'toolRunning',
+  'toolDrop',
+]);
