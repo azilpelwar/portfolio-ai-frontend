@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatIndianCompact } from '@/design/charts/indianAxis';
 
-describe('formatIndianCompact', () => {
+describe('formatIndianCompact (D6 axis ticks only)', () => {
   it('formats whole rupees below 1L with en-IN grouping', () => {
     expect(formatIndianCompact(0)).toBe('₹0');
     expect(formatIndianCompact(999)).toBe('₹999');

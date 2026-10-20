@@ -29,6 +29,7 @@ const createChart = vi.fn((_el: unknown, opts: unknown) => {
 
 vi.mock('lightweight-charts', () => ({
   AreaSeries: { id: 'AreaSeries' },
+  LineSeries: { id: 'LineSeries' },
   ColorType: { Solid: 'solid' },
   CrosshairMode: { Magnet: 0 },
   createChart: (el: unknown, opts: unknown) => createChart(el, opts),
@@ -44,6 +45,16 @@ vi.mock('@/design/charts/chartTheme', () => ({
     areaTop: 'top',
     areaBottom: 'bottom',
     crosshair: 'cross',
+  }),
+  getChartColors: () => ({
+    canvas: 'canvas',
+    card: 'card',
+    border: 'border',
+    text: 'text',
+    muted: 'muted',
+    accent: 'accent',
+    gain: 'gain',
+    loss: 'loss',
   }),
 }));
 
@@ -162,7 +173,7 @@ describe('TimeSeriesChart backward-compatible defaults', () => {
     expect(localization.tickmarksPriceFormatter([12.34])).toEqual(['12.3%']);
   });
 
-  it('uses indian compact axis ticks when indianAxis is on for INR', () => {
+  it('uses indian compact on axis ticks only; tooltips keep full en-IN grouping (D6)', () => {
     render(
       <TimeSeriesChart
         data={[{ time: '2026-10-01', value: 98355000 }]}
@@ -175,8 +186,44 @@ describe('TimeSeriesChart backward-compatible defaults', () => {
     const localization = chartOpts.localization as {
       tickmarksPriceFormatter: (prices: number[]) => string[];
     };
+    // Axis: L/Cr compact
     expect(localization.tickmarksPriceFormatter([98355000])).toEqual(['₹9.8Cr']);
     expect(localization.tickmarksPriceFormatter([45000])).toEqual(['₹45,000']);
+    expect(localization.tickmarksPriceFormatter([1234567])).toEqual(['₹12.3L']);
+
+    // Tooltip / price format: full Indian digit grouping
+    const priceFormat = (
+      seriesApplyOptions.mock.calls[0]![0] as {
+        priceFormat: { formatter: (n: number) => string };
+      }
+    ).priceFormat;
+    expect(priceFormat.formatter(1234567.89)).toBe('₹12,34,567.89');
+    expect(priceFormat.formatter(98355000)).toBe('₹9,83,55,000.00');
+  });
+
+  it('adds a LineSeries only when secondaryData is provided', () => {
+    const { unmount } = render(
+      <TimeSeriesChart data={[{ time: '2026-10-01', value: 1 }]} />,
+    );
+    expect(addSeries).toHaveBeenCalledTimes(1);
+    unmount();
+    vi.clearAllMocks();
+
+    render(
+      <TimeSeriesChart
+        data={[
+          { time: '2026-07-01', value: 0 },
+          { time: '2026-10-01', value: 7.4 },
+        ]}
+        secondaryData={[
+          { time: '2026-07-01', value: 0 },
+          { time: '2026-10-01', value: 4.9 },
+        ]}
+        valueFormat="percent"
+      />,
+    );
+    expect(addSeries).toHaveBeenCalledTimes(2);
+    expect(addSeries.mock.calls[1]![0]).toEqual({ id: 'LineSeries' });
   });
 
   it('sets pointMarkersVisible when pointMarkers is true', () => {
