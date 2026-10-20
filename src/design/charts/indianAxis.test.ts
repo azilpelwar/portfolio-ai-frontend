@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { formatIndianCompact } from '@/design/charts/indianAxis';
+
+describe('formatIndianCompact', () => {
+  it('formats whole rupees below 1L with en-IN grouping', () => {
+    expect(formatIndianCompact(0)).toBe('₹0');
+    expect(formatIndianCompact(999)).toBe('₹999');
+    expect(formatIndianCompact(45000)).toBe('₹45,000');
+    expect(formatIndianCompact(99999)).toBe('₹99,999');
+  });
+
+  it('switches to L from 1L and drops trailing .0', () => {
+    expect(formatIndianCompact(100000)).toBe('₹1L');
+    expect(formatIndianCompact(1234567)).toBe('₹12.3L');
+  });
+
+  it('switches to Cr from 1Cr', () => {
+    expect(formatIndianCompact(10000000)).toBe('₹1Cr');
+    expect(formatIndianCompact(98355000)).toBe('₹9.8Cr');
+  });
+
+  it('uses U+2212 for negatives', () => {
+    expect(formatIndianCompact(-45000)).toBe('−₹45,000');
+    expect(formatIndianCompact(-1234567)).toBe('−₹12.3L');
+    expect(formatIndianCompact(-10000000)).toBe('−₹1Cr');
+  });
+
+  it('returns empty for non-finite', () => {
+    expect(formatIndianCompact(Number.NaN)).toBe('');
+    expect(formatIndianCompact(Number.POSITIVE_INFINITY)).toBe('');
+  });
+});
