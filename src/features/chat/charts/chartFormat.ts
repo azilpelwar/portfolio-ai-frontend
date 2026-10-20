@@ -68,6 +68,9 @@ export function formatChartValue(
   value: number,
   opts: FormatChartValueOpts,
 ): string {
+  if (!Number.isFinite(value)) {
+    return '';
+  }
   const format = resolveValueFormat(opts.valueFormat, opts.kind);
   if (format === 'percent') {
     return `${value.toFixed(2)}%`;
@@ -103,10 +106,11 @@ export function pickInitialCurrency(
   chart: ChartPayload,
   displayCurrency: string,
 ): string {
-  const keys = Object.keys(chart.series);
+  const series = chart.series ?? {};
+  const keys = Object.keys(series);
   const candidates = [displayCurrency, chart.defaultCurrency, 'CAD'];
   for (const candidate of candidates) {
-    if (candidate && Object.prototype.hasOwnProperty.call(chart.series, candidate)) {
+    if (candidate && Object.prototype.hasOwnProperty.call(series, candidate)) {
       return candidate;
     }
   }
@@ -187,7 +191,7 @@ function seriesFor(
   chart: ChartPayload,
   currency: string,
 ): SeriesPoint[] {
-  return chart.series[currency] ?? [];
+  return chart.series?.[currency] ?? [];
 }
 
 export function chartSummary(chart: ChartPayload, currency: string): string {
@@ -198,8 +202,9 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
     valueFormat: chart.valueFormat,
     kind: chart.kind,
   };
+  const series = chart.series ?? {};
 
-  if (!points.length || Object.keys(chart.series).length === 0) {
+  if (!points.length || Object.keys(series).length === 0) {
     const note = footnotes.length ? ` ${footnotes.join(' ')}` : '';
     return `${chart.title}: no data.${note}`.trim();
   }
@@ -215,10 +220,8 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
 
   if (chart.type === 'bar') {
     const parts = points
-      .map(
-        (p) =>
-          `${p.x} ${formatChartValue(p.y, formatOpts)}`,
-      )
+      .filter((p) => Number.isFinite(p.y))
+      .map((p) => `${p.x} ${formatChartValue(p.y, formatOpts)}`)
       .join(', ');
     return `${chart.title}: ${parts}. As of ${chart.asOf}.`;
   }
@@ -257,7 +260,7 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
 }
 
 export function seriesKeys(chart: ChartPayload): string[] {
-  return Object.keys(chart.series);
+  return Object.keys(chart.series ?? {});
 }
 
 export function isSeriesEmpty(chart: ChartPayload, currency: string): boolean {
@@ -265,7 +268,7 @@ export function isSeriesEmpty(chart: ChartPayload, currency: string): boolean {
   if (keys.length === 0) {
     return true;
   }
-  const points = chart.series[currency];
+  const points = chart.series?.[currency];
   return !points || points.length === 0;
 }
 

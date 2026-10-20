@@ -41,6 +41,13 @@ describe('formatChartValue', () => {
     ).toBe('83.1235');
   });
 
+  it('never formats non-finite values as NaN strings', () => {
+    expect(formatChartValue(Number.NaN, { currency: 'USD' })).toBe('');
+    expect(formatChartValue(Number.POSITIVE_INFINITY, { currency: 'INR' })).toBe(
+      '',
+    );
+  });
+
   it('formats fx_rate by kind even when valueFormat is currency', () => {
     expect(
       formatChartValue(83.1, {

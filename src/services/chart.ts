@@ -6,6 +6,7 @@ import { getAuthHeaders } from '@/lib/api/auth';
 import { getApiUrl } from '@/lib/api/client';
 import { isAbortError } from '@/lib/api/errors';
 import type { ChartPayload, GetChartQuery } from '@/features/chat/contract';
+import { normalizeChart } from '@/features/chat/charts/normalizeChart';
 import { ChatApiError } from '@/services/chat';
 
 export type FetchChartOptions = {
@@ -153,5 +154,5 @@ export async function fetchChart(
     });
   }
 
-  return (body as { chart: ChartPayload }).chart;
+  return normalizeChart((body as { chart: unknown }).chart);
 }

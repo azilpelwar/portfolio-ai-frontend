@@ -87,6 +87,43 @@ describe('fetchChart', () => {
     expect(chart).toEqual(netWorthChart);
   });
 
+  it('normalises a malformed chart object from GET /chart', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            chart: {
+              chartId: 'partial',
+              kind: 'net_worth',
+              type: 'line',
+              title: 'Partial',
+              range: '1M',
+              defaultCurrency: 'USD',
+              valueFormat: 'currency',
+              asOf: '2026-10-01',
+              series: {
+                USD: [
+                  { x: '2026-10-01', y: 'nope' },
+                  { x: '2026-10-02', y: null },
+                  { x: '2026-10-03', y: 42 },
+                ],
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
+
+    const chart = await fetchChart(
+      { kind: 'net_worth', range: '1M' },
+      { fetchImpl, getToken: async () => 'tok' },
+    );
+    expect(chart.series.USD).toEqual([{ x: '2026-10-03', y: 42 }]);
+    expect(chart.rangeOptions).toEqual([]);
+    expect(chart.params).toEqual({});
+    expect(chart.footnotes).toEqual([]);
+  });
+
   it('throws ChatApiError on 400 INVALID_INPUT', async () => {
     const fetchImpl = vi.fn(
       async () =>
