@@ -403,14 +403,32 @@ describe('ChatView inline charts', () => {
     await waitFor(() => {
       expect(screen.getByText(/First, your net worth trend/i)).toBeInTheDocument();
     });
+
+    const text1 = screen.getByText(/First, your net worth trend/i);
+    const chart1 = screen.getByRole('heading', { name: /Net worth \(mock\)/i });
+    const text2 = screen.getByText(/And here is allocation by sector/i);
+    const chart2 = screen.getByRole('heading', {
+      name: /Allocation by sector \(mock\)/i,
+    });
+    const text3 = screen.getByText(/Figures are illustrative only/i);
+
+    // DOM order: text → chart → text → chart → text (B1 / page 3).
     expect(
-      screen.getByRole('heading', { name: /Net worth \(mock\)/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/And here is allocation by sector/i)).toBeInTheDocument();
+      text1.compareDocumentPosition(chart1) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
-      screen.getByRole('heading', { name: /Allocation by sector \(mock\)/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Figures are illustrative only/i)).toBeInTheDocument();
+      chart1.compareDocumentPosition(text2) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      text2.compareDocumentPosition(chart2) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      chart2.compareDocumentPosition(text3) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Tester probe: line-chart heading precedes the following paragraph.
+    expect(
+      chart1.compareDocumentPosition(text2) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('range switch inside chat uses the transport fetchImpl', async () => {

@@ -58,31 +58,32 @@ function AssistantBody({
     !hasRenderableText(message) &&
     message.toolTrace.length === 0;
 
-  const textSegments = message.segments.filter(
-    (segment) => segment.kind === 'text',
-  );
-  const nonTextSegments = message.segments.filter(
-    (segment) => segment.kind !== 'text' && segment.kind !== 'pending_action',
-  );
+  // Joined text for a single sr-only live region (B1 / D7) — charts stay
+  // outside it and segments still render in stream order.
+  const liveText = message.segments
+    .filter((segment) => segment.kind === 'text')
+    .map((segment) => (segment.kind === 'text' ? segment.text : ''))
+    .join('');
 
   return (
     <div className="space-y-2 min-w-0 max-w-full">
-      {textSegments.length > 0 ? (
-        <div {...(isLive ? { 'aria-live': 'polite' as const } : {})}>
-          {textSegments.map((segment, index) =>
-            segment.kind === 'text' ? (
-              <div
-                key={`${message.id}-text-${index}`}
-                className="break-words"
-                dir="auto"
-              >
-                <Markdown text={segment.text} />
-              </div>
-            ) : null,
-          )}
+      {isLive ? (
+        <div aria-live="polite" className="sr-only">
+          {liveText}
         </div>
       ) : null}
-      {nonTextSegments.map((segment, index) => {
+      {message.segments.map((segment, index) => {
+        if (segment.kind === 'text') {
+          return (
+            <div
+              key={`${message.id}-text-${index}`}
+              className="break-words"
+              dir="auto"
+            >
+              <Markdown text={segment.text} />
+            </div>
+          );
+        }
         if (segment.kind === 'chart') {
           return (
             <ChartCard
@@ -91,6 +92,7 @@ function AssistantBody({
             />
           );
         }
+        // pending_action confirm cards render outside this body (D9 / #17).
         return null;
       })}
       {showThinking ? (

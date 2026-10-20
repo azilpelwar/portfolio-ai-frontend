@@ -385,8 +385,14 @@ describe('ChatView accessibility and empty state', () => {
 
     const live = document.querySelector('[aria-live="polite"]');
     expect(live).toBeTruthy();
+    // Live region is an sr-only text mirror — charts/confirm stay outside it.
+    expect(live!.classList.contains('sr-only') || live!.closest('.sr-only')).toBeTruthy();
     expect(live!.querySelector('figure')).toBeNull();
     expect(live!.querySelector('[data-pending-action-id]')).toBeNull();
+    // Optional chaining yields undefined when no figure yet; treat as not nested.
+    expect(
+      document.querySelector('figure')?.closest('[aria-live="polite"]') ?? null,
+    ).toBeNull();
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /stop generating/i })).toBeNull();
