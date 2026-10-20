@@ -94,12 +94,24 @@ export async function postConfirm(
 
   let headers: Record<string, string>;
   try {
-    headers = await resolveAuthHeaders(getToken);
+    // Missing token → same as 401 (sign-in), never "failed" (#23 / page 5:48).
+    if (getToken) {
+      const token = await getToken();
+      if (!token) {
+        return { kind: 'unauthorized' };
+      }
+      headers = {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      };
+    } else {
+      headers = await resolveAuthHeaders(undefined);
+    }
   } catch (error: unknown) {
     if (signal?.aborted || isAbortError(error)) {
       return abortResult();
     }
-    return { kind: 'failed' };
+    return { kind: 'unauthorized' };
   }
 
   const body = JSON.stringify({

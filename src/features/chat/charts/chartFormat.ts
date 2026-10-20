@@ -209,13 +209,18 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
     return `${chart.title}: no data.${note}`.trim();
   }
 
+  const asOfSuffix =
+    typeof chart.asOf === 'string' && chart.asOf.trim().length > 0
+      ? ` As of ${chart.asOf}.`
+      : '';
+
   if (chart.type === 'pie') {
     const slices = groupPieSlices(points);
     const total = slices.reduce((s, r) => s + r.value, 0) || 1;
     const parts = slices
       .map((s) => `${s.name} ${((s.value / total) * 100).toFixed(0)}%`)
       .join(', ');
-    return `${chart.title}: ${parts}. As of ${chart.asOf}.`;
+    return `${chart.title}: ${parts}.${asOfSuffix}`.trim();
   }
 
   if (chart.type === 'bar') {
@@ -223,7 +228,7 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
       .filter((p) => Number.isFinite(p.y))
       .map((p) => `${p.x} ${formatChartValue(p.y, formatOpts)}`)
       .join(', ');
-    return `${chart.title}: ${parts}. As of ${chart.asOf}.`;
+    return `${chart.title}: ${parts}.${asOfSuffix}`.trim();
   }
 
   // line (and unknown type treated as line summary when we have points)
@@ -256,7 +261,7 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
       ? chart.params.symbol
       : currency;
 
-  return `${chart.title}, ${rangePart}${unitLabel}: from ${firstFmt} on ${first.time} to ${lastFmt} on ${last.time}, ${deltaPart}. As of ${chart.asOf}.`;
+  return `${chart.title}, ${rangePart}${unitLabel}: from ${firstFmt} on ${first.time} to ${lastFmt} on ${last.time}, ${deltaPart}.${asOfSuffix}`.trim();
 }
 
 export function seriesKeys(chart: ChartPayload): string[] {

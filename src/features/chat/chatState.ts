@@ -291,23 +291,34 @@ export function reduceStreamEvent(
           ],
         },
       };
-    case 'pending_action':
+    case 'pending_action': {
+      // De-dupe by pendingActionId so a repeat updates the existing card (#23).
+      const nextSegment = {
+        kind: 'pending_action' as const,
+        pendingActionId: event.pendingActionId,
+        actionType: event.actionType,
+        summary: event.summary,
+        expiresAt: event.expiresAt,
+      };
+      const segments = [...base.assistant.segments];
+      const existingIndex = segments.findIndex(
+        (segment) =>
+          segment.kind === 'pending_action' &&
+          segment.pendingActionId === event.pendingActionId,
+      );
+      if (existingIndex >= 0) {
+        segments[existingIndex] = nextSegment;
+      } else {
+        segments.push(nextSegment);
+      }
       return {
         ...base,
         assistant: {
           ...base.assistant,
-          segments: [
-            ...base.assistant.segments,
-            {
-              kind: 'pending_action',
-              pendingActionId: event.pendingActionId,
-              actionType: event.actionType,
-              summary: event.summary,
-              expiresAt: event.expiresAt,
-            },
-          ],
+          segments,
         },
       };
+    }
     case 'heartbeat':
       return base;
     case 'usage':

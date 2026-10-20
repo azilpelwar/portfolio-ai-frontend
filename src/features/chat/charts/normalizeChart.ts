@@ -97,6 +97,10 @@ function normalizeFootnotes(value: unknown): string[] {
  * Coerce unknown / partial chart JSON into a safe ChartPayload.
  * Missing series → {}; non-array series values → []; non-finite y dropped;
  * rangeOptions / params / footnotes get empty defaults.
+ *
+ * Used on the stream `chart` path (chatState) and GET /chart.
+ * Non-object input still coerces to a safe empty chart for the stream path;
+ * GET /chart rejects non-plain objects before calling this.
  */
 export function normalizeChart(input: unknown): ChartPayload {
   const raw = asRecord(input) ?? {};
@@ -107,6 +111,9 @@ export function normalizeChart(input: unknown): ChartPayload {
       : typeof raw.range === 'string'
         ? raw.range
         : null;
+
+  // Empty / whitespace asOf → '' so UI never renders "As of ." (#22).
+  const asOfRaw = typeof raw.asOf === 'string' ? raw.asOf.trim() : '';
 
   return {
     chartId: typeof raw.chartId === 'string' ? raw.chartId : 'unknown',
@@ -121,7 +128,7 @@ export function normalizeChart(input: unknown): ChartPayload {
     series: normalizeSeries(raw.series),
     valueFormat:
       typeof raw.valueFormat === 'string' ? raw.valueFormat : 'currency',
-    asOf: typeof raw.asOf === 'string' ? raw.asOf : '',
+    asOf: asOfRaw,
     footnotes: normalizeFootnotes(raw.footnotes),
   };
 }

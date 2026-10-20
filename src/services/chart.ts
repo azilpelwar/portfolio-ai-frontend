@@ -141,12 +141,17 @@ export async function fetchChart(
     });
   }
 
+  const chartValue =
+    typeof body === 'object' && body !== null && 'chart' in body
+      ? (body as { chart: unknown }).chart
+      : undefined;
+
+  // Reject non-plain-object chart payloads (arrays / null / primitives) so
+  // useChartView can keep the previous chart and show Retry (#22 follow-up).
   if (
-    typeof body !== 'object' ||
-    body === null ||
-    !('chart' in body) ||
-    typeof (body as { chart: unknown }).chart !== 'object' ||
-    (body as { chart: unknown }).chart === null
+    typeof chartValue !== 'object' ||
+    chartValue === null ||
+    Array.isArray(chartValue)
   ) {
     throw new ChatApiError('Chart response missing chart', {
       status: response.status,
@@ -154,5 +159,12 @@ export async function fetchChart(
     });
   }
 
-  return normalizeChart((body as { chart: unknown }).chart);
+  try {
+    return normalizeChart(chartValue);
+  } catch {
+    throw new ChatApiError('Chart response is malformed', {
+      status: response.status,
+      code: 'INVALID_RESPONSE',
+    });
+  }
 }
