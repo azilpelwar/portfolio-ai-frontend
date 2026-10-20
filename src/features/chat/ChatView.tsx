@@ -1,9 +1,13 @@
 import type { ChangeEvent, KeyboardEvent, RefObject } from 'react';
+import { Link } from 'react-router-dom';
+import type { ChatNotice } from '@/features/chat/chatErrors';
+import type { AssistantMessage, ChatUiMessage } from '@/features/chat/chatState';
+import { Markdown } from '@/features/chat/markdown/Markdown';
+import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
 import { AppIcon } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
 import { lightPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
-import type { ChatMessage } from '@/types/chat';
 
 const suggestedQuestions = [
   "What's my best performing stock this week?",
@@ -14,28 +18,131 @@ const suggestedQuestions = [
 ];
 
 export interface ChatViewProps {
-  messages: ChatMessage[];
+  messages: ChatUiMessage[];
   inputMessage: string;
   setInputMessage: (v: string) => void;
-  isLoading: boolean;
+  isStreaming: boolean;
   messagesEndRef: RefObject<HTMLDivElement | null>;
-  sendMessage: () => void;
+  sendMessage: (text?: string) => void;
+  stop: () => void;
+  retry: (assistantId: string) => void;
+  inputError: string | null;
+  notice: ChatNotice | null;
+}
+
+function hasRenderableText(message: AssistantMessage): boolean {
+  return message.segments.some(
+    (segment) => segment.kind === 'text' && segment.text.length > 0,
+  );
+}
+
+function AssistantBody({ message }: { message: AssistantMessage }) {
+  const textSegments = message.segments.filter((segment) => segment.kind === 'text');
+
+  return (
+    <div className="space-y-2">
+      {/* toolTrace / chart / pending_action rendered in #15/#16/#17 */}
+      {textSegments.map((segment, index) =>
+        segment.kind === 'text' ? (
+          <Markdown key={`${message.id}-text-${index}`} text={segment.text} />
+        ) : null,
+      )}
+      {message.status === 'streaming' && !hasRenderableText(message) ? (
+        <div className="flex items-center gap-2">
+          <AppIcon
+            name="spinner"
+            size={16}
+            color="var(--cp-accent)"
+            className="animate-spin"
+          />
+          <span className="text-cp-muted text-[15px]">Thinking…</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function StatusLine({
+  message,
+  notice,
+  onRetry,
+}: {
+  message: AssistantMessage;
+  notice: ChatNotice | null;
+  onRetry: () => void;
+}) {
+  if (message.status === 'stopped') {
+    return <p className="text-xs mt-2 text-cp-muted">Stopped</p>;
+  }
+
+  if (message.status === 'connection_lost') {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <p className="text-xs text-cp-muted">
+          {message.notice ?? notice?.text ?? 'Connection lost'}
+        </p>
+        <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (message.status === 'error' && message.notice) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <p className="text-xs text-cp-loss">{message.notice}</p>
+        {notice?.action === 'sign_in' ? (
+          <Link
+            to="/login"
+            className="text-xs text-cp-accent underline underline-offset-2"
+          >
+            Sign in
+          </Link>
+        ) : null}
+        {notice?.action === 'retry' ? (
+          <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+            Retry
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (message.streamError?.message && message.status === 'done') {
+    return (
+      <p className="text-xs mt-2 text-cp-loss">{message.streamError.message}</p>
+    );
+  }
+
+  return null;
 }
 
 export function ChatView({
   messages,
   inputMessage,
   setInputMessage,
-  isLoading,
+  isStreaming,
   messagesEndRef,
   sendMessage,
+  stop,
+  retry,
+  inputError,
+  notice,
 }: ChatViewProps) {
-  const handleKeyPress = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      if (isStreaming) {
+        stop();
+      } else {
+        sendMessage();
+      }
     }
   };
+
+  const charCount = inputMessage.length;
+  const overLimit = charCount > MAX_MESSAGE_LENGTH;
 
   return (
     <div className="flex flex-col h-screen bg-cp-canvas">
@@ -52,74 +159,80 @@ export function ChatView({
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="space-y-4 max-w-4xl mx-auto">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`flex gap-3 max-w-3xl ${message.type === 'user' ? 'flex-row-reverse' : ''}`}
-              >
-                <div
-                  className={`flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center border ${
-                    message.type === 'user'
-                      ? 'bg-cp-accent border-cp-accent text-white'
-                      : 'bg-cp-card border-cp-border text-cp-muted'
-                  }`}
-                >
-                  <AppIcon
-                    name={message.type === 'user' ? 'user' : 'bot'}
-                    size={16}
-                    color="currentColor"
-                  />
+          {messages.map((message) => {
+            if (message.role === 'user') {
+              return (
+                <div key={message.id} className="flex justify-end">
+                  <div className="flex gap-3 max-w-3xl flex-row-reverse">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center border bg-cp-accent border-cp-accent text-white">
+                      <AppIcon name="user" size={16} color="currentColor" />
+                    </div>
+                    <div className="px-4 py-3 rounded-cp-md bg-cp-accent text-white">
+                      <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
+                        {message.text}
+                      </div>
+                      <div className="text-xs mt-2 tabular-nums text-white/70">
+                        {new Date(message.createdAt).toLocaleTimeString()}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div
-                  className={`px-4 py-3 rounded-cp-md ${
-                    message.type === 'user'
-                      ? 'bg-cp-accent text-white'
-                      : 'bg-cp-card border border-cp-border text-cp-text'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
-                    {message.content}
+              );
+            }
+
+            const isLive = message.status === 'streaming';
+            return (
+              <div key={message.id} className="flex justify-start">
+                <div className="flex gap-3 max-w-3xl">
+                  <div className="flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center border bg-cp-card border-cp-border text-cp-muted">
+                    <AppIcon name="bot" size={16} color="currentColor" />
                   </div>
                   <div
-                    className={`text-xs mt-2 tabular-nums ${
-                      message.type === 'user' ? 'text-white/70' : 'text-cp-muted'
-                    }`}
+                    className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border text-cp-text"
+                    {...(isLive ? { 'aria-live': 'polite' as const } : {})}
                   >
-                    {message.timestamp.toLocaleTimeString()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="flex gap-3 max-w-3xl">
-                <div className="flex-shrink-0 w-8 h-8 rounded-[8px] bg-cp-card border border-cp-border text-cp-muted flex items-center justify-center">
-                  <AppIcon name="bot" size={16} color="currentColor" />
-                </div>
-                <div className="px-4 py-3 rounded-cp-md bg-cp-card border border-cp-border">
-                  <div className="flex items-center gap-2">
-                    <AppIcon
-                      name="spinner"
-                      size={16}
-                      color="var(--cp-accent)"
-                      className="animate-spin"
+                    <AssistantBody message={message} />
+                    <StatusLine
+                      message={message}
+                      notice={
+                        message.id === messages[messages.length - 1]?.id
+                          ? notice
+                          : null
+                      }
+                      onRetry={() => retry(message.id)}
                     />
-                    <span className="text-cp-muted text-[15px]">
-                      AI is analyzing your portfolio...
-                    </span>
+                    <div className="text-xs mt-2 tabular-nums text-cp-muted">
+                      {new Date(message.createdAt).toLocaleTimeString()}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })}
           <div ref={messagesEndRef} />
         </div>
       </div>
+
+      {notice &&
+      notice.action !== 'retry' &&
+      messages[messages.length - 1]?.role === 'assistant' &&
+      (messages[messages.length - 1] as AssistantMessage).status !== 'error' &&
+      (messages[messages.length - 1] as AssistantMessage).status !==
+        'connection_lost' ? (
+        <div className="px-6 pb-2">
+          <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-2 text-sm text-cp-muted">
+            <span>{notice.text}</span>
+            {notice.action === 'sign_in' ? (
+              <Link
+                to="/login"
+                className="text-cp-accent underline underline-offset-2"
+              >
+                Sign in
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {messages.length <= 1 && (
         <div className="px-6 py-2">
@@ -146,20 +259,49 @@ export function ChatView({
           <div className="flex gap-3">
             <textarea
               value={inputMessage}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setInputMessage(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                setInputMessage(e.target.value)
+              }
+              onKeyDown={handleKeyDown}
               placeholder="Ask me about your portfolio..."
               className="flex-1 px-4 py-3 bg-cp-canvas border border-cp-border rounded-cp text-cp-text placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent resize-none text-[15px]"
               rows={1}
-              disabled={isLoading}
+              disabled={isStreaming}
+              aria-invalid={Boolean(inputError) || overLimit}
             />
-            <Button
-              onClick={sendMessage}
-              disabled={isLoading || !inputMessage.trim()}
-              icon={<AppIcon name="send" size={16} color="currentColor" />}
-            >
-              Send
-            </Button>
+            {isStreaming ? (
+              <Button
+                type="button"
+                onClick={stop}
+                aria-label="Stop generating"
+                icon={<AppIcon name="stop" size={16} color="currentColor" />}
+              >
+                Stop
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => sendMessage()}
+                disabled={!inputMessage.trim() || overLimit}
+                icon={<AppIcon name="send" size={16} color="currentColor" />}
+              >
+                Send
+              </Button>
+            )}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-cp-muted">
+            <span>
+              {inputError ? (
+                <span className="text-cp-loss">{inputError}</span>
+              ) : overLimit ? (
+                <span className="text-cp-loss">
+                  Message must be {MAX_MESSAGE_LENGTH} characters or fewer.
+                </span>
+              ) : null}
+            </span>
+            <span className={`tabular-nums ${overLimit ? 'text-cp-loss' : ''}`}>
+              {charCount}/{MAX_MESSAGE_LENGTH}
+            </span>
           </div>
         </div>
       </div>
