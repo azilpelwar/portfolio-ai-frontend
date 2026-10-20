@@ -180,7 +180,9 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
           <p className="text-[12px] text-cp-muted">As of {chart.asOf}</p>
         ) : null}
         {chart.kind === 'fx_rate' ? (
-          <p className="text-[12px] text-cp-muted">Unit: {currency}</p>
+          <p className="text-[12px] text-cp-muted">
+            {chart.params.symbol ? `Pair: ${chart.params.symbol}` : `Unit: ${currency}`}
+          </p>
         ) : null}
         {footnotes.map((note) => (
           <p key={note} className="text-[12px] text-cp-muted">

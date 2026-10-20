@@ -247,7 +247,13 @@ export function chartSummary(chart: ChartPayload, currency: string): string {
       ? 'unchanged'
       : `${directionWord} ${delta.sign}${delta.abs} (${delta.sign === '−' ? '−' : '+'}${delta.pct})`;
 
-  return `${chart.title}, ${rangePart}${currency}: from ${firstFmt} on ${first.time} to ${lastFmt} on ${last.time}, ${deltaPart}. As of ${chart.asOf}.`;
+  // fx_rate: prefer BASE/QUOTE from params.symbol in the summary unit slot.
+  const unitLabel =
+    chart.kind === 'fx_rate' && chart.params.symbol
+      ? chart.params.symbol
+      : currency;
+
+  return `${chart.title}, ${rangePart}${unitLabel}: from ${firstFmt} on ${first.time} to ${lastFmt} on ${last.time}, ${deltaPart}. As of ${chart.asOf}.`;
 }
 
 export function seriesKeys(chart: ChartPayload): string[] {

@@ -176,33 +176,52 @@ export const allocationPieUngrouped: ChartPayload = {
   footnotes: [],
 };
 
+/** Top 10 holdings by value — server-ranked; client must not truncate. */
 export const holdingsBarChart: ChartPayload = {
   chartId: 'chart-holdings-bar-mock',
   kind: 'holdings_bar',
   type: 'bar',
-  title: 'Top holdings by gain (mock)',
+  title: 'Top holdings by value (mock)',
   range: null,
   rangeOptions: [],
   params: {},
   defaultCurrency: 'USD',
   series: {
     USD: [
-      { x: 'ACME', y: 4200 },
-      { x: 'BETA', y: 1800 },
-      { x: 'GAMMA', y: -950 },
-      { x: 'DELTA', y: -2100 },
+      { x: 'ACME', y: 42000 },
+      { x: 'BETA', y: 31000 },
+      { x: 'GAMMA', y: 24500 },
+      { x: 'DELTA', y: 19800 },
+      { x: 'ECHO', y: 16200 },
+      { x: 'FOXTROT', y: 14100 },
+      { x: 'GOLF', y: 11800 },
+      { x: 'HOTEL', y: 9600 },
+      { x: 'INDIA', y: 7200 },
+      { x: 'JULIET', y: 5100 },
     ],
     CAD: [
-      { x: 'ACME', y: 5754 },
-      { x: 'BETA', y: 2466 },
-      { x: 'GAMMA', y: -1301.5 },
-      { x: 'DELTA', y: -2877 },
+      { x: 'ACME', y: 57540 },
+      { x: 'BETA', y: 42470 },
+      { x: 'GAMMA', y: 33565 },
+      { x: 'DELTA', y: 27126 },
+      { x: 'ECHO', y: 22194 },
+      { x: 'FOXTROT', y: 19317 },
+      { x: 'GOLF', y: 16166 },
+      { x: 'HOTEL', y: 13152 },
+      { x: 'INDIA', y: 9864 },
+      { x: 'JULIET', y: 6987 },
     ],
     INR: [
-      { x: 'ACME', y: 348600 },
-      { x: 'BETA', y: 149400 },
-      { x: 'GAMMA', y: -78850 },
-      { x: 'DELTA', y: -174300 },
+      { x: 'ACME', y: 3486000 },
+      { x: 'BETA', y: 2573000 },
+      { x: 'GAMMA', y: 2033500 },
+      { x: 'DELTA', y: 1643400 },
+      { x: 'ECHO', y: 1344600 },
+      { x: 'FOXTROT', y: 1170300 },
+      { x: 'GOLF', y: 979400 },
+      { x: 'HOTEL', y: 796800 },
+      { x: 'INDIA', y: 597600 },
+      { x: 'JULIET', y: 423300 },
     ],
   },
   valueFormat: 'currency',
@@ -210,17 +229,21 @@ export const holdingsBarChart: ChartPayload = {
   footnotes: [],
 };
 
+/**
+ * fx_rate: pair in params.symbol as BASE/QUOTE; series key is the quote;
+ * valueFormat arrives as currency but display is by kind (4-decimal number).
+ */
 export const fxRateChart: ChartPayload = {
   chartId: 'chart-fx-rate-mock',
   kind: 'fx_rate',
   type: 'line',
-  title: 'USD/INR (mock)',
+  title: 'USD/INR',
   range: '3M',
   rangeOptions: ['1W', '1M', '3M', '6M', '1Y'],
-  params: {},
-  defaultCurrency: 'USD',
+  params: { symbol: 'USD/INR' },
+  defaultCurrency: 'INR',
   series: {
-    USD: [
+    INR: [
       { x: '2026-07-01', y: 83.12 },
       { x: '2026-08-01', y: 83.45 },
       { x: '2026-09-01', y: 83.01 },
@@ -375,17 +398,19 @@ export function rangeChart(
     }));
 
   if (kind === 'fx_rate') {
+    const pair = params.symbol ?? 'USD/INR';
+    const quote = pair.includes('/') ? pair.split('/')[1]! : pair;
     return {
       chartId: `chart-range-fx-${knownRange}`,
       kind: 'fx_rate',
       type: 'line',
-      title: 'USD/INR (range mock)',
+      title: pair,
       range: knownRange,
       rangeOptions: ranges,
-      params: {},
-      defaultCurrency: 'USD',
+      params: { symbol: pair },
+      defaultCurrency: quote,
       series: {
-        USD: buildSeries(83.0, 0.02),
+        [quote]: buildSeries(83.0, 0.02),
       },
       valueFormat: 'currency',
       asOf: '2026-10-01',

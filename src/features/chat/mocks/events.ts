@@ -258,7 +258,7 @@ export const chartPie: StreamEvent[] = chartScenario(
 
 export const chartBar: StreamEvent[] = chartScenario(
   holdingsBarChart,
-  'Here are your top holdings by gain.',
+  'Here are your top 10 holdings by value.',
   'msg-mock-chart-bar',
 );
 
