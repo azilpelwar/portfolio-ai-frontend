@@ -76,14 +76,22 @@ describe('OverviewPage', () => {
     expect(screen.getByText('Try again')).toBeInTheDocument();
   });
 
-  it('aborts the mount fetch on unmount without surfacing an error', () => {
+  it('aborts the mount fetch on unmount without surfacing an error', async () => {
     const signals: AbortSignal[] = [];
     fetchAllAnalytics.mockImplementation((signal?: AbortSignal) => {
       if (signal) {
         signals.push(signal);
       }
-      return new Promise(() => {
-        /* pending until aborted */
+      return new Promise((_resolve, reject) => {
+        const onAbort = () => {
+          signal?.removeEventListener('abort', onAbort);
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        };
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        signal?.addEventListener('abort', onAbort);
       });
     });
 
@@ -95,6 +103,8 @@ describe('OverviewPage', () => {
     unmount();
 
     expect(signals[0]?.aborted).toBe(true);
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });
