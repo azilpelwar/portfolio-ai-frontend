@@ -14,10 +14,10 @@ describe('formatIndianCompact (D6 axis ticks only)', () => {
     expect(formatIndianCompact(1234567)).toBe('₹12.3L');
   });
 
-  it('rolls ₹100L over to Cr at the rounding boundary', () => {
-    // 99.5L stays in Lakh; 99.95L rounds to 100L → promote to Cr.
+  it('rolls ₹100L over to ₹1.0Cr at the rounding boundary', () => {
+    // 99.5L stays in Lakh; 99.95L rounds to 100L → promote to ₹1.0Cr.
     expect(formatIndianCompact(9_950_000)).toBe('₹99.5L');
-    expect(formatIndianCompact(9_995_000)).toBe('₹1Cr');
+    expect(formatIndianCompact(9_995_000)).toBe('₹1.0Cr');
     expect(formatIndianCompact(9_995_000)).not.toBe('₹100L');
   });
 

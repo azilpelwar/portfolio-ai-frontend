@@ -149,6 +149,10 @@ describe('TimeSeriesChart backward-compatible defaults', () => {
       tickmarksPriceFormatter: (prices: number[]) => string[];
     };
     expect(localization.tickmarksPriceFormatter([10000])).toEqual(['$10K']);
+    // Adjacent million ticks must not all collapse to $1M (#19).
+    expect(
+      localization.tickmarksPriceFormatter([1_000_000, 1_200_000, 1_400_000]),
+    ).toEqual(['$1M', '$1.2M', '$1.4M']);
   });
 
   it('formats percent valueFormat on axis and price', () => {
@@ -190,6 +194,10 @@ describe('TimeSeriesChart backward-compatible defaults', () => {
     expect(localization.tickmarksPriceFormatter([98355000])).toEqual(['₹9.8Cr']);
     expect(localization.tickmarksPriceFormatter([45000])).toEqual(['₹45,000']);
     expect(localization.tickmarksPriceFormatter([1234567])).toEqual(['₹12.3L']);
+    // ₹100L rolls over to ₹1.0Cr; adjacent ticks stay distinct (#19).
+    expect(
+      localization.tickmarksPriceFormatter([9_950_000, 9_995_000, 12_000_000]),
+    ).toEqual(['₹99.5L', '₹1.0Cr', '₹1.2Cr']);
 
     // Tooltip / price format: full Indian digit grouping
     const priceFormat = (

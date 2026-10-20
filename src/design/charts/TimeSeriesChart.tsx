@@ -9,8 +9,11 @@ import {
   type IChartApi,
 } from 'lightweight-charts';
 import type { NetWorthPoint } from '@/types/analytics';
+import {
+  formatDistinctAxisTicks,
+  formatExactAxisValue,
+} from '@/design/charts/axisTicks';
 import { getChartColors, getTimeSeriesTheme } from '@/design/charts/chartTheme';
-import { formatIndianCompact } from '@/design/charts/indianAxis';
 
 /**
  * TradingView Lightweight Charts area series, themed to CapitalPulse tokens.
@@ -100,9 +103,13 @@ export function TimeSeriesChart({
       handleScroll: false,
       handleScale: false,
       localization: {
+        // Distinct adjacent labels: bump compact precision, else blank dupes.
         tickmarksPriceFormatter: (priceValue: BarPrice[]) =>
-          priceValue.map((price) =>
-            formatAxisValue(price, currency, valueFormat, indianAxis),
+          formatDistinctAxisTicks(
+            priceValue.map((price) => Number(price)),
+            currency,
+            valueFormat,
+            indianAxis,
           ),
       },
     });
@@ -122,7 +129,7 @@ export function TimeSeriesChart({
     const priceFormat = {
       type: 'custom' as const,
       formatter: (price: number) =>
-        formatExactValue(price, currency, valueFormat),
+        formatExactAxisValue(price, currency, valueFormat),
       minMove: valueFormat === 'number' ? 0.0001 : 0.01,
     };
 
@@ -226,67 +233,4 @@ export function TimeSeriesChart({
         : {})}
     />
   );
-}
-
-function formatExactMoney(value: number, currency: string): string {
-  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-      notation: 'standard',
-    }).format(value);
-  } catch {
-    return value.toFixed(2);
-  }
-}
-
-function formatAxisMoney(value: number, currency: string): string {
-  const abs = Math.abs(value);
-  const digits = abs >= 1000 ? 0 : 2;
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      notation: abs >= 10000 ? 'compact' : 'standard',
-      maximumFractionDigits: digits,
-    }).format(value);
-  } catch {
-    return value.toFixed(digits);
-  }
-}
-
-function formatExactValue(
-  value: number,
-  currency: string,
-  valueFormat: 'currency' | 'percent' | 'number',
-): string {
-  if (valueFormat === 'percent') {
-    return `${value.toFixed(2)}%`;
-  }
-  if (valueFormat === 'number') {
-    return value.toFixed(4);
-  }
-  return formatExactMoney(value, currency);
-}
-
-function formatAxisValue(
-  value: number,
-  currency: string,
-  valueFormat: 'currency' | 'percent' | 'number',
-  indianAxis: boolean,
-): string {
-  if (valueFormat === 'percent') {
-    return `${value.toFixed(1)}%`;
-  }
-  if (valueFormat === 'number') {
-    return value.toFixed(4);
-  }
-  // D6: L/Cr compact applies to axis ticks only.
-  if (indianAxis && currency === 'INR') {
-    return formatIndianCompact(value);
-  }
-  return formatAxisMoney(value, currency);
 }
