@@ -79,6 +79,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       segments: [{ kind: 'text', text: WELCOME_TEXT }],
       toolTrace: [],
       requestText: '',
+      attempt: 0,
       createdAt: Date.now(),
     },
   ]);
