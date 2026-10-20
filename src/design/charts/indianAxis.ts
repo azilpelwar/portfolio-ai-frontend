@@ -22,8 +22,9 @@ function formatCompactUnit(
   const scaled = abs / unit;
   const factor = 10 ** fractionDigits;
   const rounded = Math.round(scaled * factor) / factor;
-  // Default (1 digit): drop trailing .0 so ₹1L / ₹1Cr stay compact.
-  // Extra digits (distinct axis ticks): keep the requested precision.
+  // Default (1 digit): drop trailing .0 so ₹1L / ₹1Cr stay compact (Lead: no
+  // decimal on round crore). Extra digits (distinct axis ticks): keep precision
+  // but still strip trailing zeros.
   let text: string;
   if (fractionDigits <= 1) {
     text =
@@ -59,15 +60,13 @@ export function formatIndianCompact(
   }
 
   if (abs < CRORE) {
-    // Promote once the rounded Lakh label would hit 100L (e.g. ₹99.95L → ₹1.0Cr).
+    // Promote once the rounded Lakh label would hit 100L (e.g. ₹99.95L → ₹1Cr).
+    // Higher fractionDigits can keep the value in L (₹99.95L) so adjacent ticks
+    // that both rounded to ₹1Cr at 1 digit can still differ.
     const lakhFactor = 10 ** Math.max(digits, 1);
     const lakhRounded = Math.round((abs / LAKH) * lakhFactor) / lakhFactor;
     if (lakhRounded >= 100) {
-      // Keep one decimal on the promoted Cr label so 100L → ₹1.0Cr stays visible.
-      const crDigits = Math.max(digits, 1);
-      const crRounded =
-        Math.round((abs / CRORE) * 10 ** crDigits) / 10 ** crDigits;
-      return `${sign}₹${crRounded.toFixed(crDigits)}Cr`;
+      return `${sign}${formatCompactUnit(abs, CRORE, 'Cr', digits)}`;
     }
     return `${sign}${formatCompactUnit(abs, LAKH, 'L', digits)}`;
   }

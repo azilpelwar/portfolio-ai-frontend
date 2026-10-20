@@ -194,10 +194,13 @@ describe('TimeSeriesChart backward-compatible defaults', () => {
     expect(localization.tickmarksPriceFormatter([98355000])).toEqual(['₹9.8Cr']);
     expect(localization.tickmarksPriceFormatter([45000])).toEqual(['₹45,000']);
     expect(localization.tickmarksPriceFormatter([1234567])).toEqual(['₹12.3L']);
-    // ₹100L rolls over to ₹1.0Cr; adjacent ticks stay distinct (#19).
+    // ₹100L rolls over to ₹1Cr; adjacent ticks stay distinct (#19).
     expect(
       localization.tickmarksPriceFormatter([9_950_000, 9_995_000, 12_000_000]),
-    ).toEqual(['₹99.5L', '₹1.0Cr', '₹1.2Cr']);
+    ).toEqual(['₹99.5L', '₹1Cr', '₹1.2Cr']);
+    expect(
+      localization.tickmarksPriceFormatter([9_995_000, 10_000_000]),
+    ).toEqual(['₹99.95L', '₹1Cr']);
 
     // Tooltip / price format: full Indian digit grouping
     const priceFormat = (
