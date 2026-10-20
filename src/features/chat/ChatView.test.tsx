@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -364,5 +364,147 @@ describe('ChatView tool trace', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /stop generating/i })).toBeNull();
     });
+  });
+});
+
+describe('ChatView confirm cards', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+    mockMatchMedia();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('pendingActionMulti renders 3 cards after text and before the trace', async () => {
+    renderChat(
+      createMockFetch('pendingActionMulti', { chunking: 'burst', confirm: 'ok' }),
+    );
+    await sendChat('multi');
+
+    await waitFor(() => {
+      expect(screen.getByText(/I prepared a few changes/i)).toBeInTheDocument();
+    });
+
+    const cards = screen.getAllByRole('group');
+    expect(cards).toHaveLength(3);
+
+    const live = document.querySelector('[aria-live="polite"]');
+    expect(live).toBeTruthy();
+    for (const card of cards) {
+      expect(live!.contains(card)).toBe(false);
+    }
+
+    // DOM order: text body → cards → tool trace
+    const textNode = screen.getByText(/I prepared a few changes/i);
+    const firstCard = cards[0]!;
+    const traceToggle = screen.getByRole('button', { name: /Used 1 tool/i });
+    expect(
+      textNode.compareDocumentPosition(firstCard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      firstCard.compareDocumentPosition(traceToggle) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('deciding one card leaves the others pending', async () => {
+    renderChat(
+      createMockFetch('pendingActionMulti', { chunking: 'burst', confirm: 'ok' }),
+    );
+    await sendChat('multi decide');
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('group')).toHaveLength(3);
+    });
+
+    const cards = screen.getAllByRole('group');
+    const firstConfirm = within(cards[0]!).getByRole('button', {
+      name: /^confirm$/i,
+    });
+    await userEvent.click(firstConfirm);
+
+    await waitFor(() => {
+      expect(
+        within(cards[0]!).getByTestId('confirm-status-confirmed'),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      within(cards[1]!).getByRole('button', { name: /^confirm$/i }),
+    ).toBeEnabled();
+    expect(
+      within(cards[2]!).getByRole('button', { name: /^confirm$/i }),
+    ).toBeEnabled();
+  });
+
+  it('Retry of the turn remounts fresh confirm cards', async () => {
+    let call = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      call += 1;
+      if (call === 1) {
+        return createMockFetch('connectionDrop', { chunking: 'burst' })(
+          input,
+          init,
+        );
+      }
+      return createMockFetch('pendingAction', {
+        chunking: 'burst',
+        confirm: 'ok',
+      })(input, init);
+    };
+    renderChat(fetchImpl);
+    await sendChat('retry cards');
+
+    await waitFor(() => {
+      expect(screen.getByText(/connection lost/i)).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/I prepared a change for you to confirm/i),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole('group')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^confirm$/i })).toBeEnabled();
+  });
+
+  it('confirm requests go through the fetchImpl passed to useChat', async () => {
+    const inner = createMockFetch('pendingAction', {
+      chunking: 'burst',
+      confirm: 'ok',
+    });
+    const confirmUrls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      if (url.includes('/chat/confirm')) {
+        confirmUrls.push(url);
+      }
+      return inner(input, init);
+    };
+
+    renderChat(fetchImpl);
+    await sendChat('confirm via fetch');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^confirm$/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('confirm-status-confirmed')).toBeInTheDocument();
+    });
+    expect(confirmUrls.length).toBeGreaterThan(0);
+    expect(confirmUrls[0]).toContain('/chat/confirm');
   });
 });
