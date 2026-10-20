@@ -41,10 +41,27 @@ function renderChat(fetchImpl: typeof fetch) {
   return render(<Harness fetchImpl={fetchImpl} />, { wrapper });
 }
 
+function mockMatchMedia(): void {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 describe('ChatView streaming UI', () => {
   beforeEach(() => {
     vi.useRealTimers();
     Element.prototype.scrollIntoView = vi.fn();
+    mockMatchMedia();
   });
 
   afterEach(() => {
@@ -158,6 +175,194 @@ describe('ChatView streaming UI', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Assistant paused for today')).toBeInTheDocument();
+    });
+  });
+});
+
+async function sendChat(message: string): Promise<void> {
+  await userEvent.type(
+    screen.getByPlaceholderText(/ask me about your portfolio/i),
+    message,
+  );
+  await userEvent.click(screen.getByRole('button', { name: /send/i }));
+}
+
+describe('ChatView tool trace', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+    mockMatchMedia();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders tools scenario with check icon and 42 ms', async () => {
+    renderChat(createMockFetch('tools', { chunking: 'burst' }));
+    await sendChat('tools');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Used 1 tool/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 1 tool/i }));
+    expect(screen.getByText('Reading your holdings: completed in 42 ms')).toBeInTheDocument();
+    expect(screen.getByText('42 ms')).toBeInTheDocument();
+    expect(screen.getByText(/I read your holdings/i)).toBeInTheDocument();
+  });
+
+  it('matches parallelTools by toolCallId with one warning', async () => {
+    renderChat(createMockFetch('parallelTools', { chunking: 'burst' }));
+    await sendChat('parallel');
+
+    await waitFor(() => {
+      expect(screen.getByText(/Holdings loaded/i)).toBeInTheDocument();
+    });
+
+    // Expand collapsed panel after done.
+    await userEvent.click(screen.getByRole('button', { name: /Used 2 tools/i }));
+    expect(screen.getByText('Reading your holdings: completed in 55 ms')).toBeInTheDocument();
+    expect(screen.getByText('Checking exchange rates: failed')).toBeInTheDocument();
+    expect(screen.getByText('55 ms')).toBeInTheDocument();
+    expect(screen.getByText('18 ms')).toBeInTheDocument();
+  });
+
+  it('renders toolLimit with 9 rows and a warning on the 9th', async () => {
+    renderChat(createMockFetch('toolLimit', { chunking: 'burst' }));
+    await sendChat('limit');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Used 9 tools/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 9 tools/i }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(9);
+    expect(screen.getByText(/Searching the help library: failed/i)).toBeInTheDocument();
+  });
+
+  it('shows a spinner for toolRunning and interrupts on Stop', async () => {
+    renderChat(
+      createMockFetch('toolRunning', { chunking: 'lines', delayMs: 10, holdOpen: true }),
+    );
+    await sendChat('running');
+
+    await waitFor(() => {
+      expect(screen.getByText(/Reading your holdings: in progress/i)).toBeInTheDocument();
+    });
+    expect(document.querySelector('.animate-spin')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: /stop generating/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Stopped')).toBeInTheDocument();
+    });
+    const summary = screen.getByRole('button', {
+      name: /Used 1 tool.*didn't finish/i,
+    });
+    expect(summary).toBeInTheDocument();
+    await userEvent.click(summary);
+    expect(screen.getByText(/Reading your holdings: didn't finish/i)).toBeInTheDocument();
+    expect(document.querySelector('.animate-spin')).toBeNull();
+  });
+
+  it('toolDrop shows interrupted + Connection lost; Retry clears old rows', async () => {
+    let call = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      call += 1;
+      if (call === 1) {
+        return createMockFetch('toolDrop', { chunking: 'burst' })(input, init);
+      }
+      return createMockFetch('tools', { chunking: 'burst' })(input, init);
+    };
+    renderChat(fetchImpl);
+    await sendChat('drop');
+
+    await waitFor(() => {
+      expect(screen.getByText(/connection lost/i)).toBeInTheDocument();
+    });
+    const summary = screen.getByRole('button', {
+      name: /Used 1 tool.*didn't finish/i,
+    });
+    await userEvent.click(summary);
+    expect(screen.getByText(/Reading your holdings: didn't finish/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Used 1 tool/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 1 tool/i }));
+    expect(screen.getByText('Reading your holdings: completed in 42 ms')).toBeInTheDocument();
+    expect(screen.queryByText(/didn't finish/i)).toBeNull();
+    expect(screen.queryByText(/Still reading your holdings/i)).toBeNull();
+  });
+
+  it('toolErrorThenText keeps streaming after a warning row', async () => {
+    renderChat(createMockFetch('toolErrorThenText', { chunking: 'burst' }));
+    await sendChat('err then text');
+
+    await waitFor(() => {
+      expect(screen.getByText(/I can still summarize what I know/i)).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 1 tool/i }));
+    expect(screen.getByText('Reading your holdings: failed')).toBeInTheDocument();
+  });
+
+  it('toolOrphanEnd shows the fallback label', async () => {
+    renderChat(createMockFetch('toolOrphanEnd', { chunking: 'burst' }));
+    await sendChat('orphan');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Used 1 tool/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 1 tool/i }));
+    expect(screen.getByText('Working on a step')).toBeInTheDocument();
+    expect(screen.getByText(/Working on a step: completed/i)).toBeInTheDocument();
+  });
+
+  it('toolUnknownStatus renders a warning row', async () => {
+    renderChat(createMockFetch('toolUnknownStatus', { chunking: 'burst' }));
+    await sendChat('unknown status');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Used 1 tool/i })).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 1 tool/i }));
+    expect(screen.getByText('Reading your holdings: failed')).toBeInTheDocument();
+  });
+
+  it('produces the same tool trace for burst and split chunking', async () => {
+    const burstRoot = renderChat(createMockFetch('parallelTools', { chunking: 'burst' }));
+    await sendChat('burst');
+    await waitFor(() => {
+      expect(screen.getByText(/Holdings loaded/i)).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 2 tools/i }));
+    const burstOk = screen.getByText('Reading your holdings: completed in 55 ms').textContent;
+    const burstWarn = screen.getByText('Checking exchange rates: failed').textContent;
+    burstRoot.unmount();
+
+    renderChat(createMockFetch('parallelTools', { chunking: 'split' }));
+    await sendChat('split');
+    await waitFor(() => {
+      expect(screen.getByText(/Holdings loaded/i)).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Used 2 tools/i }));
+    expect(screen.getByText('Reading your holdings: completed in 55 ms').textContent).toBe(
+      burstOk,
+    );
+    expect(screen.getByText('Checking exchange rates: failed').textContent).toBe(burstWarn);
+  });
+
+  it('keeps aria-live=polite on the streaming message text wrapper', async () => {
+    renderChat(createMockFetch('tools', { chunking: 'lines', delayMs: 25 }));
+    await sendChat('live region');
+
+    await waitFor(() => {
+      expect(document.querySelector('[aria-live="polite"]')).toBeTruthy();
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /stop generating/i })).toBeNull();
     });
   });
 });
