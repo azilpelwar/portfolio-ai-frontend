@@ -60,6 +60,24 @@ describe('readNdjson', () => {
     expect(events).toEqual([{ type: 'text_delta', seq: 1, text: 'hello' }]);
   });
 
+  it('cancels the reader when the consumer stops early', async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encode('{"type":"text_delta","seq":1,"text":"a"}\n'));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+
+    const generator = readNdjson(stream);
+    const first = await generator.next();
+    expect(first.value).toEqual({ type: 'text_delta', seq: 1, text: 'a' });
+    await generator.return(undefined);
+    expect(cancelled).toBe(true);
+  });
+
   it('parses several events in one chunk', async () => {
     const chunk =
       '{"type":"meta","seq":0,"conversationId":"c1"}\n' +

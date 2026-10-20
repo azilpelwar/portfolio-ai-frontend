@@ -37,6 +37,10 @@ vi.mock('@/lib/api/auth', () => ({
     Authorization: 'Bearer test-token',
     'Content-Type': 'application/json',
   }),
+  getFreshAuthHeaders: async () => ({
+    Authorization: 'Bearer test-token',
+    'Content-Type': 'application/json',
+  }),
 }));
 
 vi.mock('@/design/charts/TimeSeriesChart', () => ({

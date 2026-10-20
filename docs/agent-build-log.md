@@ -92,7 +92,7 @@ Citation UI (M7), as above.
 
 ## M10 — benchmark line, percent badge, follow-ups
 
-- Commit: `feat(m10): benchmark badge and follow-up chips` (hash recorded after the commit lands).
+- Commit: `934b87c` `feat(m10): benchmark badge and follow-up chips`.
 - `net_worth_vs_benchmark` was already a second series on `TimeSeriesChart` (`secondaryData`) with percent `valueFormat`. Overview is unchanged.
 - Percent series no longer append `(+0.00%)`. A currency move that displays as `$0.00` and `0.00%` is treated as flat, so the badge is hidden. A real currency move whose percent rounds to `0.00%` shows the amount only.
 - The page-2 benchmark footnote is appended when the payload omits it: "Net worth change includes deposits and withdrawals; not a like-for-like return."
@@ -128,11 +128,28 @@ Tests:
 
 Nothing in the milestone. Chip wording is implemented as a proposal, not left out.
 
+## Real backend wiring
+
+- Commit subject: `chore(agent): wire live chat endpoints` on `feat/ai-agent`.
+- `src/features/chat/contract.ts` matches backend `src/agent/contract.ts` field-for-field for stream events, `ChartPayload`, `ActionType`, `stopReason`, and the 409 `ACTION_ALREADY_DECIDED` body (`error.decision`, `error.result`, `resetAt`). Client unions stay open. Conversation and memory types are still page 3 only; the backend file does not publish them.
+- Runtime calls are the real paths: `POST /chat`, `GET /chart`, `POST /chat/confirm`, conversation and memory endpoints. Mocks stay behind tests and the DEV flags `?mockChat=` and `?mockMemories=`.
+- Every `/chat` body already sends `displayCurrency` from `useDisplayCurrency`.
+- Chat, chart, and confirm requests use `getFreshAuthHeaders` (skip the 60s cache) when no test token is injected.
+- `readNdjson` cancels the reader when the consumer stops early, including abort. Test: `cancels the reader when the consumer stops early`.
+- Removed `src/services/ai.ts` and `src/features/chat/buildAiPortfolioPayload.ts`. Nothing in `src/` imported them.
+- Manual script: `docs/e2e-checklist.md`.
+- No new npm dependency.
+
+### Skipped
+
+End-to-end against the live backend. That is Ankur's checklist.
+
 ## Questions for Ankur
 
 - Page 3 does not define citation fields. Assistant text is rendered as-is. No citation UI was added.
 - Page 2 says suggested follow-up chips are chosen by rules from the tools used, but it does not list the chip text. The map in `src/features/chat/followUps.ts` is a proposal. Change the strings there if you want different wording.
-- Backend `src/agent/contract.ts` does not yet publish the M6/M8 list types. Frontend types follow page 3.
+- Backend `src/agent/contract.ts` does not publish the M6/M8 list types. Frontend types follow page 3.
+- `REACT_APP_AI_API_URL` is still required by `validateConfig`, and chat no longer calls it. Say if that check should be removed.
 
 ## Flagged for Ankur
 

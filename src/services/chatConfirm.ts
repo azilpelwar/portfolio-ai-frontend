@@ -9,7 +9,7 @@ import type {
   ConfirmResult,
   ConfirmStatus,
 } from '@/features/chat/contract';
-import { getAuthHeaders } from '@/lib/api/auth';
+import { getFreshAuthHeaders } from '@/lib/api/auth';
 import { getApiUrl } from '@/lib/api/client';
 import { isAbortError } from '@/lib/api/errors';
 
@@ -67,7 +67,7 @@ async function resolveAuthHeaders(
       'Content-Type': 'application/json',
     };
   }
-  return getAuthHeaders();
+  return getFreshAuthHeaders();
 }
 
 async function readJsonBody(response: Response): Promise<unknown | undefined> {

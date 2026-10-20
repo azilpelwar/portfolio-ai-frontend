@@ -10,7 +10,7 @@ export interface HoldingMetrics {
 /**
  * Market-value / P&L metrics using HoldingsTable fallbacks
  * (currentValue || shares*avg, totalInvested || shares*avg).
- * Used by HoldingsTable and buildAiPortfolioPayload (BUG-04).
+ * Used by HoldingsTable.
  */
 export function holdingMetrics(h: Holding): HoldingMetrics {
   const currentValue = h.currentValue || h.shares * h.averagePurchasePrice;

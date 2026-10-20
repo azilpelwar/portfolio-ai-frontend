@@ -60,7 +60,7 @@ function welcomeMessage(): AssistantMessage {
 
 export type UseChatOptions = {
   fetchImpl?: typeof fetch;
-  /** Optional token getter (tests / DEV mock). When omitted, streamChat uses getAuthHeaders(). */
+  /** Optional token getter (tests / DEV mock). When omitted, streamChat uses getFreshAuthHeaders(). */
   getToken?: () => Promise<string | null>;
 };
 

@@ -47,7 +47,9 @@ export type KnownPreStreamErrorCode =
   | 'UNAUTHORIZED'
   | 'CONVERSATION_NOT_FOUND'
   | 'USAGE_LIMIT'
-  | 'CHAT_DISABLED';
+  | 'CHAT_DISABLED'
+  | 'UNKNOWN_SYMBOL'
+  | 'AMBIGUOUS_SYMBOL';
 
 /** Open pre-stream error code: known literals for autocomplete, any string accepted. */
 export type PreStreamErrorCode = KnownPreStreamErrorCode | (string & {});
@@ -91,12 +93,12 @@ export type KnownValueFormat = 'currency' | 'percent';
 
 export type ValueFormat = KnownValueFormat | (string & {});
 
-/** page 3, not yet published by backend */
+/** page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur). */
 export type KnownChartErrorCode = 'INVALID_INPUT' | 'UNKNOWN_SYMBOL';
 
 export type ChartErrorCode = KnownChartErrorCode | (string & {});
 
-/** page 3, not yet published by backend */
+/** page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur). */
 export type GetChartQuery = {
   kind: string;
   range?: string;
@@ -133,7 +135,7 @@ export type SeriesPoint = {
   b?: number;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ChartPayload = {
   chartId: string;
   kind: ChartKind;
@@ -164,20 +166,20 @@ export type ConfirmResult = {
   summary: string;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ConfirmRequest = {
   pendingActionId: string;
   decision: ConfirmDecision;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ConfirmResponse = {
   status: ConfirmStatus;
   /** Present on confirm; null/omitted when cancelled. */
   result: ConfirmResult | null;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type GetChartResponse = {
   chart: ChartPayload;
 };
@@ -196,7 +198,7 @@ export type ApiErrorBody = {
   requestId: string;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type MetaEvent = {
   type: 'meta';
   seq: number;
@@ -211,7 +213,7 @@ export type TextDeltaEvent = {
   text: string;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ToolStartEvent = {
   type: 'tool_start';
   seq: number;
@@ -220,7 +222,7 @@ export type ToolStartEvent = {
   label: string;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ToolEndEvent = {
   type: 'tool_end';
   seq: number;
@@ -230,14 +232,14 @@ export type ToolEndEvent = {
   ms: number;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type ChartEvent = {
   type: 'chart';
   seq: number;
   chart: ChartPayload;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type PendingActionEvent = {
   type: 'pending_action';
   seq: number;
@@ -248,13 +250,13 @@ export type PendingActionEvent = {
   expiresAt: string;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type HeartbeatEvent = {
   type: 'heartbeat';
   seq: number;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type UsageEvent = {
   type: 'usage';
   seq: number;
@@ -263,7 +265,7 @@ export type UsageEvent = {
   costUsd: number;
 };
 
-// page 3, not yet published by backend
+// page 3; matches backend contract.ts. Unions stay open (Flagged for Ankur).
 export type StreamErrorEvent = {
   type: 'error';
   seq: number;
@@ -298,7 +300,7 @@ export type KnownConfirmErrorCode =
 
 /**
  * GET /conversations item (page 3). Backend contract.ts does not publish
- * these shapes yet; fields follow page 3.
+ * conversation or memory list types; these fields follow page 3.
  */
 export type ConversationSummary = {
   id: string;

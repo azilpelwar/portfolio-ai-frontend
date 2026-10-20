@@ -13,6 +13,10 @@ vi.mock('@/lib/api/auth', () => ({
     Authorization: 'Bearer default-token',
     'Content-Type': 'application/json',
   }),
+  getFreshAuthHeaders: async () => ({
+    Authorization: 'Bearer default-token',
+    'Content-Type': 'application/json',
+  }),
 }));
 
 import { postConfirm } from '@/services/chatConfirm';

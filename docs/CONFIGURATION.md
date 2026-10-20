@@ -16,7 +16,7 @@ Vite also loads `.env`, `.env.local`, `.env.[mode]`, `.env.[mode].local`. Prefer
 |----------|----------|---------|-------------|
 | `REACT_APP_CLERK_PUBLISHABLE_KEY` | yes | `src/main.tsx` via `env.clerkPublishableKey` | Clerk publishable key |
 | `REACT_APP_API_BASE_URL` | yes | `src/lib/api/client.ts` (`API_CONFIG.BASE_URL`) | Backend API Gateway **base** URL (e.g. `…/dev`). Resource paths are appended (`/portfolio`, `/broker/…`, etc.) |
-| `REACT_APP_AI_API_URL` | yes | `env.aiApiUrl` → `API_CONFIG.AI_API_URL` → `services/ai.ts` | AI Gateway **base** URL (e.g. `…/dev`). Code appends `/analyze` (`API_CONFIG.ENDPOINTS.ANALYZE`). Do not include `/analyze` in the env value. |
+| `REACT_APP_AI_API_URL` | yes | `validateConfig()` in `src/lib/api/client.ts` | Still required at startup. The old `/analyze` client is gone. Agent chat uses `REACT_APP_API_BASE_URL` (`/chat`, `/chart`, `/chat/confirm`, `/conversations`, `/memories`). |
 | `REACT_APP_PLAID_ENV` | no | Brokers page (`env.plaidEnv`) | `sandbox` \| `development` \| `production`. When `sandbox`, UI shows a sandbox badge |
 
 **Single reader:** only [`src/config/env.ts`](../src/config/env.ts) reads `import.meta.env`. Everything else imports `env` or `API_CONFIG`.
@@ -49,17 +49,21 @@ REACT_APP_PLAID_ENV=sandbox
 - There is **no** `X-User-ID` header. Older docs that mention it are obsolete.
 - Token cache + single 401/403 retry live in `src/lib/api/auth.ts` / `client.ts`.
 
-## AI analyze URL (BUG-09 — standardised)
+## Agent chat
 
-`REACT_APP_AI_API_URL` is the Gateway **base**. [`services/ai.ts`](../src/services/ai.ts) `getAnalyzeUrl()` appends `API_CONFIG.ENDPOINTS.ANALYZE` (`/analyze`).
+Chat calls the main API base (`REACT_APP_API_BASE_URL`):
 
-| Piece | Value |
-|-------|--------|
-| Env | `https://…amazonaws.com/dev` |
-| POST path | `https://…amazonaws.com/dev/analyze` |
-| Chat UI | No editable URL field (BUG-03); Bearer token is never sent to a user-typed host |
+| Call | Path |
+|------|------|
+| Stream | `POST /chat` |
+| Chart | `GET /chart` |
+| Confirm | `POST /chat/confirm` |
+| Conversations | `GET/PATCH/DELETE /conversations` |
+| Memories | `GET/DELETE /memories` |
 
-**Migration note:** If an existing `.env.local` / S3 build still has `…/dev/analyze`, `getAnalyzeUrl()` strips a trailing `/analyze` before appending, so legacy full-path values keep working. Prefer updating env to the base form.
+Each of those requests asks Clerk for a fresh token (`getFreshAuthHeaders`). There is no editable API URL in the chat UI.
+
+`REACT_APP_AI_API_URL` is no longer called. `validateConfig()` still requires it so existing environments keep booting.
 
 ## Scripts & Node
 
@@ -80,7 +84,7 @@ Node: Vite 8 requires `^20.19.0 \|\| >=22.12.0`.
 1. Config errors in chat / console → missing `REACT_APP_API_BASE_URL` or `REACT_APP_AI_API_URL` (`validateConfig()`).
 2. Env change not picked up → restart Vite.
 3. Auth failures → Clerk key missing/wrong; session expired (refresh); check `Authorization` header in DevTools (not `X-User-ID`).
-4. AI 404 → confirm `REACT_APP_AI_API_URL` is the **base** (no `/analyze`); Network tab should show `…/analyze`.
+4. Chat 404 → confirm `REACT_APP_API_BASE_URL` is the API base and the Network tab shows `…/chat`.
 
 ## Git ignore
 

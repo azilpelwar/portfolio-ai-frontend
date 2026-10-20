@@ -2,7 +2,7 @@
  * M0: NDJSON stream reader for POST /chat.
  * useChat (M4) will consume this; keep event typing minimal until backend publishes contract.ts.
  */
-import { getAuthHeaders } from '@/lib/api/auth';
+import { getFreshAuthHeaders } from '@/lib/api/auth';
 import { getApiUrl } from '@/lib/api/client';
 import { isAbortError } from '@/lib/api/errors';
 
@@ -27,7 +27,7 @@ export type StreamChatResult = {
 export type StreamChatOptions = {
   signal?: AbortSignal;
   /**
-   * Optional token getter (tests / DI). When omitted, uses getAuthHeaders()
+   * Optional token getter (tests / DI). When omitted, uses getFreshAuthHeaders()
    * so a Clerk bearer token is obtained for each request.
    */
   getToken?: () => Promise<string | null>;
@@ -181,7 +181,12 @@ export async function* readNdjson(
     }
   } finally {
     signal?.removeEventListener('abort', onAbort);
-    reader.releaseLock();
+    // cancel() releases the lock. releaseLock() after cancel throws.
+    try {
+      await reader.cancel();
+    } catch {
+      // Already cancelled (abort listener) or the stream is closed.
+    }
   }
 }
 
@@ -240,7 +245,7 @@ async function resolveAuthHeaders(
     };
   }
 
-  return getAuthHeaders();
+  return getFreshAuthHeaders();
 }
 
 /**

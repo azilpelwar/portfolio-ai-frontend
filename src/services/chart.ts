@@ -1,8 +1,8 @@
 /**
  * GET /chart client (M4 #16). Same auth / transport options as streamChat.
- * page 3, not yet published by backend.
+ * page 3; matches backend contract.ts.
  */
-import { getAuthHeaders } from '@/lib/api/auth';
+import { getFreshAuthHeaders } from '@/lib/api/auth';
 import { getApiUrl } from '@/lib/api/client';
 import { isAbortError } from '@/lib/api/errors';
 import type { ChartPayload, GetChartQuery } from '@/features/chat/contract';
@@ -80,7 +80,7 @@ async function resolveAuthHeaders(
     };
   }
 
-  return getAuthHeaders();
+  return getFreshAuthHeaders();
 }
 
 function buildQueryString(query: GetChartQuery): string {
