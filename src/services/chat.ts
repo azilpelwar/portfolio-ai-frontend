@@ -31,6 +31,8 @@ export type StreamChatOptions = {
    * so a Clerk bearer token is obtained for each request.
    */
   getToken?: () => Promise<string | null>;
+  /** Optional fetch implementation (tests / mock mode). Defaults to global fetch. */
+  fetchImpl?: typeof fetch;
 };
 
 export class ChatApiError extends Error {
@@ -250,7 +252,7 @@ export async function* streamChat(
   body: ChatRequestBody,
   options: StreamChatOptions = {},
 ): AsyncGenerator<ChatStreamEvent, StreamChatResult, undefined> {
-  const { signal, getToken } = options;
+  const { signal, getToken, fetchImpl = globalThis.fetch } = options;
 
   throwIfAborted(signal);
 
@@ -258,7 +260,7 @@ export async function* streamChat(
 
   let response: Response;
   try {
-    response = await fetch(getApiUrl('/chat'), {
+    response = await fetchImpl(getApiUrl('/chat'), {
       method: 'POST',
       headers,
       body: JSON.stringify(body),

@@ -367,4 +367,23 @@ describe('streamChat', () => {
     expect(events).toHaveLength(5);
     expect(result).toEqual({ receivedDone: true });
   });
+
+  it('uses fetchImpl when provided instead of global fetch', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      mockNdjsonResponse([encode('{"type":"done","seq":0}\n')]),
+    );
+    const globalFetch = vi.fn();
+    globalThis.fetch = globalFetch;
+
+    const { result } = await collect(
+      streamChat(
+        { message: 'via-impl' },
+        { getToken: async () => 'tok', fetchImpl },
+      ),
+    );
+
+    expect(result).toEqual({ receivedDone: true });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(globalFetch).not.toHaveBeenCalled();
+  });
 });
