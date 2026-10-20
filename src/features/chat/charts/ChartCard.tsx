@@ -100,7 +100,7 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
               aria-label="Currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="bg-cp-canvas border border-cp-border rounded-cp px-2 py-1 text-cp-text text-[13px] focus:outline-none focus:ring-2 focus:ring-primary-300"
+              className="min-h-11 bg-cp-canvas border border-cp-border rounded-cp px-2 py-1 text-cp-text text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
             >
               {keys.map((key) => (
                 <option key={key} value={key}>
@@ -129,7 +129,7 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
                   onClick={() => {
                     void selectRange(range);
                   }}
-                  className={`px-2.5 py-1 text-[12px] rounded-cp border transition-colors focus:outline-none focus:ring-2 focus:ring-primary-300 ${
+                  className={`min-h-11 px-2.5 py-1 text-[12px] rounded-cp border motion-safe:transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 ${
                     pressed
                       ? 'bg-cp-accent text-white border-cp-accent'
                       : 'bg-cp-canvas text-cp-muted border-cp-border hover:text-cp-text'
@@ -141,7 +141,7 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
                         name="spinner"
                         size={12}
                         color="currentColor"
-                        className="animate-spin"
+                        className="motion-safe:animate-spin"
                       />
                       {range}
                     </span>
@@ -156,7 +156,11 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
       </div>
 
       <div className="min-w-0 max-w-full">
-        <ChartRenderBoundary chart={chart}>
+        {/* Key by chart identity + range so a later good range recovers from a render error (#22). */}
+        <ChartRenderBoundary
+          key={`${chart.chartId}:${chart.range ?? ''}`}
+          chart={chart}
+        >
           <ChartBody chart={chart} currency={currency} />
         </ChartRenderBoundary>
       </div>

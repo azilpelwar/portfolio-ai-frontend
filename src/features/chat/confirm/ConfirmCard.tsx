@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { ConfirmRequest } from '@/features/chat/contract';
 import {
@@ -14,6 +14,15 @@ import type { ConfirmCallResult } from '@/services/chatConfirm';
 import { AppIcon, type AppIconName } from '@/design/Icons';
 import { getPalette } from '@/design/tokens';
 import { useSystemTheme } from '@/hooks/useSystemTheme';
+
+function isTerminalState(state: ConfirmCardState): boolean {
+  return (
+    state === 'confirmed' ||
+    state === 'cancelled' ||
+    state === 'expired' ||
+    state === 'failed'
+  );
+}
 
 export type ConfirmCardProps = {
   pendingActionId: string;
@@ -72,6 +81,11 @@ export function ConfirmCard({
 
   const titleId = useId();
   const descId = useId();
+  const statusLineRef = useRef<HTMLElement | null>(null);
+  const setStatusLineRef = (node: HTMLElement | null): void => {
+    statusLineRef.current = node;
+  };
+  const prevStateRef = useRef<ConfirmCardState | null>(null);
   const [theme] = useSystemTheme();
   const palette = getPalette(theme);
 
@@ -96,13 +110,37 @@ export function ConfirmCard({
   const cancelLabel =
     busy && card.sentDecision === 'cancel' ? 'Cancelling…' : 'Cancel';
 
+  // After a decision, move focus off the now-disabled button (#23).
+  useEffect(() => {
+    const prev = prevStateRef.current;
+    prevStateRef.current = card.state;
+    if (prev === null || prev === card.state) {
+      return;
+    }
+    if (!isTerminalState(card.state) && card.state !== 'pending') {
+      return;
+    }
+    if (isTerminalState(card.state) || card.needsSignIn) {
+      requestAnimationFrame(() => {
+        if (statusLineRef.current) {
+          statusLineRef.current.focus();
+          return;
+        }
+        const composer = document.querySelector<HTMLElement>(
+          'textarea[aria-label="Message"]',
+        );
+        composer?.focus();
+      });
+    }
+  }, [card.state, card.needsSignIn]);
+
   return (
     <section
       role="group"
       aria-labelledby={titleId}
       aria-describedby={descId}
       aria-busy={busy || undefined}
-      className="mt-3 rounded-cp border border-cp-border bg-cp-canvas px-3 py-3 sm:px-4"
+      className="mt-3 rounded-cp border border-cp-border bg-cp-canvas px-3 py-3 sm:px-4 min-w-0 max-w-full"
       data-pending-action-id={pendingActionId}
     >
       <h3
@@ -134,7 +172,9 @@ export function ConfirmCard({
 
       {icon ? (
         <div
-          className="mt-3 flex items-start gap-2 text-[15px] text-cp-text"
+          ref={setStatusLineRef}
+          tabIndex={-1}
+          className="mt-3 flex items-start gap-2 text-[15px] text-cp-text outline-none focus-visible:ring-2 focus-visible:ring-primary-300 rounded-sm"
           data-testid={`confirm-status-${card.state}`}
         >
           <AppIcon
@@ -147,7 +187,11 @@ export function ConfirmCard({
       ) : null}
 
       {card.needsSignIn ? (
-        <p className="mt-2 text-sm text-cp-muted">
+        <p
+          ref={!icon ? setStatusLineRef : undefined}
+          tabIndex={-1}
+          className="mt-2 text-sm text-cp-muted outline-none focus-visible:ring-2 focus-visible:ring-primary-300 rounded-sm"
+        >
           Your session has expired.{' '}
           <Link
             to="/login"
@@ -173,7 +217,7 @@ export function ConfirmCard({
                   name="spinner"
                   size={16}
                   color="currentColor"
-                  className="animate-spin"
+                  className="motion-safe:animate-spin"
                 />
               ) : null}
               {confirmLabel}
@@ -190,7 +234,7 @@ export function ConfirmCard({
                   name="spinner"
                   size={16}
                   color="currentColor"
-                  className="animate-spin"
+                  className="motion-safe:animate-spin"
                 />
               ) : null}
               {cancelLabel}

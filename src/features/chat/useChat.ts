@@ -34,8 +34,11 @@ import {
   postConfirm,
   type ConfirmCallResult,
 } from '@/services/chatConfirm';
+import { prefersReducedMotion } from '@/features/chat/useReducedMotion';
 
 const MAX_MESSAGE_LENGTH = 4000;
+/** Auto-scroll when the user is within this many px of the bottom (D8). */
+const NEAR_BOTTOM_PX = 120;
 
 const WELCOME_TEXT =
   "Hi! I'm your AI portfolio assistant. I can analyze your investments across USD, CAD, and INR currencies. Try asking me about your portfolio performance or investment insights!";
@@ -105,6 +108,9 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const messagesRef = useRef(messages);
   const fetchImplRef = useRef(options.fetchImpl);
   const getTokenRef = useRef(options.getToken);
+  /** Force scroll after the user sends / retries (D8). */
+  const forceScrollRef = useRef(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -119,7 +125,32 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   }, [options.getToken]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const end = messagesEndRef.current;
+    if (!end || !mountedRef.current) {
+      return;
+    }
+
+    const scroller = end.parentElement?.parentElement;
+    const force = forceScrollRef.current;
+    forceScrollRef.current = false;
+
+    if (!force && scroller) {
+      const distance =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      if (distance > NEAR_BOTTOM_PX) {
+        return;
+      }
+    }
+
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    end.scrollIntoView({ behavior });
   }, [messages, isStreaming]);
 
   useEffect(() => {
@@ -300,6 +331,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       }
 
       inFlightRef.current = true;
+      forceScrollRef.current = true;
 
       setInputError(null);
       setNotice(null);
@@ -349,6 +381,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       if (!assistant || !assistant.requestText) return;
 
       inFlightRef.current = true;
+      forceScrollRef.current = true;
 
       const reset = resetAssistantForRetry(assistant);
       setMessages((prev) =>
