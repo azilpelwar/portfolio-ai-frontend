@@ -4,6 +4,7 @@ import { getPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
 import type { ChartPayload } from '@/features/chat/contract';
 import { ChartBody } from '@/features/chat/charts/ChartBody';
+import { ChartRenderBoundary } from '@/features/chat/charts/ChartRenderBoundary';
 import {
   chartSummary,
   formatChartDelta,
@@ -37,7 +38,9 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
   const keys = seriesKeys(chart);
   const showCurrency = keys.length > 1;
   const showRange =
-    chart.type === 'line' && chart.range != null && chart.rangeOptions.length > 0;
+    chart.type === 'line' &&
+    chart.range != null &&
+    (chart.rangeOptions?.length ?? 0) > 0;
   const loading = status === 'loading';
   const footnotes = chart.footnotes ?? [];
   // role=status announces when this text changes (successful range switch).
@@ -153,7 +156,9 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
       </div>
 
       <div className="min-w-0 max-w-full">
-        <ChartBody chart={chart} currency={currency} />
+        <ChartRenderBoundary chart={chart}>
+          <ChartBody chart={chart} currency={currency} />
+        </ChartRenderBoundary>
       </div>
 
       {status === 'error' && error ? (

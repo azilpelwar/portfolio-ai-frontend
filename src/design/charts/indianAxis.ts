@@ -40,6 +40,11 @@ export function formatIndianCompact(value: number): string {
   }
 
   if (abs < CRORE) {
+    // Promote once the rounded Lakh label would hit 100L (e.g. ₹99.95L → ₹1.0Cr).
+    const lakhRounded = Math.round((abs / LAKH) * 10) / 10;
+    if (lakhRounded >= 100) {
+      return `${sign}${formatCompactUnit(abs, CRORE, 'Cr')}`;
+    }
     return `${sign}${formatCompactUnit(abs, LAKH, 'L')}`;
   }
 
