@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import GmailConnectionCard from '@/features/bank/GmailConnectionCard';
 import type { GmailStatus } from '@/types/bank';
 

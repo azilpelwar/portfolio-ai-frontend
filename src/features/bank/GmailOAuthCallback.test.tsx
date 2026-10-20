@@ -14,17 +14,16 @@ describe('GmailOAuthCallback', () => {
   const originalLocation = window.location;
   const originalOpener = window.opener;
   let postMessage: ReturnType<typeof vi.fn>;
-  let close: ReturnType<typeof vi.fn>;
+  let closeSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     completeGmailOAuth.mockReset();
     postMessage = vi.fn();
-    close = vi.fn();
     Object.defineProperty(window, 'opener', {
       configurable: true,
       value: { postMessage },
     });
-    vi.spyOn(window, 'close').mockImplementation(close);
+    closeSpy = vi.spyOn(window, 'close').mockImplementation(() => undefined);
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
@@ -68,7 +67,7 @@ describe('GmailOAuthCallback', () => {
     );
 
     await vi.advanceTimersByTimeAsync(1500);
-    expect(close).toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalled();
   });
 
   it('notifies the opener when OAuth params are missing', async () => {

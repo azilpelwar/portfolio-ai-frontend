@@ -19,7 +19,10 @@ vi.mock('@/services/bank', () => ({
   },
 }));
 
-const headers: AuthHeaders = { Authorization: 'Bearer test' };
+const headers: AuthHeaders = {
+  Authorization: 'Bearer test',
+  'Content-Type': 'application/json',
+};
 
 const connectedStatus: GmailStatus = {
   connected: true,
