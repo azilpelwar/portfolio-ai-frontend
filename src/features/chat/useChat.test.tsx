@@ -143,6 +143,8 @@ describe('useChat', () => {
       expect(assistantPlainText(assistant).length).toBeGreaterThan(0);
     });
 
+    const textAtStop = assistantPlainText(lastAssistant(result.current.messages));
+
     act(() => {
       result.current.stop();
     });
@@ -156,8 +158,146 @@ describe('useChat', () => {
     const assistant = lastAssistant(result.current.messages);
     expect(assistant.status).toBe('stopped');
     expect(assistant.notice).toBe('Stopped');
-    expect(assistantPlainText(assistant).length).toBeGreaterThan(0);
+    expect(assistant.stopReason).toBeUndefined();
+    expect(assistantPlainText(assistant)).toBe(textAtStop);
     expect(result.current.notice).toBeNull();
+  });
+
+  it('two rapid sendMessage calls start only one stream', async () => {
+    const bodies: unknown[] = [];
+    const inner = createMockFetch('text', { chunking: 'lines', delayMs: 15 });
+    const fetchImpl: typeof fetch = async (input, init) => {
+      bodies.push(JSON.parse(String(init?.body ?? '{}')));
+      return inner(input, init);
+    };
+
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    await act(async () => {
+      const first = result.current.sendMessage('one');
+      const second = result.current.sendMessage('two');
+      await Promise.all([first, second]);
+    });
+
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ message: 'one' });
+
+    const assistants = result.current.messages.filter(
+      (message): message is AssistantMessage => message.role === 'assistant',
+    );
+    // welcome + one streamed reply — none stuck in streaming
+    expect(assistants.every((message) => message.status !== 'streaming')).toBe(true);
+    expect(assistants.filter((message) => message.status === 'done').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('aborted turn cleanup cannot clear a newer turn', async () => {
+    let releaseFirstRead: (() => void) | null = null;
+    let firstSignal: AbortSignal | undefined;
+    const bodies: string[] = [];
+
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { message: string };
+      bodies.push(body.message);
+      const signal = init?.signal ?? undefined;
+
+      if (bodies.length === 1) {
+        firstSignal = signal;
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            const encoder = new TextEncoder();
+            controller.enqueue(
+              encoder.encode(
+                '{"type":"meta","seq":1,"conversationId":"c-old","messageId":"m-old","model":"mock"}\n',
+              ),
+            );
+            controller.enqueue(
+              encoder.encode('{"type":"text_delta","seq":2,"text":"old partial"}\n'),
+            );
+            // Hang until the test releases after turn 2 has started.
+            void new Promise<void>((resolve) => {
+              releaseFirstRead = resolve;
+            }).then(() => {
+              if (signal?.aborted) {
+                controller.error(new DOMException('The operation was aborted.', 'AbortError'));
+                return;
+              }
+              controller.close();
+            });
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'application/x-ndjson' },
+        });
+      }
+
+      // Slow progressive stream so turn 2 is still in-flight when turn 1 cleans up.
+      return createMockFetch('text', { chunking: 'lines', delayMs: 40 })(
+        _input,
+        init,
+      );
+    };
+
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    let firstSend!: Promise<void>;
+    act(() => {
+      firstSend = result.current.sendMessage('turn-one');
+    });
+
+    await waitFor(() => {
+      expect(assistantPlainText(lastAssistant(result.current.messages))).toContain('old partial');
+    });
+    expect(result.current.isStreaming).toBe(true);
+
+    // Same tick: stop frees the in-flight guard and turn 2 replaces abortRef
+    // before turn 1's catch/finally run — late cleanup must not clear turn 2.
+    let secondSend!: Promise<void>;
+    act(() => {
+      result.current.stop();
+      secondSend = result.current.sendMessage('turn-two');
+    });
+
+    await waitFor(() => {
+      expect(bodies).toContain('turn-two');
+      expect(result.current.isStreaming).toBe(true);
+    });
+
+    // Finish turn 1's hung body (abort already signaled).
+    act(() => {
+      releaseFirstRead?.();
+    });
+    await act(async () => {
+      await firstSend;
+    });
+
+    // Turn 1's finally must not have cleared the newer run.
+    expect(result.current.isStreaming).toBe(true);
+    const midAssistants = result.current.messages.filter(
+      (message): message is AssistantMessage =>
+        message.role === 'assistant' && message.id !== 'welcome',
+    );
+    expect(midAssistants[0]?.status).toBe('stopped');
+    expect(midAssistants[1]?.status).toBe('streaming');
+
+    await act(async () => {
+      await secondSend;
+    });
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+
+    const assistants = result.current.messages.filter(
+      (message): message is AssistantMessage =>
+        message.role === 'assistant' && message.id !== 'welcome',
+    );
+    expect(assistants).toHaveLength(2);
+    expect(assistants[0]?.status).toBe('stopped');
+    expect(assistantPlainText(assistants[0]!)).toContain('old partial');
+    expect(assistants[1]?.status).toBe('done');
+    expect(assistantPlainText(assistants[1]!)).toContain('Portfolio snapshot');
+    expect(firstSignal?.aborted).toBe(true);
+    expect(bodies).toEqual(['turn-one', 'turn-two']);
   });
 
   it('connectionDrop shows Connection lost and Retry resends the same message', async () => {
