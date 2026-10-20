@@ -5,26 +5,22 @@ import { useChat } from '@/features/chat/useChat';
 
 export function ChatPage() {
   const [searchParams] = useSearchParams();
+  // Read the param only in DEV so production builds drop mock wiring.
+  const mockParam = import.meta.env.DEV ? searchParams.get('mockChat') : null;
   const [fetchImpl, setFetchImpl] = useState<typeof fetch | undefined>(undefined);
 
   useEffect(() => {
     // Gated on DEV so production builds tree-shake mock mode out.
-    if (!import.meta.env.DEV) {
+    if (!import.meta.env.DEV || !mockParam) {
       return;
     }
 
     let cancelled = false;
-    const raw = searchParams.get('mockChat');
-    if (!raw) {
-      setFetchImpl(undefined);
-      return;
-    }
 
     void import('@/features/chat/mocks/mockFetch').then((mod) => {
       if (cancelled) return;
-      const target = mod.parseMockChatParam(raw);
+      const target = mod.parseMockChatParam(mockParam);
       if (!target) {
-        setFetchImpl(undefined);
         return;
       }
       setFetchImpl(
@@ -35,9 +31,9 @@ export function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [searchParams]);
+  }, [mockParam]);
 
-  const chat = useChat(fetchImpl ? { fetchImpl } : {});
+  const chat = useChat(mockParam && fetchImpl ? { fetchImpl } : {});
   return <ChatView {...chat} />;
 }
 

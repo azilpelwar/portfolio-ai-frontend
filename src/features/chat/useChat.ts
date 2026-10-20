@@ -69,7 +69,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const { displayCurrency: hookCurrency } = useDisplayCurrency();
   const displayCurrency = toDisplayCurrency(hookCurrency);
 
-  const [messages, setMessages] = useState<ChatUiMessage[]>([
+  const [messages, setMessages] = useState<ChatUiMessage[]>(() => [
     {
       id: 'welcome',
       role: 'assistant',
@@ -90,9 +90,15 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const abortRef = useRef<AbortController | null>(null);
   const turnRef = useRef<ChatTurnState | null>(null);
   const messagesRef = useRef(messages);
-  messagesRef.current = messages;
   const fetchImplRef = useRef(options.fetchImpl);
-  fetchImplRef.current = options.fetchImpl;
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  useEffect(() => {
+    fetchImplRef.current = options.fetchImpl;
+  }, [options.fetchImpl]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

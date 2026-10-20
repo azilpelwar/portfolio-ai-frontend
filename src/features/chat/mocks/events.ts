@@ -1,5 +1,6 @@
 import type {
   DoneEvent,
+  MetaEvent,
   StreamErrorCode,
   StreamEvent,
 } from '@/features/chat/contract';
@@ -26,7 +27,7 @@ export const TOOL_LABELS = {
   search_knowledge: 'Searching the help library',
 } as const;
 
-const META: StreamEvent = {
+const META: MetaEvent = {
   type: 'meta',
   seq: 1,
   conversationId: 'conv-mock-0001',
@@ -279,7 +280,13 @@ export function pendingActionUnknown(nowMs: number = Date.now()): StreamEvent[] 
     expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
   });
   return [
-    { ...META, messageId: 'msg-mock-unknown-action' },
+    {
+      type: 'meta',
+      seq: 1,
+      conversationId: 'conv-mock-0001',
+      messageId: 'msg-mock-unknown-action',
+      model: 'mock-model',
+    },
     {
       type: 'pending_action',
       seq: 2,
