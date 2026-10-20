@@ -7,6 +7,9 @@ export function ChatPage() {
   const [searchParams] = useSearchParams();
   // Read the param only in DEV so production builds drop mock wiring.
   const mockParam = import.meta.env.DEV ? searchParams.get('mockChat') : null;
+  const mockConfirmParam = import.meta.env.DEV
+    ? searchParams.get('mockConfirm')
+    : null;
   const [fetchImpl, setFetchImpl] = useState<typeof fetch | undefined>(undefined);
 
   useEffect(() => {
@@ -23,15 +26,21 @@ export function ChatPage() {
       if (!target) {
         return;
       }
+      const confirm =
+        mod.parseMockConfirmParam(mockConfirmParam ?? '') ?? 'ok';
       setFetchImpl(
-        mod.createMockFetch(target, { chunking: 'lines', delayMs: 40 }),
+        mod.createMockFetch(target, {
+          chunking: 'lines',
+          delayMs: 40,
+          confirm,
+        }),
       );
     });
 
     return () => {
       cancelled = true;
     };
-  }, [mockParam]);
+  }, [mockParam, mockConfirmParam]);
 
   const chat = useChat(
     mockParam && fetchImpl

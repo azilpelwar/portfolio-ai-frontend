@@ -22,7 +22,7 @@ import {
   type ChatUiMessage,
   type UserMessage,
 } from '@/features/chat/chatState';
-import type { DisplayCurrency } from '@/features/chat/contract';
+import type { ConfirmRequest, DisplayCurrency } from '@/features/chat/contract';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { isAbortError } from '@/lib/api/errors';
 import {
@@ -30,6 +30,10 @@ import {
   streamChat,
   type ChatStreamEvent,
 } from '@/services/chat';
+import {
+  postConfirm,
+  type ConfirmCallResult,
+} from '@/services/chatConfirm';
 
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -54,6 +58,11 @@ export type UseChatResult = {
   inputError: string | null;
   notice: ChatNotice | null;
   dismissNotice: () => void;
+  /** POST /chat/confirm via the same fetchImpl / getToken as the stream (D10). */
+  decideAction: (
+    req: ConfirmRequest,
+    signal: AbortSignal,
+  ) => Promise<ConfirmCallResult>;
 };
 
 function toDisplayCurrency(value: string): DisplayCurrency {
@@ -356,6 +365,20 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     [runStream],
   );
 
+  const decideAction = useCallback(
+    async (
+      req: ConfirmRequest,
+      signal: AbortSignal,
+    ): Promise<ConfirmCallResult> => {
+      return postConfirm(req, {
+        signal,
+        fetchImpl: fetchImplRef.current,
+        getToken: getTokenRef.current,
+      });
+    },
+    [],
+  );
+
   return {
     messages,
     inputMessage,
@@ -368,6 +391,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     inputError,
     notice,
     dismissNotice,
+    decideAction,
   };
 }
 

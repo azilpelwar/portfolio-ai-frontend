@@ -2,6 +2,8 @@ import type { ChangeEvent, KeyboardEvent, RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { ChatNotice } from '@/features/chat/chatErrors';
 import type { AssistantMessage, ChatUiMessage } from '@/features/chat/chatState';
+import { ConfirmCard } from '@/features/chat/confirm/ConfirmCard';
+import type { DecideAction } from '@/features/chat/confirm/useConfirmCard';
 import { Markdown } from '@/features/chat/markdown/Markdown';
 import { ToolTracePanel } from '@/features/chat/trace/ToolTracePanel';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
@@ -29,6 +31,7 @@ export interface ChatViewProps {
   retry: (assistantId: string) => void;
   inputError: string | null;
   notice: ChatNotice | null;
+  decideAction: DecideAction;
 }
 
 function hasRenderableText(message: AssistantMessage): boolean {
@@ -133,6 +136,7 @@ export function ChatView({
   retry,
   inputError,
   notice,
+  decideAction,
 }: ChatViewProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -196,6 +200,21 @@ export function ChatView({
                     <div {...(isLive ? { 'aria-live': 'polite' as const } : {})}>
                       <AssistantBody message={message} />
                     </div>
+                    {/* Confirm cards sit outside aria-live (D9), below text, above tool trace. */}
+                    {message.segments
+                      .filter((segment) => segment.kind === 'pending_action')
+                      .map((segment) =>
+                        segment.kind === 'pending_action' ? (
+                          <ConfirmCard
+                            key={`${message.id}:${message.attempt}:${segment.pendingActionId}`}
+                            pendingActionId={segment.pendingActionId}
+                            actionType={segment.actionType}
+                            summary={segment.summary}
+                            expiresAt={segment.expiresAt}
+                            onDecide={decideAction}
+                          />
+                        ) : null,
+                      )}
                     {message.toolTrace.length > 0 ? (
                       <ToolTracePanel
                         key={attemptKey}
