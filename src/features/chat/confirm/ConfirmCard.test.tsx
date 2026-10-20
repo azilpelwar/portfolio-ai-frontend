@@ -371,6 +371,176 @@ describe('ConfirmCard', () => {
     });
 
     expect(screen.getByTestId('confirm-status-expired')).toBeInTheDocument();
+    // Flush the rAF / setTimeout(0) focus move so this fails on the old
+    // "always restore focus" behaviour (B4).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('does not steal focus on client timeout when focus is outside (B4)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onDecide = vi.fn(async (_req, signal: AbortSignal) => {
+      return new Promise<{ kind: 'aborted' }>((resolve) => {
+        const onAbort = () => {
+          signal.removeEventListener('abort', onAbort);
+          resolve({ kind: 'aborted' });
+        };
+        if (signal.aborted) {
+          resolve({ kind: 'aborted' });
+          return;
+        }
+        signal.addEventListener('abort', onAbort);
+      });
+    });
+
+    render(
+      <>
+        <textarea aria-label="Outside composer" defaultValue="" />
+        <ConfirmCard
+          pendingActionId="pa-timeout-focus"
+          actionType="add_to_watchlist"
+          summary="Add DEMO to your watchlist so you can track it later."
+          expiresAt={new Date(Date.now() + 600_000).toISOString()}
+          onDecide={onDecide}
+          timeoutMs={500}
+        />
+      </>,
+      { wrapper },
+    );
+
+    const confirmBtn = screen.getByRole('button', { name: /^confirm$/i });
+    await userEvent.click(confirmBtn);
+
+    const outside = screen.getByLabelText('Outside composer');
+    outside.focus();
+    expect(document.activeElement).toBe(outside);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('confirm-status-failed')).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('deciding one card does not steal focus from another (B4)', async () => {
+    let resolveA:
+      | ((value: {
+          kind: 'ok';
+          status: 'confirmed';
+          result: { outcome: 'added'; summary: string };
+        }) => void)
+      | null = null;
+
+    render(
+      <>
+        <ConfirmCard
+          pendingActionId="pa-multi-a"
+          actionType="add_to_watchlist"
+          summary="Card A summary for multi-focus."
+          expiresAt={new Date(Date.now() + 600_000).toISOString()}
+          onDecide={() =>
+            new Promise((resolve) => {
+              resolveA = resolve;
+            })
+          }
+        />
+        <ConfirmCard
+          pendingActionId="pa-multi-b"
+          actionType="remove_from_watchlist"
+          summary="Card B summary for multi-focus."
+          expiresAt={new Date(Date.now() + 600_000).toISOString()}
+          onDecide={async () => ({ kind: 'failed' })}
+        />
+      </>,
+      { wrapper },
+    );
+
+    const cardA = screen.getByText(/Card A summary/i).closest('section')!;
+    const cardB = screen.getByText(/Card B summary/i).closest('section')!;
+    const confirmA = within(cardA).getByRole('button', { name: /^confirm$/i });
+    const confirmB = within(cardB).getByRole('button', { name: /^confirm$/i });
+
+    await userEvent.click(confirmA);
+    confirmB.focus();
+    expect(document.activeElement).toBe(confirmB);
+
+    await act(async () => {
+      resolveA?.({
+        kind: 'ok',
+        status: 'confirmed',
+        result: { outcome: 'added', summary: 'Added from card A.' },
+      });
+    });
+
+    await waitFor(() => {
+      expect(
+        within(cardA).getByTestId('confirm-status-confirmed'),
+      ).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(document.activeElement).toBe(confirmB);
+  });
+
+  it('multiple cards expiring leave outside focus alone (B4)', async () => {
+    vi.useFakeTimers();
+    const start = 2_000_000;
+    const now = vi.fn(() => start);
+
+    render(
+      <>
+        <textarea aria-label="Outside composer" defaultValue="" />
+        <ConfirmCard
+          pendingActionId="pa-multi-expire-1"
+          actionType="add_to_watchlist"
+          summary="Expire card one."
+          expiresAt={new Date(start + 1_000).toISOString()}
+          onDecide={async () => ({ kind: 'failed' })}
+          now={now}
+        />
+        <ConfirmCard
+          pendingActionId="pa-multi-expire-2"
+          actionType="add_to_watchlist"
+          summary="Expire card two."
+          expiresAt={new Date(start + 2_000).toISOString()}
+          onDecide={async () => ({ kind: 'failed' })}
+          now={now}
+        />
+        <ConfirmCard
+          pendingActionId="pa-multi-expire-3"
+          actionType="add_to_watchlist"
+          summary="Expire card three."
+          expiresAt={new Date(start + 3_000).toISOString()}
+          onDecide={async () => ({ kind: 'failed' })}
+          now={now}
+        />
+      </>,
+      { wrapper },
+    );
+
+    const outside = screen.getByLabelText('Outside composer');
+    outside.focus();
+
+    now.mockReturnValue(start + 5_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+
+    expect(screen.getAllByTestId('confirm-status-expired')).toHaveLength(3);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
     expect(document.activeElement).toBe(outside);
   });
 
