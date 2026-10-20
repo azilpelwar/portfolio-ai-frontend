@@ -3,6 +3,7 @@ import type { StreamEvent } from '@/features/chat/contract';
 import {
   ALL_SCENARIO_NAMES,
   getScenarioEvents,
+  SCENARIOS_WITHOUT_DONE,
   type NamedScenario,
 } from '@/features/chat/mocks/events';
 
@@ -36,7 +37,7 @@ function assertOrdering(name: NamedScenario, events: StreamEvent[]): void {
     .map((event, index) => (event.type === 'done' ? index : -1))
     .filter((index) => index >= 0);
 
-  if (name === 'connectionDrop') {
+  if (SCENARIOS_WITHOUT_DONE.has(name)) {
     expect(doneIndexes).toHaveLength(0);
     expect(usageIndexes).toHaveLength(0);
     return;

@@ -41,6 +41,11 @@ export type CreateMockFetchOptions = {
   chunking?: MockChunking;
   delayMs?: number;
   requestId?: string;
+  /**
+   * When true, after the last event the stream stays open until AbortSignal
+   * aborts. `?mockChat=toolRunning` implies this.
+   */
+  holdOpen?: boolean;
 };
 
 const encoder = new TextEncoder();
@@ -63,6 +68,27 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       reject(new DOMException('The operation was aborted.', 'AbortError'));
     };
     signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/** Resolve only when the signal aborts (no timers). */
+function waitForAbort(signal?: AbortSignal): Promise<void> {
+  return new Promise((_resolve, reject) => {
+    if (!signal) {
+      // No signal: stay open forever (tests always pass AbortSignal via fetch).
+      return;
+    }
+    if (signal.aborted) {
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+      return;
+    }
+    signal.addEventListener(
+      'abort',
+      () => {
+        reject(new DOMException('The operation was aborted.', 'AbortError'));
+      },
+      { once: true },
+    );
   });
 }
 
@@ -93,10 +119,16 @@ function buildChunks(ndjson: string, chunking: MockChunking): Uint8Array[] {
 
 function createNdjsonStream(
   events: StreamEvent[],
-  options: { chunking: MockChunking; delayMs: number; signal?: AbortSignal },
+  options: {
+    chunking: MockChunking;
+    delayMs: number;
+    signal?: AbortSignal;
+    holdOpen: boolean;
+  },
 ): ReadableStream<Uint8Array> {
   const chunks = buildChunks(serializeEvents(events), options.chunking);
   let index = 0;
+  let holding = false;
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -105,6 +137,17 @@ function createNdjsonStream(
         return;
       }
       if (index >= chunks.length) {
+        if (options.holdOpen) {
+          holding = true;
+          try {
+            await waitForAbort(options.signal);
+          } catch (error: unknown) {
+            controller.error(error);
+            return;
+          }
+          controller.close();
+          return;
+        }
         controller.close();
         return;
       }
@@ -122,7 +165,8 @@ function createNdjsonStream(
       index += 1;
     },
     cancel() {
-      /* honour abort by allowing the reader to stop */
+      // AbortSignal rejection in pull/holdOpen cleans up; no timers while holding.
+      void holding;
     },
   });
 }
@@ -175,6 +219,10 @@ export function createMockFetch(
   const chunking = options.chunking ?? 'lines';
   const delayMs = options.delayMs ?? 0;
   const requestId = options.requestId ?? 'req-mock-1';
+  // ?mockChat=toolRunning implies holdOpen; tests may also pass it explicitly.
+  const holdOpen =
+    options.holdOpen ??
+    (scenarioOrError === 'toolRunning');
 
   const mockFetch: typeof fetch = async (_input, init) => {
     const signal = init?.signal ?? undefined;
@@ -217,7 +265,12 @@ export function createMockFetch(
       );
     }
 
-    const body = createNdjsonStream(resolved, { chunking, delayMs, signal });
+    const body = createNdjsonStream(resolved, {
+      chunking,
+      delayMs,
+      signal,
+      holdOpen,
+    });
     return new Response(body, {
       status: 200,
       headers: { 'Content-Type': 'application/x-ndjson' },
