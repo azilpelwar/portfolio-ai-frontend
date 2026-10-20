@@ -396,6 +396,66 @@ describe('ChatView inline charts', () => {
     vi.useRealTimers();
   });
 
+  it('renders the chart-error fallback in stream order when chartId/type are missing', () => {
+    const messages = [
+      {
+        id: 'u1',
+        role: 'user' as const,
+        text: 'show chart',
+        createdAt: 1,
+      },
+      {
+        id: 'a1',
+        role: 'assistant' as const,
+        status: 'done' as const,
+        segments: [
+          { kind: 'text' as const, text: 'Before the broken chart.' },
+          {
+            kind: 'chart_error' as const,
+            title: 'Broken stream chart',
+            asOf: '2026-10-01',
+          },
+          { kind: 'text' as const, text: 'After the broken chart.' },
+        ],
+        toolTrace: [],
+        requestText: 'show chart',
+        attempt: 0,
+        createdAt: 2,
+      },
+    ];
+    const noop = () => {};
+    render(
+      <MemoryRouter>
+        <ChatView
+          messages={messages}
+          inputMessage=""
+          setInputMessage={noop}
+          isStreaming={false}
+          messagesEndRef={{ current: null }}
+          sendMessage={noop}
+          stop={noop}
+          retry={noop}
+          inputError={null}
+          notice={null}
+          decideAction={async () => {}}
+        />
+      </MemoryRouter>,
+    );
+
+    const before = screen.getByText(/Before the broken chart/i);
+    const fallback = screen.getByTestId('chart-error-fallback');
+    const after = screen.getByText(/After the broken chart/i);
+
+    expect(fallback).toHaveTextContent(/couldn't display this chart/i);
+    expect(fallback).toHaveTextContent('Broken stream chart');
+    expect(
+      before.compareDocumentPosition(fallback) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      fallback.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('renders chartMulti text and charts in stream order', async () => {
     renderChat(createMockFetch('chartMulti', { chunking: 'burst' }));
     await sendChat('multi');

@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import type { ChartPayload } from '@/features/chat/contract';
+import { ChartErrorFallback } from '@/features/chat/charts/ChartErrorFallback';
 
 export type ChartRenderBoundaryProps = {
   chart: ChartPayload;
@@ -27,16 +28,10 @@ export class ChartRenderBoundary extends Component<
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div
-          className="rounded-cp border border-cp-border bg-cp-canvas px-3 py-4 text-sm text-cp-muted"
-          data-testid="chart-error-fallback"
-        >
-          <p className="text-cp-text font-medium">{this.props.chart.title}</p>
-          <p className="mt-1">This chart type isn&apos;t supported yet.</p>
-          {this.props.chart.asOf ? (
-            <p className="mt-2 text-xs">As of {this.props.chart.asOf}</p>
-          ) : null}
-        </div>
+        <ChartErrorFallback
+          title={this.props.chart.title}
+          asOf={this.props.chart.asOf || undefined}
+        />
       );
     }
     return this.props.children;

@@ -291,15 +291,28 @@ describe('reduceStreamEvent', () => {
     }
   });
 
-  it('skips stream chart payloads missing chartId or type', () => {
+  it('renders a chart_error segment for stream payloads missing chartId or type', () => {
     const withGood = apply(fresh(), [
       { type: 'chart', seq: 1, chart: netWorthChart },
     ]);
     const afterEmpty = apply(withGood, [
-      { type: 'chart', seq: 2, chart: {} as unknown as typeof netWorthChart },
+      {
+        type: 'chart',
+        seq: 2,
+        chart: {
+          title: 'Broken stream chart',
+          asOf: '2026-10-01',
+        } as unknown as typeof netWorthChart,
+      },
     ]);
-    expect(afterEmpty.assistant.segments).toHaveLength(1);
+    expect(afterEmpty.assistant.segments).toHaveLength(2);
     expect(afterEmpty.assistant.segments[0]?.kind).toBe('chart');
+    const errorSeg = afterEmpty.assistant.segments[1];
+    expect(errorSeg).toEqual({
+      kind: 'chart_error',
+      title: 'Broken stream chart',
+      asOf: '2026-10-01',
+    });
   });
 
   it('updates an existing pending_action by pendingActionId instead of duplicating', () => {
