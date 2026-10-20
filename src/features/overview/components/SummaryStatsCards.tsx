@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCurrency } from '@/contexts/currencyContext';
+import { useCurrency } from '@/contexts/useCurrency';
 import { AppIcon, type AppIconName } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
 import { getPalette, getSystemTheme } from '@/design/tokens';

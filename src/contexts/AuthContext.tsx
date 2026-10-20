@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useUser, useClerk } from '@clerk/clerk-react';
 import { clearTokenCache } from '@/lib/api/auth';
-import { AuthContext, type AppUser, type AuthContextValue } from '@/contexts/authContext';
+import { AuthContext, type AppUser, type AuthContextValue } from '@/contexts/useAuth';
 
 interface AuthProviderProps {
   children: ReactNode;

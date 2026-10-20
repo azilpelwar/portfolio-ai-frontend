@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import FamilyMemberCard from '@/features/family/FamilyMemberCard';
 import type { FamilyMember } from '@/types/family';
-import type { CurrencyContextValue } from '@/contexts/currencyContext';
+import type { CurrencyContextValue } from '@/contexts/useCurrency';
 
 const navigate = vi.fn();
 
@@ -14,7 +14,7 @@ const convertAmount = vi.fn(
   (amount: number, from: string, to: string) => (from === to ? amount : amount * 2),
 );
 
-vi.mock('@/contexts/currencyContext', () => ({
+vi.mock('@/contexts/useCurrency', () => ({
   useCurrency: (): Pick<CurrencyContextValue, 'displayCurrency' | 'convertAmount'> => ({
     displayCurrency: 'USD',
     convertAmount,

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { usePortfolio } from '@/contexts/portfolioContext';
+import { usePortfolio } from '@/contexts/usePortfolio';
 import { validateConfig } from '@/lib/api/client';
 import { getErrorMessage } from '@/lib/api/errors';
 import { analyzePortfolio } from '@/services/ai';

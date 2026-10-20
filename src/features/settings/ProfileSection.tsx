@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { useAuth } from '@/contexts/authContext';
+import { useAuth } from '@/contexts/useAuth';
 import { AppIcon } from '@/design/Icons';
 import { Button } from '@/components/ui/Button';
 import { getErrorMessage } from '@/lib/api/errors';

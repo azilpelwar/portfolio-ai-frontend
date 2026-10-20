@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { brokerService } from '@/services/broker';
-import { useAuth } from '@/contexts/authContext';
+import { useAuth } from '@/contexts/useAuth';
 import { AppIcon } from '@/design/Icons';
 import { getErrorMessage } from '@/lib/api/errors';
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCurrency } from '@/contexts/currencyContext';
+import { useCurrency } from '@/contexts/useCurrency';
 import { formatCurrency } from '@/utils/formatters';
 import { AppIcon } from '@/design/Icons';
 import { TimeSeriesChart } from '@/design/charts';

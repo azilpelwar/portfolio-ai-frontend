@@ -9,7 +9,7 @@ import { portfolioService } from '@/services/portfolio';
 import { getErrorMessage } from '@/lib/api/errors';
 import type { PortfolioData } from '@/types/portfolio';
 import { summarizeHoldings } from '@/utils/currencyTotals';
-import { PortfolioContext, type PortfolioContextValue } from '@/contexts/portfolioContext';
+import { PortfolioContext, type PortfolioContextValue } from '@/contexts/usePortfolio';
 
 interface PortfolioProviderProps {
   children: ReactNode;

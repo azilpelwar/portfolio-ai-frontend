@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/lib/api/errors';
 import type { ConvertAmount, CurrencyCode, ExchangeRates, FxRateSource } from '@/types/currency';
 import { isCurrencyCode } from '@/utils/currency';
 import { convertCurrency } from '@/utils/fx';
-import { CurrencyContext, type CurrencyContextValue } from '@/contexts/currencyContext';
+import { CurrencyContext, type CurrencyContextValue } from '@/contexts/useCurrency';
 
 interface CurrencyProviderProps {
   children: ReactNode;
