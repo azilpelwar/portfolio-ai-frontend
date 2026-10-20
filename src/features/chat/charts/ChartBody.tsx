@@ -127,8 +127,18 @@ export function ChartBody({ chart, currency }: ChartBodyProps) {
     );
   }
 
-  // bar
+  // bar — holdings_bar is current value (unsigned/neutral). Signed gain/loss
+  // styling is reserved for real changes (e.g. deferred gain ranking).
+  const valueBars = chart.kind === 'holdings_bar';
   const rows = points.map((point) => {
+    if (valueBars) {
+      return {
+        label: point.x,
+        value: point.y,
+        color: palette.accent,
+        secondary: null as string | null,
+      };
+    }
     const positive = point.y >= 0;
     return {
       label: point.x,
@@ -142,26 +152,33 @@ export function ChartBody({ chart, currency }: ChartBodyProps) {
     <BarList
       data={rows}
       formatValue={(value) => {
+        if (valueBars) {
+          return formatChartValue(value, formatOpts);
+        }
         const sign = value > 0 ? '+' : value < 0 ? '−' : '';
         const abs = formatChartValue(Math.abs(value), formatOpts);
         return `${sign}${abs}`;
       }}
-      formatSecondary={(row) => {
-        const up = row.secondary === 'up';
-        return (
-          <span
-            className="inline-flex items-center gap-1"
-            style={{ color: up ? palette.gain : palette.loss }}
-          >
-            <AppIcon
-              name={up ? 'arrowUp' : 'arrowDown'}
-              size={12}
-              color="currentColor"
-            />
-            <span aria-hidden="true">{up ? '+' : '−'}</span>
-          </span>
-        );
-      }}
+      formatSecondary={
+        valueBars
+          ? undefined
+          : (row) => {
+              const up = row.secondary === 'up';
+              return (
+                <span
+                  className="inline-flex items-center gap-1"
+                  style={{ color: up ? palette.gain : palette.loss }}
+                >
+                  <AppIcon
+                    name={up ? 'arrowUp' : 'arrowDown'}
+                    size={12}
+                    color="currentColor"
+                  />
+                  <span aria-hidden="true">{up ? '+' : '−'}</span>
+                </span>
+              );
+            }
+      }
       emptyLabel="No data for this range"
     />
   );
