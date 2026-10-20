@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+  chartSummary,
+  formatChartDelta,
+  formatChartValue,
+  groupPieSlices,
+  pickInitialCurrency,
+  toLinePoints,
+} from '@/features/chat/charts/chartFormat';
+import type { ChartPayload } from '@/features/chat/contract';
+import {
+  allocationPieUngrouped,
+  emptySeriesChart,
+  holdingsBarChart,
+  netWorthChart,
+} from '@/features/chat/mocks/fixtures';
+
+describe('formatChartValue', () => {
+  it('formats USD, CAD as C$, and INR with en-IN grouping', () => {
+    expect(formatChartValue(118500, { currency: 'USD' })).toBe('$118,500.00');
+    expect(formatChartValue(162345, { currency: 'CAD' })).toMatch(/^C\$/);
+    expect(formatChartValue(9835500, { currency: 'INR' })).toBe('₹98,35,500.00');
+  });
+
+  it('formats large INR with Indian grouping (page 5)', () => {
+    expect(formatChartValue(98355000, { currency: 'INR' })).toBe(
+      '₹9,83,55,000.00',
+    );
+  });
+
+  it('formats percent and fx_rate (4 decimals, no symbol)', () => {
+    expect(
+      formatChartValue(12.345, { currency: 'USD', valueFormat: 'percent' }),
+    ).toBe('12.35%');
+    expect(
+      formatChartValue(83.12345, { currency: 'USD', kind: 'fx_rate' }),
+    ).toBe('83.1235');
+  });
+
+  it('falls unknown valueFormat back to currency', () => {
+    expect(
+      formatChartValue(10, {
+        currency: 'USD',
+        valueFormat: 'weird' as 'currency',
+      }),
+    ).toBe('$10.00');
+  });
+
+  it('shows unknown currency keys by their key', () => {
+    expect(formatChartValue(12.5, { currency: 'JPY' })).toBe('12.50 JPY');
+  });
+});
+
+describe('formatChartDelta', () => {
+  it('returns +/− signs and direction', () => {
+    const up = formatChartDelta(100, 110, { currency: 'USD' });
+    expect(up.sign).toBe('+');
+    expect(up.direction).toBe('up');
+    expect(up.abs).toBe('$10.00');
+    expect(up.pct).toBe('10.00%');
+
+    const down = formatChartDelta(100, 90, { currency: 'CAD' });
+    expect(down.sign).toBe('−');
+    expect(down.direction).toBe('down');
+    expect(down.abs).toMatch(/^C\$/);
+  });
+});
+
+describe('pickInitialCurrency', () => {
+  it('prefers displayCurrency when present in series', () => {
+    expect(pickInitialCurrency(netWorthChart, 'INR')).toBe('INR');
+  });
+
+  it('falls back to defaultCurrency then CAD then first key', () => {
+    const onlyCad: ChartPayload = {
+      ...netWorthChart,
+      defaultCurrency: 'CAD',
+      series: { CAD: netWorthChart.series.CAD! },
+    };
+    expect(pickInitialCurrency(onlyCad, 'USD')).toBe('CAD');
+
+    const onlyJpy: ChartPayload = {
+      ...netWorthChart,
+      defaultCurrency: 'USD',
+      series: { JPY: [{ x: '2026-10-01', y: 1 }] },
+    };
+    expect(pickInitialCurrency(onlyJpy, 'USD')).toBe('JPY');
+  });
+});
+
+describe('toLinePoints', () => {
+  it('drops invalid dates and non-finite y, keeps last duplicate, sorts', () => {
+    expect(
+      toLinePoints([
+        { x: '2026-10-03', y: 3 },
+        { x: 'not-a-date', y: 9 },
+        { x: '2026-10-01', y: 1 },
+        { x: '2026-10-01', y: 11 },
+        { x: '2026-10-02', y: Number.NaN },
+        { x: '2026-10-02', y: 2 },
+      ]),
+    ).toEqual([
+      { time: '2026-10-01', value: 11 },
+      { time: '2026-10-02', value: 2 },
+      { time: '2026-10-03', value: 3 },
+    ]);
+  });
+});
+
+describe('groupPieSlices', () => {
+  it('leaves 8 slices untouched', () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({
+      x: `S${i}`,
+      y: 10 - i,
+    }));
+    expect(groupPieSlices(eight)).toHaveLength(8);
+  });
+
+  it('groups 11 into top 7 + Other with correct sum', () => {
+    const grouped = groupPieSlices(allocationPieUngrouped.series.USD);
+    expect(grouped).toHaveLength(8);
+    expect(grouped[7]?.name).toBe('Other');
+    // H+I+J+K = 40+30+20+10 = 100
+    expect(grouped[7]?.value).toBe(100);
+    expect(grouped[0]?.name).toBe('A');
+  });
+});
+
+describe('chartSummary', () => {
+  it('summarizes line, pie, bar and empty', () => {
+    const line = chartSummary(netWorthChart, 'USD');
+    expect(line).toContain('Net worth (mock)');
+    expect(line).toContain('3M');
+    expect(line).toContain('As of 2026-10-01');
+
+    const pie = chartSummary(
+      {
+        ...allocationPieUngrouped,
+        series: {
+          USD: [
+            { x: 'Tech', y: 75 },
+            { x: 'Other', y: 25 },
+          ],
+        },
+      },
+      'USD',
+    );
+    expect(pie).toContain('Tech 75%');
+    expect(pie).toContain('As of');
+
+    const bar = chartSummary(holdingsBarChart, 'USD');
+    expect(bar).toContain('ACME');
+    expect(bar).toContain('As of');
+
+    const empty = chartSummary(emptySeriesChart, 'CAD');
+    expect(empty).toContain('no data');
+    expect(empty).toContain('No history available');
+  });
+
+  it('treats missing footnotes as empty', () => {
+    const chart = {
+      ...emptySeriesChart,
+      footnotes: undefined as unknown as string[],
+      series: {},
+    };
+    expect(chartSummary(chart, 'CAD')).toContain('no data');
+  });
+});
