@@ -136,6 +136,33 @@ export function toLinePoints(points: SeriesPoint[] | undefined): NetWorthPoint[]
 }
 
 /**
+ * Benchmark % points (`b`) for net_worth_vs_benchmark.
+ * Only includes points where `b` is finite; duplicate dates keep last; sorted.
+ */
+export function toBenchmarkPoints(
+  points: SeriesPoint[] | undefined,
+): NetWorthPoint[] {
+  if (!points?.length) {
+    return [];
+  }
+
+  const byDate = new Map<string, number>();
+  for (const point of points) {
+    if (!ISO_DATE_RE.test(point.x)) {
+      continue;
+    }
+    if (!Number.isFinite(point.b)) {
+      continue;
+    }
+    byDate.set(point.x, point.b as number);
+  }
+
+  return [...byDate.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([time, value]) => ({ time, value }));
+}
+
+/**
  * D2: render as received; only if more than 8 slices, top 7 by value + Other.
  */
 export function groupPieSlices(

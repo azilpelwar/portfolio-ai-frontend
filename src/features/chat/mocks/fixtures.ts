@@ -232,6 +232,76 @@ export const fxRateChart: ChartPayload = {
   footnotes: [],
 };
 
+/** net_worth_vs_benchmark with b on every point. */
+export const netWorthVsBenchmarkChart: ChartPayload = {
+  chartId: 'chart-nw-vs-benchmark-mock',
+  kind: 'net_worth_vs_benchmark',
+  type: 'line',
+  title: 'Net worth vs benchmark (mock)',
+  range: '3M',
+  rangeOptions: ['1W', '1M', '3M', '6M', '1Y'],
+  params: {},
+  defaultCurrency: 'USD',
+  series: {
+    USD: [
+      { x: '2026-07-01', y: 0, b: 0 },
+      { x: '2026-08-01', y: 2.5, b: 1.8 },
+      { x: '2026-09-01', y: 5.1, b: 3.2 },
+      { x: '2026-10-01', y: 7.4, b: 4.9 },
+    ],
+    CAD: [
+      { x: '2026-07-01', y: 0, b: 0 },
+      { x: '2026-08-01', y: 2.4, b: 1.7 },
+      { x: '2026-09-01', y: 4.9, b: 3.0 },
+      { x: '2026-10-01', y: 7.1, b: 4.6 },
+    ],
+    INR: [
+      { x: '2026-07-01', y: 0, b: 0 },
+      { x: '2026-08-01', y: 2.6, b: 1.9 },
+      { x: '2026-09-01', y: 5.3, b: 3.4 },
+      { x: '2026-10-01', y: 7.8, b: 5.1 },
+    ],
+  },
+  valueFormat: 'percent',
+  asOf: '2026-10-01',
+  footnotes: [
+    'Benchmark is a blended market index (mock).',
+    'Percent change from the start of the selected range.',
+  ],
+};
+
+/** Same kind with no b on any point — only the net-worth line. */
+export const netWorthVsBenchmarkNoBChart: ChartPayload = {
+  ...netWorthVsBenchmarkChart,
+  chartId: 'chart-nw-vs-benchmark-no-b-mock',
+  title: 'Net worth vs benchmark (no b mock)',
+  series: {
+    USD: [
+      { x: '2026-07-01', y: 0 },
+      { x: '2026-08-01', y: 2.5 },
+      { x: '2026-09-01', y: 5.1 },
+      { x: '2026-10-01', y: 7.4 },
+    ],
+  },
+  footnotes: ['Benchmark series was unavailable for this range.'],
+};
+
+/** b present on only some points. */
+export const netWorthVsBenchmarkPartialBChart: ChartPayload = {
+  ...netWorthVsBenchmarkChart,
+  chartId: 'chart-nw-vs-benchmark-partial-b-mock',
+  title: 'Net worth vs benchmark (partial b mock)',
+  series: {
+    USD: [
+      { x: '2026-07-01', y: 0, b: 0 },
+      { x: '2026-08-01', y: 2.5 },
+      { x: '2026-09-01', y: 5.1, b: 3.2 },
+      { x: '2026-10-01', y: 7.4 },
+    ],
+  },
+  footnotes: ['Some benchmark points were missing and omitted.'],
+};
+
 export const largeInrChart: ChartPayload = {
   chartId: 'chart-large-inr-mock',
   kind: 'net_worth',
@@ -362,10 +432,40 @@ export function rangeChart(
     };
   }
 
+  if (kind === 'net_worth_vs_benchmark') {
+    const buildPct = (base: number, step: number, bBase: number, bStep: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        x: fakeDate(i, count),
+        y: Math.round((base + step * i) * 100) / 100,
+        b: Math.round((bBase + bStep * i) * 100) / 100,
+      }));
+    return {
+      chartId: `chart-range-nw-vs-benchmark-${knownRange}`,
+      kind: 'net_worth_vs_benchmark',
+      type: 'line',
+      title: `Net worth vs benchmark (${knownRange} mock)`,
+      range: knownRange,
+      rangeOptions: ranges,
+      params: {},
+      defaultCurrency: 'USD',
+      series: {
+        USD: buildPct(0, 0.15, 0, 0.1),
+        CAD: buildPct(0, 0.14, 0, 0.09),
+        INR: buildPct(0, 0.16, 0, 0.11),
+      },
+      valueFormat: 'percent',
+      asOf: '2026-10-01',
+      footnotes: [
+        `Mock range ${knownRange} with ${count} points.`,
+        'Benchmark is a blended market index (mock).',
+      ],
+    };
+  }
+
   // net_worth (default) and anything else as a line
   return {
     chartId: `chart-range-net-worth-${knownRange}`,
-    kind: kind === 'net_worth_vs_benchmark' ? 'net_worth_vs_benchmark' : 'net_worth',
+    kind: 'net_worth',
     type: 'line',
     title: `Net worth (${knownRange} mock)`,
     range: knownRange,
@@ -377,7 +477,7 @@ export function rangeChart(
       CAD: buildSeries(137000, 1160),
       INR: buildSeries(8300000, 70000),
     },
-    valueFormat: kind === 'net_worth_vs_benchmark' ? 'percent' : 'currency',
+    valueFormat: 'currency',
     asOf: '2026-10-01',
     footnotes: [
       `Mock range ${knownRange} with ${count} points.`,

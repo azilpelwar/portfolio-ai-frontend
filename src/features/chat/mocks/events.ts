@@ -13,6 +13,7 @@ import {
   largeInrChart,
   makePendingAction,
   netWorthChart,
+  netWorthVsBenchmarkChart,
   singlePointChart,
 } from '@/features/chat/mocks/fixtures';
 
@@ -285,6 +286,12 @@ export const chartInrLarge: StreamEvent[] = chartScenario(
   'msg-mock-chart-inr',
 );
 
+export const chartBenchmark: StreamEvent[] = chartScenario(
+  netWorthVsBenchmarkChart,
+  'Here is net worth versus the benchmark.',
+  'msg-mock-chart-benchmark',
+);
+
 /** text → line chart → text → pie → text */
 export const chartMulti: StreamEvent[] = [
   {
@@ -360,6 +367,7 @@ export const chartFixtures = {
   holdingsBar: holdingsBarChart,
   fxRate: fxRateChart,
   largeInr: largeInrChart,
+  netWorthVsBenchmark: netWorthVsBenchmarkChart,
 };
 
 /** Pending action for add_to_watchlist. */
@@ -769,6 +777,7 @@ export type NamedScenario =
   | 'chartEmpty'
   | 'chartSinglePoint'
   | 'chartInrLarge'
+  | 'chartBenchmark'
   | 'chartMulti'
   | 'pendingAction'
   | 'pendingActionUnknown'
@@ -814,6 +823,8 @@ export function getScenarioEvents(name: NamedScenario, nowMs?: number): StreamEv
       return chartSinglePoint;
     case 'chartInrLarge':
       return chartInrLarge;
+    case 'chartBenchmark':
+      return chartBenchmark;
     case 'chartMulti':
       return chartMulti;
     case 'pendingAction':
@@ -874,6 +885,7 @@ export const ALL_SCENARIO_NAMES: NamedScenario[] = [
   'chartEmpty',
   'chartSinglePoint',
   'chartInrLarge',
+  'chartBenchmark',
   'chartMulti',
   'pendingAction',
   'pendingActionUnknown',

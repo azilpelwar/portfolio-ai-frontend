@@ -13,6 +13,7 @@ import {
   groupPieSlices,
   isSeriesEmpty,
   resolveTimeSeriesValueFormat,
+  toBenchmarkPoints,
   toLinePoints,
 } from '@/features/chat/charts/chartFormat';
 import { useSystemTheme } from '@/hooks/useSystemTheme';
@@ -75,7 +76,11 @@ export function ChartBody({ chart, currency }: ChartBodyProps) {
 
   if (chart.type === 'line') {
     const linePoints = toLinePoints(points);
-    // D8: net_worth_vs_benchmark → percent line on y only; ignore b.
+    // D8: net_worth_vs_benchmark → two percent lines; benchmark only where b is present.
+    const benchmarkPoints =
+      chart.kind === 'net_worth_vs_benchmark'
+        ? toBenchmarkPoints(points)
+        : [];
     const valueFormat = resolveTimeSeriesValueFormat(chart);
     const positive =
       linePoints.length < 2
@@ -91,6 +96,9 @@ export function ChartBody({ chart, currency }: ChartBodyProps) {
         valueFormat={valueFormat}
         indianAxis={currency === 'INR' && valueFormat === 'currency'}
         pointMarkers={linePoints.length === 1}
+        secondaryData={
+          benchmarkPoints.length > 0 ? benchmarkPoints : undefined
+        }
         className="min-w-0 max-w-full w-full"
       />
     );
