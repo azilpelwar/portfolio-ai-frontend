@@ -35,6 +35,9 @@ export interface ChatViewProps {
   inputError: string | null;
   notice: ChatNotice | null;
   decideAction: DecideAction;
+  /** Mobile drawer toggle. Hidden when omitted (tests). */
+  onOpenConversations?: () => void;
+  isOpeningConversation?: boolean;
 }
 
 function hasRenderableText(message: AssistantMessage): boolean {
@@ -222,6 +225,8 @@ export function ChatView({
   inputError,
   notice,
   decideAction,
+  onOpenConversations,
+  isOpeningConversation = false,
 }: ChatViewProps) {
   const [theme] = useSystemTheme();
   const palette = getPalette(theme);
@@ -318,9 +323,19 @@ export function ChatView({
     .join(' ');
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-cp-canvas">
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-cp-canvas">
       <div className="bg-cp-card border-b border-cp-border px-3 sm:px-6 py-4">
         <div className="flex items-center gap-3 max-w-4xl mx-auto">
+          {onOpenConversations ? (
+            <button
+              type="button"
+              aria-label="Open conversations"
+              onClick={onOpenConversations}
+              className="md:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-cp border border-cp-border text-cp-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            >
+              <AppIcon name="chat" size={18} color="currentColor" />
+            </button>
+          ) : null}
           <IconWell palette={palette} tone="accent" size={36} radius={9}>
             <AppIcon name="chat" color={palette.accent} size={18} />
           </IconWell>
@@ -332,6 +347,11 @@ export function ChatView({
 
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
         <div className="space-y-4 max-w-4xl mx-auto">
+          {isOpeningConversation ? (
+            <p role="status" className="text-sm text-cp-muted">
+              Loading conversation…
+            </p>
+          ) : null}
           {messages.map((message) => {
             if (message.role === 'user') {
               return (

@@ -295,3 +295,62 @@ export type KnownConfirmErrorCode =
   | 'ACTION_NOT_FOUND'
   | 'ACTION_EXPIRED'
   | 'ACTION_ALREADY_DECIDED';
+
+/**
+ * GET /conversations item (page 3). Backend contract.ts does not publish
+ * these shapes yet; fields follow page 3.
+ */
+export type ConversationSummary = {
+  id: string;
+  title: string;
+  updatedAt: string;
+};
+
+export type ConversationListResponse = {
+  items: ConversationSummary[];
+  /** Absent or null when there is no further page. */
+  nextCursor: string | null;
+};
+
+/** Tool row on GET /conversations/{id}/messages (page 3). No raw tool blocks. */
+export type HistoryToolTrace = {
+  name: string;
+  label: string;
+  status: 'ok' | 'error' | (string & {});
+};
+
+/**
+ * Optional confirm card restored with a history message (page 3 `pendingAction?`).
+ * Same fields as a `pending_action` stream event, without `type` / `seq`.
+ */
+export type HistoryPendingAction = {
+  pendingActionId: string;
+  actionType: ActionType | (string & {});
+  summary: string;
+  expiresAt: string;
+};
+
+export type HistoryMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  charts: ChartPayload[];
+  toolTrace: HistoryToolTrace[];
+  pendingAction?: HistoryPendingAction;
+  createdAt: string;
+};
+
+export type ConversationMessagesResponse = {
+  messages: HistoryMessage[];
+};
+
+/** GET /memories item (page 3, M8). */
+export type MemoryItem = {
+  id: string;
+  text: string;
+  createdAt: string;
+};
+
+export type MemoryListResponse = {
+  items: MemoryItem[];
+};

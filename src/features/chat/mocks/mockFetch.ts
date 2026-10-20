@@ -10,6 +10,12 @@ import {
   parseMockConfirmParam,
   type ConfirmMockMode,
 } from '@/features/chat/mocks/mockConfirm';
+import {
+  createConversationMockStore,
+  handleConversationMock,
+  isConversationRequest,
+  noteSentConversation,
+} from '@/features/chat/mocks/conversationMock';
 
 export type MockChunking = 'lines' | 'split' | 'burst';
 
@@ -348,11 +354,24 @@ export function createMockFetch(
     (scenarioOrError === 'toolRunning');
   const chartDelayMs = options.chartDelayMs ?? 0;
   const confirmHandler = createConfirmMock(options.confirm ?? 'ok');
+  const conversations = createConversationMockStore();
 
   const mockFetch: typeof fetch = async (input, init) => {
     const signal = init?.signal ?? undefined;
     if (signal?.aborted) {
       throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+
+    const url = requestUrl(input);
+    const method = (
+      init?.method ??
+      (typeof input !== 'string' && !(input instanceof URL) ? input.method : 'GET')
+    ).toUpperCase();
+
+    if (isConversationRequest(url.pathname)) {
+      const raw = init?.body;
+      const bodyText = typeof raw === 'string' ? raw : undefined;
+      return handleConversationMock(conversations, url.pathname, method, url, bodyText);
     }
 
     if (isConfirmRequest(input, init)) {
@@ -402,6 +421,22 @@ export function createMockFetch(
         requestId,
         resetAt,
       );
+    }
+
+    const rawBody = init?.body;
+    if (typeof rawBody === 'string') {
+      try {
+        const parsed = JSON.parse(rawBody) as { message?: unknown };
+        const meta = resolved.find((event) => event.type === 'meta');
+        if (
+          meta?.type === 'meta' &&
+          typeof parsed.message === 'string'
+        ) {
+          noteSentConversation(conversations, parsed.message, meta.conversationId);
+        }
+      } catch {
+        // Ignore a body the chat mock does not understand.
+      }
     }
 
     const body = createNdjsonStream(resolved, {

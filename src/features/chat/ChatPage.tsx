@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChatTransportProvider } from '@/features/chat/chatTransport';
 import { ChatView } from '@/features/chat/ChatView';
+import { ConversationSidebar } from '@/features/chat/conversations/ConversationSidebar';
+import { useConversations } from '@/features/chat/conversations/useConversations';
 import { useChat } from '@/features/chat/useChat';
 
 export function ChatPage() {
@@ -15,6 +17,7 @@ export function ChatPage() {
     ? searchParams.get('mockChartFetch')
     : null;
   const [fetchImpl, setFetchImpl] = useState<typeof fetch | undefined>(undefined);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     // Gated on DEV so production builds tree-shake mock mode out.
@@ -61,10 +64,100 @@ export function ChatPage() {
     [mockParam, fetchImpl],
   );
 
+  const mockPending = Boolean(mockParam) && !fetchImpl;
   const chat = useChat(transport);
+  const conversations = useConversations(transport, { enabled: !mockPending });
+  const { items: conversationItems, refresh: refreshConversations } = conversations;
+  const knownConversationIds = useRef(new Set<string>());
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  useEffect(() => {
+    for (const item of conversationItems) {
+      knownConversationIds.current.add(item.id);
+    }
+  }, [conversationItems]);
+
+  useEffect(() => {
+    const id = chat.activeConversationId;
+    if (!id || knownConversationIds.current.has(id)) {
+      return;
+    }
+    knownConversationIds.current.add(id);
+    void refreshConversations();
+  }, [chat.activeConversationId, refreshConversations]);
+
+  const sidebarProps = {
+    items: conversations.items,
+    activeId: chat.activeConversationId,
+    status: conversations.status,
+    error: conversations.error,
+    hasMore: conversations.nextCursor !== null,
+    onRefresh: () => {
+      void conversations.refresh();
+    },
+    onLoadMore: () => {
+      void conversations.loadMore();
+    },
+    onOpen: (id: string) => {
+      closeDrawer();
+      void chat.openConversation(id);
+    },
+    onRename: conversations.rename,
+    onDelete: async (id: string) => {
+      const message = await conversations.remove(id);
+      if (!message && id === chat.activeConversationId) {
+        chat.startNewChat();
+      }
+      return message;
+    },
+    onNewChat: () => {
+      closeDrawer();
+      chat.startNewChat();
+    },
+  };
+
   return (
     <ChatTransportProvider value={transport}>
-      <ChatView {...chat} />
+      <div className="flex h-[100dvh] min-h-0 bg-cp-canvas">
+        <ConversationSidebar
+          {...sidebarProps}
+          className="hidden md:flex"
+        />
+        {drawerOpen ? (
+          <div className="fixed inset-0 z-[60] flex md:hidden">
+            <button
+              type="button"
+              aria-label="Close conversations"
+              className="absolute inset-0 bg-black/40"
+              onClick={closeDrawer}
+            />
+            <div className="relative z-10 h-full">
+              <ConversationSidebar
+                {...sidebarProps}
+                onClose={closeDrawer}
+                className="flex"
+              />
+            </div>
+          </div>
+        ) : null}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ChatView
+            messages={chat.messages}
+            inputMessage={chat.inputMessage}
+            setInputMessage={chat.setInputMessage}
+            isStreaming={chat.isStreaming}
+            messagesEndRef={chat.messagesEndRef}
+            sendMessage={chat.sendMessage}
+            stop={chat.stop}
+            retry={chat.retry}
+            inputError={chat.inputError}
+            notice={chat.notice}
+            decideAction={chat.decideAction}
+            isOpeningConversation={chat.isOpeningConversation}
+            onOpenConversations={() => setDrawerOpen(true)}
+          />
+        </div>
+      </div>
     </ChatTransportProvider>
   );
 }

@@ -34,6 +34,8 @@ import {
   postConfirm,
   type ConfirmCallResult,
 } from '@/services/chatConfirm';
+import { getConversationMessages } from '@/services/conversations';
+import { messagesFromHistory } from '@/features/chat/conversations/history';
 import { prefersReducedMotion } from '@/features/chat/useReducedMotion';
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -42,6 +44,19 @@ const NEAR_BOTTOM_PX = 120;
 
 const WELCOME_TEXT =
   "Hi! I'm your AI portfolio assistant. I can analyze your investments across USD, CAD, and INR currencies. Try asking me about your portfolio performance or investment insights!";
+
+function welcomeMessage(): AssistantMessage {
+  return {
+    id: 'welcome',
+    role: 'assistant',
+    status: 'done',
+    segments: [{ kind: 'text', text: WELCOME_TEXT }],
+    toolTrace: [],
+    requestText: '',
+    attempt: 0,
+    createdAt: Date.now(),
+  };
+}
 
 export type UseChatOptions = {
   fetchImpl?: typeof fetch;
@@ -66,6 +81,10 @@ export type UseChatResult = {
     req: ConfirmRequest,
     signal: AbortSignal,
   ) => Promise<ConfirmCallResult>;
+  activeConversationId: string | undefined;
+  isOpeningConversation: boolean;
+  openConversation: (id: string) => Promise<void>;
+  startNewChat: () => void;
 };
 
 function toDisplayCurrency(value: string): DisplayCurrency {
@@ -83,18 +102,11 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const { displayCurrency: hookCurrency } = useDisplayCurrency();
   const displayCurrency = toDisplayCurrency(hookCurrency);
 
-  const [messages, setMessages] = useState<ChatUiMessage[]>(() => [
-    {
-      id: 'welcome',
-      role: 'assistant',
-      status: 'done',
-      segments: [{ kind: 'text', text: WELCOME_TEXT }],
-      toolTrace: [],
-      requestText: '',
-      attempt: 0,
-      createdAt: Date.now(),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatUiMessage[]>(() => [welcomeMessage()]);
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | undefined
+  >(undefined);
+  const [isOpeningConversation, setIsOpeningConversation] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -102,6 +114,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const conversationIdRef = useRef<string | undefined>(undefined);
+  const openRequestRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   /** Synchronous guard so two rapid sends/retries cannot both start. */
   const inFlightRef = useRef(false);
@@ -235,6 +248,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
           turn = reduceStreamEvent(turn, event);
           if (turn.conversationId) {
             conversationIdRef.current = turn.conversationId;
+            setActiveConversationId(turn.conversationId);
           }
           patchAssistant(turn.assistant);
           next = await iterator.next();
@@ -314,9 +328,68 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     [applyNoticeAction, displayCurrency, patchAssistant],
   );
 
+  const startNewChat = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    inFlightRef.current = false;
+    openRequestRef.current += 1;
+    conversationIdRef.current = undefined;
+    setActiveConversationId(undefined);
+    setIsOpeningConversation(false);
+    setIsStreaming(false);
+    setInputMessage('');
+    setInputError(null);
+    setNotice(null);
+    setMessages([welcomeMessage()]);
+  }, []);
+
+  const openConversation = useCallback(async (id: string) => {
+    const requestId = openRequestRef.current + 1;
+    openRequestRef.current = requestId;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    inFlightRef.current = false;
+    setIsStreaming(false);
+    conversationIdRef.current = id;
+    setActiveConversationId(id);
+    setIsOpeningConversation(true);
+    setNotice(null);
+    setInputError(null);
+    forceScrollRef.current = true;
+
+    try {
+      const page = await getConversationMessages(id, {
+        fetchImpl: fetchImplRef.current,
+        getToken: getTokenRef.current,
+      });
+      if (openRequestRef.current !== requestId) {
+        return;
+      }
+      const loaded = messagesFromHistory(page.messages);
+      setMessages(loaded.length > 0 ? loaded : [welcomeMessage()]);
+    } catch (error: unknown) {
+      if (openRequestRef.current !== requestId || isAbortError(error)) {
+        return;
+      }
+      const mapped = mapChatError(error);
+      if (mapped?.clearConversationId) {
+        conversationIdRef.current = undefined;
+        setActiveConversationId(undefined);
+        setMessages([welcomeMessage()]);
+      }
+      if (mapped) {
+        setNotice(mapped);
+      }
+    } finally {
+      if (openRequestRef.current === requestId) {
+        setIsOpeningConversation(false);
+      }
+    }
+  }, []);
+
   const sendMessage = useCallback(
     async (textArg?: string) => {
-      if (inFlightRef.current) return;
+      if (inFlightRef.current || isOpeningConversation) return;
 
       const raw = textArg ?? inputMessage;
       const text = raw.trim();
@@ -356,7 +429,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         conversationId: conversationIdRef.current,
       });
     },
-    [inputMessage, runStream],
+    [inputMessage, isOpeningConversation, runStream],
   );
 
   const stop = useCallback(() => {
@@ -425,6 +498,10 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     notice,
     dismissNotice,
     decideAction,
+    activeConversationId,
+    isOpeningConversation,
+    openConversation,
+    startNewChat,
   };
 }
 
