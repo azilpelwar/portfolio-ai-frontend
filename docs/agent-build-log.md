@@ -130,7 +130,7 @@ Nothing in the milestone. Chip wording is implemented as a proposal, not left ou
 
 ## Real backend wiring
 
-- Commit subject: `chore(agent): wire live chat endpoints` on `feat/ai-agent`.
+- Commit: `f79543d` `chore(agent): wire live chat endpoints`.
 - `src/features/chat/contract.ts` matches backend `src/agent/contract.ts` field-for-field for stream events, `ChartPayload`, `ActionType`, `stopReason`, and the 409 `ACTION_ALREADY_DECIDED` body (`error.decision`, `error.result`, `resetAt`). Client unions stay open. Conversation and memory types are still page 3 only; the backend file does not publish them.
 - Runtime calls are the real paths: `POST /chat`, `GET /chart`, `POST /chat/confirm`, conversation and memory endpoints. Mocks stay behind tests and the DEV flags `?mockChat=` and `?mockMemories=`.
 - Every `/chat` body already sends `displayCurrency` from `useDisplayCurrency`.
