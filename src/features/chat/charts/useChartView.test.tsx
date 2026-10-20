@@ -288,6 +288,53 @@ describe('useChartView', () => {
     });
   });
 
+  it('ignores a same-range click while idle (no refetch)', async () => {
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) =>
+        createMockFetch('chart', { chunking: 'burst' })(input, init),
+    );
+    const { result } = renderHook(() => useChartView(netWorthChart), {
+      wrapper: wrapperFor(fetchImpl),
+    });
+
+    expect(result.current.chart.range).toBe('3M');
+    expect(result.current.status).toBe('idle');
+
+    await act(async () => {
+      await result.current.selectRange('3M');
+    });
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('idle');
+    expect(result.current.chart.range).toBe('3M');
+  });
+
+  it('uses generic copy when 400 has no server message (not Bad Request)', async () => {
+    const fetchImpl: typeof fetch = async (input) => {
+      if (String(input).includes('/chart')) {
+        return new Response(
+          JSON.stringify({ error: { code: 'INVALID_INPUT' } }),
+          { status: 400, statusText: 'Bad Request' },
+        );
+      }
+      return createMockFetch('chart')(input);
+    };
+
+    const { result } = renderHook(() => useChartView(netWorthChart), {
+      wrapper: wrapperFor(fetchImpl),
+    });
+
+    await act(async () => {
+      await result.current.selectRange('1M');
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.error).toBe("Couldn't load that range. Try again.");
+    expect(result.current.error).not.toMatch(/Bad Request/i);
+  });
+
   it('round-trips fx_rate params.symbol on GET /chart range switch', async () => {
     const chartUrls: string[] = [];
     const fetchImpl: typeof fetch = async (input, init) => {

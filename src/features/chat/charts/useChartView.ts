@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChartPayload } from '@/features/chat/contract';
 import { useChatTransport } from '@/features/chat/useChatTransport';
 import { pickInitialCurrency } from '@/features/chat/charts/chartFormat';
+import { normalizeChart } from '@/features/chat/charts/normalizeChart';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { fetchChart } from '@/services/chart';
 import { isChatApiError } from '@/services/chat';
@@ -17,27 +18,46 @@ export type ChartViewState = {
   pendingRange?: string;
 };
 
+const RANGE_ERROR_FALLBACK = "Couldn't load that range. Try again.";
+
+/** HTTP statusText and similar — never show these to users. */
+const RAW_HTTP_MESSAGES = new Set([
+  'Bad Request',
+  'Not Found',
+  'Unauthorized',
+  'Forbidden',
+  'Internal Server Error',
+  'Service Unavailable',
+  'Chart request failed',
+]);
+
 function rangeErrorMessage(error: unknown): string {
   if (isChatApiError(error)) {
     if (
       (error.status === 400 && error.code === 'INVALID_INPUT') ||
       (error.status === 404 && error.code === 'UNKNOWN_SYMBOL')
     ) {
-      return error.message;
+      const msg = error.message?.trim() ?? '';
+      if (msg.length > 0 && !RAW_HTTP_MESSAGES.has(msg)) {
+        return msg;
+      }
     }
   }
-  return "Couldn't load that range. Try again.";
+  return RANGE_ERROR_FALLBACK;
 }
 
 export function useChartView(initialChart: ChartPayload) {
   const { displayCurrency } = useDisplayCurrency();
   const transport = useChatTransport();
 
-  const [state, setState] = useState<ChartViewState>(() => ({
-    chart: initialChart,
-    currency: pickInitialCurrency(initialChart, displayCurrency),
-    status: 'idle',
-  }));
+  const [state, setState] = useState<ChartViewState>(() => {
+    const chart = normalizeChart(initialChart);
+    return {
+      chart,
+      currency: pickInitialCurrency(chart, displayCurrency),
+      status: 'idle',
+    };
+  });
 
   const requestTokenRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -52,6 +72,12 @@ export function useChartView(initialChart: ChartPayload) {
 
   const selectRange = useCallback(
     async (range: string) => {
+      const current = stateRef.current;
+      // Same-range click while idle is a no-op (no refetch).
+      if (current.status === 'idle' && current.chart.range === range) {
+        return;
+      }
+
       // Synchronous ref guards before any await (§1a.2).
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -60,7 +86,6 @@ export function useChartView(initialChart: ChartPayload) {
       requestTokenRef.current = token;
       lastFailedRangeRef.current = range;
 
-      const current = stateRef.current;
       setState((prev) => ({
         ...prev,
         status: 'loading',

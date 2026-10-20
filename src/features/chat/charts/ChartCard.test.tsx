@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ChatTransportProvider } from '@/features/chat/chatTransport';
 // Provider wraps ChartCard; useChatTransport is read inside useChartView.
 import { ChartCard } from '@/features/chat/charts/ChartCard';
+import { ChartRenderBoundary } from '@/features/chat/charts/ChartRenderBoundary';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
 import {
   emptySeriesChart,
