@@ -216,6 +216,32 @@ describe('postConfirm', () => {
     expect(result).toEqual({ kind: 'failed' });
   });
 
+  it('returns unauthorized when getToken yields null (never failed)', async () => {
+    const fetchImpl = vi.fn();
+    const result = await postConfirm(
+      { pendingActionId: 'pa-1', decision: 'confirm' },
+      {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        getToken: async () => null,
+      },
+    );
+    expect(result).toEqual({ kind: 'unauthorized' });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('returns unauthorized when getToken yields undefined', async () => {
+    const fetchImpl = vi.fn();
+    const result = await postConfirm(
+      { pendingActionId: 'pa-1', decision: 'confirm' },
+      {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        getToken: async () => undefined as unknown as string | null,
+      },
+    );
+    expect(result).toEqual({ kind: 'unauthorized' });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('returns failed for an invalid 200 body', async () => {
     const fetchImpl = vi.fn(async () => Response.json({ nope: true }));
     const result = await postConfirm(

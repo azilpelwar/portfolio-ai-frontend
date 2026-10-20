@@ -263,4 +263,70 @@ describe('reduceStreamEvent', () => {
     expect(twice.attempt).toBe(2);
     expect(twice.toolTrace).toEqual([]);
   });
+
+  it('normalizes stream chart payloads via normalizeChart (missing series)', () => {
+    const state = apply(fresh(), [
+      {
+        type: 'chart',
+        seq: 1,
+        chart: {
+          chartId: 'stream-1',
+          kind: 'net_worth',
+          type: 'line',
+          title: 'Stream chart',
+          range: '3M',
+          defaultCurrency: 'USD',
+          valueFormat: 'currency',
+          asOf: '2026-10-01',
+          // series intentionally omitted — must be coerced to {}
+        } as unknown as typeof netWorthChart,
+      },
+    ]);
+    const segment = state.assistant.segments[0];
+    expect(segment?.kind).toBe('chart');
+    if (segment?.kind === 'chart') {
+      expect(segment.chart.series).toEqual({});
+      expect(segment.chart.rangeOptions).toEqual([]);
+      expect(segment.chart.chartId).toBe('stream-1');
+    }
+  });
+
+  it('updates an existing pending_action by pendingActionId instead of duplicating', () => {
+    const state = apply(fresh(), [
+      {
+        type: 'pending_action',
+        seq: 1,
+        pendingActionId: 'pa-1',
+        actionType: 'add_to_watchlist',
+        summary: 'Add ACME',
+        expiresAt: '2026-10-20T12:00:00.000Z',
+      },
+      {
+        type: 'pending_action',
+        seq: 2,
+        pendingActionId: 'pa-1',
+        actionType: 'add_to_watchlist',
+        summary: 'Add ACME (updated)',
+        expiresAt: '2026-10-20T13:00:00.000Z',
+      },
+      {
+        type: 'pending_action',
+        seq: 3,
+        pendingActionId: 'pa-2',
+        actionType: 'remove_from_watchlist',
+        summary: 'Remove BETA',
+        expiresAt: '2026-10-20T14:00:00.000Z',
+      },
+    ]);
+    const pending = state.assistant.segments.filter(
+      (segment) => segment.kind === 'pending_action',
+    );
+    expect(pending).toHaveLength(2);
+    expect(pending[0]).toMatchObject({
+      pendingActionId: 'pa-1',
+      summary: 'Add ACME (updated)',
+      expiresAt: '2026-10-20T13:00:00.000Z',
+    });
+    expect(pending[1]).toMatchObject({ pendingActionId: 'pa-2' });
+  });
 });

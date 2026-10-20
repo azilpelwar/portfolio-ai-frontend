@@ -267,6 +267,12 @@ describe('ChartCard', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('omits the As of line when asOf is missing or blank', () => {
+    renderCard({ ...netWorthChart, asOf: '' });
+    expect(screen.queryByText(/As of/i)).toBeNull();
+    expect(screen.queryByText(/As of\s*\./i)).toBeNull();
+  });
+
   it('is keyboard reachable: select and range buttons', async () => {
     renderCard(netWorthChart);
 
@@ -385,6 +391,39 @@ describe('ChartCard', () => {
       screen.getByText(/this chart type isn't supported yet/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Throwing chart')).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('recovers from a render error when keyed by chartId + range', () => {
+    function MaybeThrow({ shouldThrow }: { shouldThrow: boolean }) {
+      if (shouldThrow) {
+        throw new Error('boom');
+      }
+      return <div data-testid="chart-ok">ok body</div>;
+    }
+    const chart = { ...netWorthChart, title: 'Recover chart' };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(
+      <ChartRenderBoundary
+        key={`${chart.chartId}:${chart.range ?? ''}`}
+        chart={chart}
+      >
+        <MaybeThrow shouldThrow />
+      </ChartRenderBoundary>,
+    );
+    expect(screen.getByTestId('chart-error-fallback')).toBeInTheDocument();
+
+    const next = { ...chart, range: '1M' as const };
+    rerender(
+      <ChartRenderBoundary
+        key={`${next.chartId}:${next.range ?? ''}`}
+        chart={next}
+      >
+        <MaybeThrow shouldThrow={false} />
+      </ChartRenderBoundary>,
+    );
+    expect(screen.queryByTestId('chart-error-fallback')).toBeNull();
+    expect(screen.getByTestId('chart-ok')).toBeInTheDocument();
     spy.mockRestore();
   });
 });

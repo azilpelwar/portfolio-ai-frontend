@@ -266,7 +266,7 @@ describe('ChatView tool trace', () => {
     await waitFor(() => {
       expect(screen.getByText(/Reading your holdings: in progress/i)).toBeInTheDocument();
     });
-    expect(document.querySelector('.animate-spin')).toBeTruthy();
+    expect(document.querySelector('[class*="motion-safe:animate-spin"]')).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: /stop generating/i }));
 
@@ -279,7 +279,7 @@ describe('ChatView tool trace', () => {
     expect(summary).toBeInTheDocument();
     await userEvent.click(summary);
     expect(screen.getByText(/Reading your holdings: didn't finish/i)).toBeInTheDocument();
-    expect(document.querySelector('.animate-spin')).toBeNull();
+    expect(document.querySelector('[class*="animate-spin"]')).toBeNull();
   });
 
   it('toolDrop shows interrupted + Connection lost; Retry clears old rows', async () => {
