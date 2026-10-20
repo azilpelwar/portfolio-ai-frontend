@@ -22,7 +22,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --passWithNoTests",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 15",
     "ci": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "devDependencies": {

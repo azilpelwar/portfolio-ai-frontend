@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, lint, test, build
+        run: npm run ci
+        env:
+          # Placeholder values only — build reads these at compile time via import.meta.env.
+          REACT_APP_API_BASE_URL: https://api.example.com
+          REACT_APP_AI_API_URL: https://ai.example.com
+          REACT_APP_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
+          REACT_APP_PLAID_ENV: sandbox
