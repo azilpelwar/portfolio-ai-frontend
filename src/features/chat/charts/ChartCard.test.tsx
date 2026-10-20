@@ -189,6 +189,11 @@ describe('ChartCard', () => {
 
     const { unmount: u2 } = renderCard(fxRateChart);
     expect(screen.queryByLabelText('Currency')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'USD/INR' })).toBeInTheDocument();
+    expect(screen.getByText(/Pair: USD\/INR/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/USD\/INR/, { selector: '.sr-only' }).textContent,
+    ).toContain('USD/INR');
     u2();
 
     const { unmount: u3 } = renderCard(allocationPieChart);
@@ -215,15 +220,18 @@ describe('ChartCard', () => {
     );
   });
 
-  it('renders pie legend percentages and bar signs with arrows', () => {
+  it('renders pie legend percentages and bar values for all 10 holdings', () => {
     const { unmount } = renderCard(allocationPieChart);
     expect(screen.getAllByText(/Technology/i).length).toBeGreaterThan(0);
     unmount();
 
     renderCard(holdingsBarChart);
+    expect(screen.getByRole('heading', { name: /Top holdings by value/i })).toBeInTheDocument();
     expect(screen.getAllByText(/ACME/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/\+\$4,200\.00/)).toBeInTheDocument();
-    expect(screen.getByText(/−\$2,100\.00/)).toBeInTheDocument();
+    expect(screen.getAllByText(/JULIET/i).length).toBeGreaterThan(0);
+    // Server sends top 10 — client must not drop rows.
+    expect(screen.getAllByRole('listitem')).toHaveLength(10);
+    expect(screen.getByText(/\+\$42,000\.00/)).toBeInTheDocument();
   });
 
   it('falls back for unknown type', () => {

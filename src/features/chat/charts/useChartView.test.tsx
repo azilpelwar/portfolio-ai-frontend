@@ -5,7 +5,7 @@ import { ChatTransportProvider } from '@/features/chat/chatTransport';
 // Provider-only import; hook is used inside useChartView.
 import { useChartView } from '@/features/chat/charts/useChartView';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
-import { netWorthChart } from '@/features/chat/mocks/fixtures';
+import { fxRateChart, netWorthChart } from '@/features/chat/mocks/fixtures';
 
 vi.mock('@/hooks/useDisplayCurrency', () => ({
   useDisplayCurrency: () => ({
@@ -286,5 +286,39 @@ describe('useChartView', () => {
       expect(result.current.currency).toBe('CAD');
       expect(result.current.chart.range).toBe('1W');
     });
+  });
+
+  it('round-trips fx_rate params.symbol on GET /chart range switch', async () => {
+    const chartUrls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes('/chart')) {
+        chartUrls.push(url);
+      }
+      return createMockFetch('chart', { chunking: 'burst' })(input, init);
+    };
+
+    const { result } = renderHook(() => useChartView(fxRateChart), {
+      wrapper: wrapperFor(fetchImpl),
+    });
+
+    expect(result.current.chart.params.symbol).toBe('USD/INR');
+    expect(result.current.currency).toBe('INR');
+
+    await act(async () => {
+      await result.current.selectRange('1M');
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('idle');
+      expect(result.current.chart.range).toBe('1M');
+    });
+
+    expect(chartUrls).toHaveLength(1);
+    const parsed = new URL(chartUrls[0]!);
+    expect(parsed.searchParams.get('kind')).toBe('fx_rate');
+    expect(parsed.searchParams.get('range')).toBe('1M');
+    expect(parsed.searchParams.get('symbol')).toBe('USD/INR');
+    expect(result.current.chart.params.symbol).toBe('USD/INR');
   });
 });

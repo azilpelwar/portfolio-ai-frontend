@@ -44,11 +44,39 @@ describe('formatChartValue', () => {
   it('formats fx_rate by kind even when valueFormat is currency', () => {
     expect(
       formatChartValue(83.1, {
-        currency: 'USD',
+        currency: 'INR',
         kind: 'fx_rate',
         valueFormat: 'currency',
       }),
     ).toBe('83.1000');
+  });
+
+  it('includes BASE/QUOTE from params.symbol in the fx_rate summary', () => {
+    const summary = chartSummary(
+      {
+        chartId: 'fx',
+        kind: 'fx_rate',
+        type: 'line',
+        title: 'USD/INR',
+        range: '1M',
+        rangeOptions: ['1W', '1M', '3M', '6M', '1Y'],
+        params: { symbol: 'USD/INR' },
+        defaultCurrency: 'INR',
+        series: {
+          INR: [
+            { x: '2026-09-01', y: 83.0 },
+            { x: '2026-10-01', y: 83.5 },
+          ],
+        },
+        valueFormat: 'currency',
+        asOf: '2026-10-01',
+        footnotes: [],
+      },
+      'INR',
+    );
+    expect(summary).toContain('USD/INR');
+    expect(summary).toContain('83.0000');
+    expect(summary).toContain('83.5000');
   });
 
   it('uses full Indian digit grouping for INR display values (D6 tooltips/summary)', () => {
