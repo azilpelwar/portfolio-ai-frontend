@@ -232,7 +232,11 @@ describe('ChartCard', () => {
     expect(screen.getAllByText(/JULIET/i).length).toBeGreaterThan(0);
     // Server sends top 10 — client must not drop rows.
     expect(screen.getAllByRole('listitem')).toHaveLength(10);
-    expect(screen.getByText(/\+\$42,000\.00/)).toBeInTheDocument();
+    // holdings_bar is current value — unsigned, no arrow, no gain colour.
+    expect(screen.getByText('$42,000.00')).toBeInTheDocument();
+    expect(screen.queryByText('+$42,000.00')).toBeNull();
+    expect(screen.queryByText('−$42,000.00')).toBeNull();
+    expect(document.querySelector('svg')).toBeNull();
   });
 
   it('falls back for unknown type', () => {
@@ -318,15 +322,69 @@ describe('ChartCard', () => {
     );
   });
 
-  it('fits without horizontal overflow at 360px width', () => {
-    const { container } = renderCard(netWorthChart);
-    const figure = container.querySelector('figure')!;
-    Object.defineProperty(figure, 'scrollWidth', { value: 360, configurable: true });
-    Object.defineProperty(figure, 'clientWidth', { value: 360, configurable: true });
-    figure.style.width = '360px';
-    figure.style.maxWidth = '360px';
-    expect(figure.className).toMatch(/min-w-0/);
-    expect(figure.className).toMatch(/max-w-full/);
-    expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth);
+  // 360px layout: drop the tautological jsdom overflow stub; rely on
+  // docs/screenshots/m4-16/mobile-360-*.png captured at a true 360 CSS px viewport.
+
+  it('stays mounted for a chart missing series and rangeOptions', () => {
+    const malformed = {
+      chartId: 'bad',
+      kind: 'net_worth',
+      type: 'line',
+      title: 'Broken chart',
+      range: '3M',
+      // series / rangeOptions / params / footnotes omitted on purpose
+      defaultCurrency: 'USD',
+      valueFormat: 'currency',
+      asOf: '2026-10-01',
+    } as unknown as ChartPayload;
+
+    renderCard(malformed);
+    expect(screen.getByRole('heading', { name: /Broken chart/i })).toBeInTheDocument();
+    expect(screen.getByText(/no data for this range/i)).toBeInTheDocument();
+    expect(screen.queryByText(/NaN/i)).toBeNull();
+    expect(screen.queryByText(/undefined/i)).toBeNull();
+  });
+
+  it('drops non-numeric and null y values without showing NaN', () => {
+    const dirty: ChartPayload = {
+      ...holdingsBarChart,
+      series: {
+        USD: [
+          { x: 'ACME', y: 42000 },
+          { x: 'BAD', y: Number.NaN },
+          { x: 'NULLISH', y: null as unknown as number },
+          { x: 'STR', y: 'abc' as unknown as number },
+          { x: 'JULIET', y: 5100 },
+        ],
+      },
+    };
+    renderCard(dirty);
+    expect(screen.getAllByText('$42,000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$5,100.00').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/BAD/i)).toBeNull();
+    expect(screen.queryByText(/NULLISH/i)).toBeNull();
+    expect(screen.queryByText(/STR/i)).toBeNull();
+    expect(screen.queryByText(/NaN/i)).toBeNull();
+    expect(screen.queryByText(/\$NaN/i)).toBeNull();
+    expect(screen.queryByText(/undefined/i)).toBeNull();
+  });
+
+  it('catches a render throw with the unsupported-chart fallback', () => {
+    function ThrowingBody(): never {
+      throw new Error('boom in chart body');
+    }
+    const chart = { ...netWorthChart, title: 'Throwing chart' };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(
+      <ChartRenderBoundary chart={chart}>
+        <ThrowingBody />
+      </ChartRenderBoundary>,
+    );
+    expect(screen.getByTestId('chart-error-fallback')).toBeInTheDocument();
+    expect(
+      screen.getByText(/this chart type isn't supported yet/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Throwing chart')).toBeInTheDocument();
+    spy.mockRestore();
   });
 });
