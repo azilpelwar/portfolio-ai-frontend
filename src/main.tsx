@@ -26,6 +26,16 @@ async function boot(): Promise<void> {
     return;
   }
 
+  if (import.meta.env.DEV && window.location.pathname.startsWith('/dev/settings')) {
+    const { DevSettingsPreview } = await import('@/features/settings/DevSettingsPreview');
+    root.render(
+      <StrictMode>
+        <DevSettingsPreview />
+      </StrictMode>,
+    );
+    return;
+  }
+
   root.render(
     <StrictMode>
       <ClerkProvider publishableKey={clerkPubKey}>

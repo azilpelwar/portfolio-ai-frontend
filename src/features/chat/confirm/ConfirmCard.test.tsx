@@ -226,6 +226,23 @@ describe('ConfirmCard', () => {
     expect(screen.getByRole('button', { name: /^confirm$/i })).toBeEnabled();
   });
 
+  it('save_memory and forget_memory cards render their summary', () => {
+    const { unmount } = renderCard({
+      actionType: 'save_memory',
+      summary: 'Remember that you prefer CAD',
+    });
+    expect(screen.getByText('Remember that you prefer CAD')).toBeInTheDocument();
+    expect(screen.queryByText(/save_memory/i)).toBeNull();
+    unmount();
+
+    renderCard({
+      actionType: 'forget_memory',
+      summary: 'Forget that you prefer CAD',
+    });
+    expect(screen.getByText('Forget that you prefer CAD')).toBeInTheDocument();
+    expect(screen.queryByText(/forget_memory/i)).toBeNull();
+  });
+
   it('unknown actionType still renders summary (generic card)', () => {
     renderCard({
       actionType: 'future_action_type',

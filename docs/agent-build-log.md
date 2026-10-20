@@ -12,7 +12,7 @@ Frontend work on `feat/ai-agent` after the 2026-10-20 Cursor handover. Notion wa
 
 ## M6 — conversations sidebar
 
-- Commit: `feat(m6): conversations sidebar` on `feat/ai-agent` (hash filled in after the commit).
+- Commit: `f22b757` `feat(m6): conversations sidebar`.
 - UI: desktop sidebar and mobile drawer. List (server page size 20, `nextCursor`), open, rename (1–80 characters), soft delete, new chat.
 - Opening a conversation loads `GET /conversations/{id}/messages` and re-renders text, charts, tool trace, and a confirm card whose `expiresAt` is still in the future.
 - Runtime calls the real endpoints. `?mockChat=` (DEV only) serves an in-memory conversation API for tests and screenshots. `/dev/chat` is a DEV-only preview that skips Clerk so those screenshots can be taken without a session.
@@ -48,6 +48,47 @@ Tests:
 ### Skipped
 
 Nothing in M6. Citations are M7 and are not on this step.
+
+## M7 — citations
+
+- No code. Page 3 does not define citation fields or a citation UI. Assistant markdown already renders the text as-is.
+- Logged under Questions for Ankur. Nothing skipped that page 3 actually specifies.
+
+## M8 — memories
+
+- Commit: `feat(m8): settings memories` (hash recorded after the commit lands).
+- Settings section **What the assistant remembers**: list, delete, empty, error + Retry. `GET /memories`, `DELETE /memories/{id}`.
+- `save_memory` and `forget_memory` confirm cards already render `summary` and ignore `actionType` for copy. Covered by `ConfirmCard` test.
+- DEV `?mockMemories=` and `/dev/settings` (no Clerk) for screenshots. Production settings calls the real endpoints.
+- No new npm dependency.
+
+### Acceptance checklist
+
+- [x] List memories
+- [x] Delete one
+- [x] Empty state
+- [x] Error + Retry
+- [x] Memory confirm cards show `summary`
+
+Tests:
+
+- `src/services/memories.test.ts` — parse list, GET, DELETE, 404
+- `src/features/settings/MemoriesSection.test.tsx` — list + delete, empty, error then retry
+- `src/features/chat/confirm/ConfirmCard.test.tsx` — `save_memory and forget_memory cards render their summary`
+
+### Page 5 edge cases covered
+
+- Writes: memory changes still go through the confirm card; the card text is the server `summary`.
+- A failed delete leaves the row and shows the notice. A failed list shows Retry.
+
+### Screenshots
+
+- `docs/screenshots/m8/desktop-memories.png`
+- `docs/screenshots/m8/mobile-375-memories.png`
+
+### Skipped
+
+Citation UI (M7), as above.
 
 ## Questions for Ankur
 
