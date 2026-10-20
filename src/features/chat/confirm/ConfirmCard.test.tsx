@@ -326,4 +326,64 @@ describe('ConfirmCard', () => {
     const section = screen.getByRole('group');
     expect(section.getAttribute('style') ?? '').not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
+
+  it('moves focus to confirm-status-confirmed after Confirm (B2)', async () => {
+    renderCard({ mode: 'ok' });
+    await userEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('confirm-status-confirmed')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByTestId('confirm-status-confirmed'),
+      );
+    });
+  });
+
+  it('does not steal focus when the card expires by countdown (B2)', async () => {
+    vi.useFakeTimers();
+    const start = 1_000_000;
+    const now = vi.fn(() => start);
+    const expiresAt = new Date(start + 2_000).toISOString();
+
+    render(
+      <>
+        <textarea aria-label="Outside composer" defaultValue="" />
+        <ConfirmCard
+          pendingActionId="pa-expire-focus"
+          actionType="add_to_watchlist"
+          summary="Add DEMO to your watchlist so you can track it later."
+          expiresAt={expiresAt}
+          onDecide={async () => ({ kind: 'failed' })}
+          now={now}
+        />
+      </>,
+      { wrapper },
+    );
+
+    const outside = screen.getByLabelText('Outside composer');
+    outside.focus();
+    expect(document.activeElement).toBe(outside);
+
+    now.mockReturnValue(start + 3_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+
+    expect(screen.getByTestId('confirm-status-expired')).toBeInTheDocument();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('moves focus to the sign-in line after a 401 (B2)', async () => {
+    renderCard({ mode: 'unauthorized' });
+    await userEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('confirm-status-signin')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByTestId('confirm-status-signin'),
+      );
+    });
+  });
 });

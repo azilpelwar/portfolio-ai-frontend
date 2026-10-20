@@ -81,11 +81,14 @@ export function ConfirmCard({
 
   const titleId = useId();
   const descId = useId();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const statusLineRef = useRef<HTMLElement | null>(null);
   const setStatusLineRef = (node: HTMLElement | null): void => {
     statusLineRef.current = node;
   };
   const prevStateRef = useRef<ConfirmCardState | null>(null);
+  /** Set when the user clicks Confirm/Cancel/Retry so we restore focus (B2). */
+  const decidingRef = useRef(false);
   const [theme] = useSystemTheme();
   const palette = getPalette(theme);
 
@@ -110,32 +113,45 @@ export function ConfirmCard({
   const cancelLabel =
     busy && card.sentDecision === 'cancel' ? 'Cancelling…' : 'Cancel';
 
-  // After a decision, move focus off the now-disabled button (#23).
+  // After a user-initiated decision, move focus to the status/sign-in line.
+  // Do not steal focus on countdown expiry or other unsolicited transitions (B2).
   useEffect(() => {
     const prev = prevStateRef.current;
     prevStateRef.current = card.state;
     if (prev === null || prev === card.state) {
       return;
     }
-    if (!isTerminalState(card.state) && card.state !== 'pending') {
+    if (!isTerminalState(card.state) && !card.needsSignIn) {
       return;
     }
-    if (isTerminalState(card.state) || card.needsSignIn) {
-      requestAnimationFrame(() => {
-        if (statusLineRef.current) {
-          statusLineRef.current.focus();
-          return;
-        }
-        const composer = document.querySelector<HTMLElement>(
-          'textarea[aria-label="Message"]',
-        );
-        composer?.focus();
-      });
+    if (!decidingRef.current) {
+      return;
     }
+
+    const active = document.activeElement;
+    const focusWasInCard =
+      active instanceof Node &&
+      sectionRef.current !== null &&
+      sectionRef.current.contains(active);
+    const focusLostToBody =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLElement && !document.body.contains(active));
+
+    if (!focusWasInCard && !focusLostToBody) {
+      decidingRef.current = false;
+      return;
+    }
+
+    decidingRef.current = false;
+    window.setTimeout(() => {
+      statusLineRef.current?.focus();
+    }, 0);
   }, [card.state, card.needsSignIn]);
 
   return (
     <section
+      ref={sectionRef}
       role="group"
       aria-labelledby={titleId}
       aria-describedby={descId}
@@ -190,6 +206,7 @@ export function ConfirmCard({
         <p
           ref={!icon ? setStatusLineRef : undefined}
           tabIndex={-1}
+          data-testid="confirm-status-signin"
           className="mt-2 text-sm text-cp-muted outline-none focus-visible:ring-2 focus-visible:ring-primary-300 rounded-sm"
         >
           Your session has expired.{' '}
@@ -207,7 +224,10 @@ export function ConfirmCard({
           <>
             <button
               type="button"
-              onClick={card.confirm}
+              onClick={() => {
+                decidingRef.current = true;
+                card.confirm();
+              }}
               disabled={!buttonsEnabled}
               aria-disabled={!buttonsEnabled}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-cp bg-cp-accent px-4 py-2.5 text-[15px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
@@ -224,7 +244,10 @@ export function ConfirmCard({
             </button>
             <button
               type="button"
-              onClick={card.cancel}
+              onClick={() => {
+                decidingRef.current = true;
+                card.cancel();
+              }}
               disabled={!buttonsEnabled}
               aria-disabled={!buttonsEnabled}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-cp border border-cp-border bg-transparent px-4 py-2.5 text-[15px] font-medium text-cp-text hover:border-primary-300 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
@@ -245,7 +268,10 @@ export function ConfirmCard({
         {card.canRetry ? (
           <button
             type="button"
-            onClick={card.retry}
+            onClick={() => {
+              decidingRef.current = true;
+              card.retry();
+            }}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-cp border border-cp-border bg-transparent px-4 py-2.5 text-[15px] font-medium text-cp-text hover:border-primary-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
           >
             Retry
