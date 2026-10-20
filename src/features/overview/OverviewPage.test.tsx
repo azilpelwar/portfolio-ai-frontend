@@ -75,4 +75,26 @@ describe('OverviewPage', () => {
     });
     expect(screen.getByText('Try again')).toBeInTheDocument();
   });
+
+  it('aborts the mount fetch on unmount without surfacing an error', () => {
+    const signals: AbortSignal[] = [];
+    fetchAllAnalytics.mockImplementation((signal?: AbortSignal) => {
+      if (signal) {
+        signals.push(signal);
+      }
+      return new Promise(() => {
+        /* pending until aborted */
+      });
+    });
+
+    const { unmount } = render(<OverviewPage />);
+
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+
+    unmount();
+
+    expect(signals[0]?.aborted).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

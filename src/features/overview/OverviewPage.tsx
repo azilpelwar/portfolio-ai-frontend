@@ -17,6 +17,32 @@ import { fetchAllAnalytics } from '@/services/analytics';
 import type { AnalyticsBundle } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
 
+type AnalyticsLoadSetters = {
+  setAnalyticsData: (data: AnalyticsBundle) => void;
+  setError: (message: string | null) => void;
+  setIsLoading: (loading: boolean) => void;
+};
+
+/**
+ * Shared analytics load for mount and Refresh / Try again.
+ * Aborts return silently; `setIsLoading(false)` always runs in finally.
+ */
+async function loadOverviewAnalytics(
+  setters: AnalyticsLoadSetters,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    const data = await fetchAllAnalytics(signal);
+    setters.setAnalyticsData(data);
+  } catch (err: unknown) {
+    if (isAbortError(err)) return;
+    console.error('Failed to load analytics:', err);
+    setters.setError(getErrorMessage(err, 'Failed to load analytics data'));
+  } finally {
+    setters.setIsLoading(false);
+  }
+}
+
 const OverviewPage = () => {
   const navigate = useNavigate();
   const [analyticsData, setAnalyticsData] = useState<AnalyticsBundle | null>(null);
@@ -24,38 +50,20 @@ const OverviewPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [overviewCurrency, setOverviewCurrency] = useState<CurrencyCode>('USD');
 
-  const loadAnalytics = async (signal?: AbortSignal) => {
+  const loadAnalytics = async () => {
     setIsLoading(true);
     setError(null);
-
-    try {
-      const data = await fetchAllAnalytics(signal);
-      setAnalyticsData(data);
-    } catch (err: unknown) {
-      if (isAbortError(err)) return;
-      console.error('Failed to load analytics:', err);
-      setError(getErrorMessage(err, 'Failed to load analytics data'));
-    } finally {
-      setIsLoading(false);
-    }
+    await loadOverviewAnalytics({ setAnalyticsData, setError, setIsLoading });
   };
 
   // Mount path: isLoading already starts true. Avoid sync setState in the effect;
-  // updates run in the promise callbacks after fetchAllAnalytics settles.
+  // updates run after fetchAllAnalytics settles via the shared helper.
   useEffect(() => {
     const abortController = new AbortController();
-    fetchAllAnalytics(abortController.signal)
-      .then((data) => {
-        setAnalyticsData(data);
-      })
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return;
-        console.error('Failed to load analytics:', err);
-        setError(getErrorMessage(err, 'Failed to load analytics data'));
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+    void loadOverviewAnalytics(
+      { setAnalyticsData, setError, setIsLoading },
+      abortController.signal,
+    );
     return () => {
       abortController.abort();
     };
