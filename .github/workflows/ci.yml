@@ -19,6 +19,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Catch AuthContext.tsx vs authContext.ts style collisions that Linux CI
+      # otherwise misses (macOS/Windows case-insensitive FS). Strip extensions so
+      # .ts/.tsx pairs are compared on the basename.
+      - name: Fail on case-colliding paths under src/
+        run: |
+          dups=$(git ls-files src | sed 's/\.[^.]*$//' | tr 'A-Z' 'a-z' | sort | uniq -d)
+          if [ -n "$dups" ]; then
+            echo "Case-colliding paths:"
+            echo "$dups"
+            exit 1
+          fi
+
       - name: Typecheck, lint, test, build
         run: npm run ci
         env:
