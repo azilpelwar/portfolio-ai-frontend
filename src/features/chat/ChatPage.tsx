@@ -33,7 +33,15 @@ export function ChatPage() {
     };
   }, [mockParam]);
 
-  const chat = useChat(mockParam && fetchImpl ? { fetchImpl } : {});
+  const chat = useChat(
+    mockParam && fetchImpl
+      ? {
+          fetchImpl,
+          // Mock mode never talks to Clerk; satisfy streamChat's auth header builder.
+          getToken: async () => 'dev-mock-token',
+        }
+      : {},
+  );
   return <ChatView {...chat} />;
 }
 

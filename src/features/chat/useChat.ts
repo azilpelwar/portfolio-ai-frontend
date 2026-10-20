@@ -38,6 +38,8 @@ const WELCOME_TEXT =
 
 export type UseChatOptions = {
   fetchImpl?: typeof fetch;
+  /** Optional token getter (tests / DEV mock). When omitted, streamChat uses getAuthHeaders(). */
+  getToken?: () => Promise<string | null>;
 };
 
 export type UseChatResult = {
@@ -91,6 +93,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const turnRef = useRef<ChatTurnState | null>(null);
   const messagesRef = useRef(messages);
   const fetchImplRef = useRef(options.fetchImpl);
+  const getTokenRef = useRef(options.getToken);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -99,6 +102,10 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   useEffect(() => {
     fetchImplRef.current = options.fetchImpl;
   }, [options.fetchImpl]);
+
+  useEffect(() => {
+    getTokenRef.current = options.getToken;
+  }, [options.getToken]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -167,6 +174,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         const iterator = streamChat(body, {
           signal: controller.signal,
           fetchImpl: fetchImplRef.current,
+          getToken: getTokenRef.current,
         });
 
         let next = await iterator.next();
