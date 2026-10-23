@@ -108,4 +108,18 @@ describe('conversation requests', () => {
     ).rejects.toBeInstanceOf(ChatApiError);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  it('throws ChatApiError 401 when there is no token and does not fetch', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      listConversations(undefined, { getToken: async () => null, fetchImpl }),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 });
