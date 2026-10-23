@@ -10,10 +10,8 @@ export { readJson } from '@/lib/api/errors';
 
 export const API_CONFIG = {
   BASE_URL: env.apiBaseUrl,
-  AI_API_URL: env.aiApiUrl,
   ENDPOINTS: {
     PORTFOLIO: '/portfolio',
-    ANALYZE: '/analyze',
   },
 };
 
@@ -22,24 +20,6 @@ export const getApiUrl = (endpoint: string): string => {
     throw new Error('REACT_APP_API_BASE_URL environment variable is not set');
   }
   return `${API_CONFIG.BASE_URL}${endpoint}`;
-};
-
-export const validateConfig = (): void => {
-  const errors: string[] = [];
-
-  if (!API_CONFIG.BASE_URL) {
-    errors.push('REACT_APP_API_BASE_URL is required');
-  }
-
-  if (!API_CONFIG.AI_API_URL) {
-    errors.push('REACT_APP_AI_API_URL is required');
-  }
-
-  if (errors.length > 0) {
-    const errorMessage = `Configuration Error: ${errors.join(', ')}. Please set up your environment variables in .env.local file.`;
-    console.error(errorMessage);
-    throw new Error(errorMessage);
-  }
 };
 
 export interface ApiRequestOptions {

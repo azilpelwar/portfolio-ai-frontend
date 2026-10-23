@@ -2,7 +2,6 @@
 export {
   API_CONFIG,
   getApiUrl,
-  validateConfig,
   apiRequest,
 } from '@/lib/api/client';
 export {
