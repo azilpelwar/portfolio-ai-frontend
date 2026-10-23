@@ -85,6 +85,29 @@ describe('mapChatError', () => {
     });
   });
 
+  it('maps HTTP 401 with UNKNOWN code (gateway body) to sign-in', () => {
+    const notice = mapChatError(
+      new ChatApiError('Unauthorized', { status: 401, code: 'UNKNOWN' }),
+    );
+    expect(notice).toEqual({
+      text: 'Your session has expired.',
+      action: 'sign_in',
+    });
+  });
+
+  it('maps HTTP 401 with an arbitrary code to sign-in before the code switch', () => {
+    const notice = mapChatError(
+      new ChatApiError('Unauthorized', {
+        status: 401,
+        code: 'FUTURE_AUTH_CODE',
+      }),
+    );
+    expect(notice).toEqual({
+      text: 'Your session has expired.',
+      action: 'sign_in',
+    });
+  });
+
   it('maps 404 CONVERSATION_NOT_FOUND and clears conversation', () => {
     const notice = mapChatError(
       new ChatApiError('gone', {

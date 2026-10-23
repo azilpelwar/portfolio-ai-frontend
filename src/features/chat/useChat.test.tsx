@@ -471,6 +471,44 @@ describe('useChat', () => {
     expect(result.current.notice?.text).toContain('session has expired');
   });
 
+  it('sending with no token shows sign-in and does not fetch', async () => {
+    const fetchImpl = vi.fn();
+    const { result } = renderHook(
+      () => useChat({ fetchImpl, getToken: async () => null }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.sendMessage('hello');
+    });
+
+    expect(result.current.notice?.action).toBe('sign_in');
+    expect(result.current.notice?.text).toContain('session has expired');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('401 with no JSON envelope shows sign-in', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response('Unauthorized', {
+          status: 401,
+          statusText: 'Unauthorized',
+        }),
+    );
+    const { result } = renderHook(
+      () => useChat({ fetchImpl, getToken: async () => 'tok' }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.sendMessage('auth');
+    });
+
+    expect(result.current.notice?.action).toBe('sign_in');
+    expect(result.current.notice?.text).toContain('session has expired');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('404 CONVERSATION_NOT_FOUND clears conversationId for the next send', async () => {
     const bodies: unknown[] = [];
     let call = 0;
