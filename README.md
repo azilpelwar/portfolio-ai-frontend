@@ -74,8 +74,7 @@ Names keep the CRA-era `REACT_APP_*` prefix. Vite loads them via `envPrefix: 'RE
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `REACT_APP_CLERK_PUBLISHABLE_KEY` | yes | Clerk publishable key (`pk_test_…` / `pk_live_…`) |
-| `REACT_APP_API_BASE_URL` | yes | Backend API Gateway base (no trailing path for resources) |
-| `REACT_APP_AI_API_URL` | yes | Still required by startup validation. Agent chat uses `REACT_APP_API_BASE_URL` (see CONFIGURATION) |
+| `REACT_APP_API_BASE_URL` | yes | Backend API Gateway base (no trailing path for resources). Agent chat uses this base (`/chat`, `/chart`, `/chat/confirm`, `/conversations`, `/memories`) |
 | `REACT_APP_PLAID_ENV` | no | `sandbox` \| `development` \| `production` (sandbox badge when `sandbox`) |
 
 Template: [`.env.example`](.env.example).

@@ -149,7 +149,7 @@ End-to-end against the live backend. That is Ankur's checklist.
 - Page 3 does not define citation fields. Assistant text is rendered as-is. No citation UI was added.
 - Page 2 says suggested follow-up chips are chosen by rules from the tools used, but it does not list the chip text. The map in `src/features/chat/followUps.ts` is a proposal. Change the strings there if you want different wording.
 - Backend `src/agent/contract.ts` does not publish the M6/M8 list types. Frontend types follow page 3.
-- `REACT_APP_AI_API_URL` is still required by `validateConfig`, and chat no longer calls it. Say if that check should be removed.
+- `REACT_APP_AI_API_URL` / `validateConfig` / `ENDPOINTS.ANALYZE` and the Analyze types were removed (M10 cleanup on the B1 fix branch).
 
 ## Flagged for Ankur
 
