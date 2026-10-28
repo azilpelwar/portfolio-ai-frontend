@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { ChatTransportProvider } from '@/features/chat/chatTransport';
 // Provider wraps ChartCard; useChatTransport is read inside useChartView.
 import { ChartCard } from '@/features/chat/charts/ChartCard';
@@ -181,6 +182,34 @@ describe('ChartCard', () => {
       within(group).getByRole('button', { name: '3M' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it('range change with no token shows sign-in, keeps chart, and does not fetch', async () => {
+    const fetchImpl = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter>
+        <ChatTransportProvider
+          value={{ fetchImpl, getToken: async () => null }}
+        >
+          {children}
+        </ChatTransportProvider>
+      </MemoryRouter>
+    );
+    render(<ChartCard chart={netWorthChart} />, { wrapper });
+
+    const group = screen.getByRole('group', { name: /chart range/i });
+    await userEvent.click(within(group).getByRole('button', { name: '1M' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/session has expired/i);
+    expect(
+      screen.getByRole('link', { name: /sign in/i }),
+    ).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+    expect(
+      within(group).getByRole('button', { name: '3M' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('hides currency dropdown for single-key series and range for pie/bar', () => {

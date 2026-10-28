@@ -126,11 +126,20 @@ const GENERIC_RETRY_NOTICE: ChatNotice = {
  * Map a ChatApiError to a UI notice.
  * `error.code` is a plain string from the backend — unknown codes must not throw;
  * they (and unmapped / 5xx statuses) fall back to the generic retry notice.
+ * HTTP 401 (API Gateway authorizer body, missing envelope, any code) → sign-in
+ * before the code switch so gateway-style `{message:"Unauthorized"}` is covered.
  */
 export function mapChatApiError(
   error: ChatApiError,
   options?: FormatResetAtOptions,
 ): ChatNotice {
+  if (error.status === 401) {
+    return {
+      text: 'Your session has expired.',
+      action: 'sign_in',
+    };
+  }
+
   switch (error.code) {
     case 'USAGE_LIMIT':
       return usageLimitNotice(error.resetAt, options);

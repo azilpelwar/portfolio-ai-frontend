@@ -15,10 +15,13 @@ export type ChartViewState = {
   currency: string;
   status: ChartViewStatus;
   error?: string;
+  /** True when the range fetch failed with HTTP 401 — show sign-in, not Retry. */
+  needsSignIn?: boolean;
   pendingRange?: string;
 };
 
 const RANGE_ERROR_FALLBACK = "Couldn't load that range. Try again.";
+const SESSION_EXPIRED_MESSAGE = 'Your session has expired.';
 
 /** HTTP statusText and similar — never show these to users. */
 const RAW_HTTP_MESSAGES = new Set([
@@ -33,6 +36,10 @@ const RAW_HTTP_MESSAGES = new Set([
 
 function rangeErrorMessage(error: unknown): string {
   if (isChatApiError(error)) {
+    // Gateway / missing-token 401 → sign-in before any code switch.
+    if (error.status === 401) {
+      return SESSION_EXPIRED_MESSAGE;
+    }
     if (
       (error.status === 400 && error.code === 'INVALID_INPUT') ||
       (error.status === 404 && error.code === 'UNKNOWN_SYMBOL')
@@ -44,6 +51,10 @@ function rangeErrorMessage(error: unknown): string {
     }
   }
   return RANGE_ERROR_FALLBACK;
+}
+
+function isUnauthorizedChartError(error: unknown): boolean {
+  return isChatApiError(error) && error.status === 401;
 }
 
 export function useChartView(initialChart: ChartPayload) {
@@ -90,6 +101,7 @@ export function useChartView(initialChart: ChartPayload) {
         ...prev,
         status: 'loading',
         error: undefined,
+        needsSignIn: false,
         pendingRange: range,
       }));
 
@@ -124,6 +136,7 @@ export function useChartView(initialChart: ChartPayload) {
           currency: nextCurrency,
           status: 'idle',
           error: undefined,
+          needsSignIn: false,
           pendingRange: undefined,
         });
         lastFailedRangeRef.current = null;
@@ -138,6 +151,7 @@ export function useChartView(initialChart: ChartPayload) {
           ...prev,
           status: 'error',
           error: rangeErrorMessage(error),
+          needsSignIn: isUnauthorizedChartError(error),
           pendingRange: undefined,
         }));
       }

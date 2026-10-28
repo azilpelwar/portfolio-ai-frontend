@@ -192,6 +192,23 @@ describe('fetchChart', () => {
     });
   });
 
+  it('throws ChatApiError UNAUTHORIZED when getToken returns null without fetching', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      fetchChart(
+        { kind: 'net_worth', range: '1M' },
+        { fetchImpl, getToken: async () => null },
+      ),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('throws INVALID_RESPONSE when chart is missing', async () => {
     const fetchImpl = vi.fn(
       async () =>

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Link } from 'react-router-dom';
 import { AppIcon } from '@/design/Icons';
 import { getPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +26,7 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
     currency,
     status,
     error,
+    needsSignIn,
     pendingRange,
     setCurrency,
     selectRange,
@@ -174,9 +176,18 @@ export function ChartCard({ chart: initialChart }: ChartCardProps) {
           className="mt-2 flex flex-wrap items-center gap-2 text-sm text-cp-loss"
         >
           <span>{error}</span>
-          <Button type="button" size="sm" variant="secondary" onClick={retry}>
-            Retry
-          </Button>
+          {needsSignIn ? (
+            <Link
+              to="/login"
+              className="text-sm text-cp-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 rounded-sm min-h-11 inline-flex items-center"
+            >
+              Sign in
+            </Link>
+          ) : (
+            <Button type="button" size="sm" variant="secondary" onClick={retry}>
+              Retry
+            </Button>
+          )}
         </div>
       ) : null}
 

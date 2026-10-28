@@ -286,6 +286,49 @@ describe('streamChat', () => {
     } satisfies Partial<ChatApiError>);
   });
 
+  it('throws ChatApiError UNAUTHORIZED when getToken returns null without fetching', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      collect(
+        streamChat(
+          { message: 'hello' },
+          { getToken: async () => null, fetchImpl },
+        ),
+      ),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('throws ChatApiError UNAUTHORIZED when getToken rejects without fetching', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      collect(
+        streamChat(
+          { message: 'hello' },
+          {
+            getToken: async () => {
+              throw new Error('Clerk not ready');
+            },
+            fetchImpl,
+          },
+        ),
+      ),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('throws ChatApiError on 429 USAGE_LIMIT with resetAt', async () => {
     const resetAt = '2026-10-20T00:00:00.000Z';
     globalThis.fetch = vi.fn().mockResolvedValue(

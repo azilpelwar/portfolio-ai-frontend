@@ -69,18 +69,31 @@ async function toChatApiError(response: Response): Promise<ChatApiError> {
 async function resolveAuthHeaders(
   getToken?: FetchChartOptions['getToken'],
 ): Promise<Record<string, string>> {
-  if (getToken) {
-    const token = await getToken();
-    if (!token) {
-      throw new Error('No authentication token available');
+  try {
+    if (getToken) {
+      const token = await getToken();
+      if (!token) {
+        throw new ChatApiError('Your session has expired.', {
+          status: 401,
+          code: 'UNAUTHORIZED',
+        });
+      }
+      return {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      };
     }
-    return {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    };
-  }
 
-  return getFreshAuthHeaders();
+    return await getFreshAuthHeaders();
+  } catch (error: unknown) {
+    if (error instanceof ChatApiError) {
+      throw error;
+    }
+    throw new ChatApiError('Your session has expired.', {
+      status: 401,
+      code: 'UNAUTHORIZED',
+    });
+  }
 }
 
 function buildQueryString(query: GetChartQuery): string {

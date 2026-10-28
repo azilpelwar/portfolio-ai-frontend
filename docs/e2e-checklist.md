@@ -8,7 +8,7 @@ Clerk tokens last about 60 seconds. The app requests a fresh token before each c
 
 - Frontend `REACT_APP_API_BASE_URL` points at the dev API.
 - `REACT_APP_CLERK_PUBLISHABLE_KEY` is a real Clerk key.
-- `REACT_APP_AI_API_URL` is still required to boot, and is not called by chat.
+- `REACT_APP_AI_API_URL` is not used by the app (safe to omit).
 - Display currency is whatever Settings / the currency control is using. Every `POST /chat` body includes `displayCurrency`.
 
 ## Checks
