@@ -132,14 +132,16 @@ const FamilyPage = () => {
           >
             Refresh
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowAddModal(true)}
-            icon={<AppIcon name="plus" size={16} color="currentColor" />}
-          >
-            Add Member
-          </Button>
+          {(familyData?.members.length ?? 0) > 0 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowAddModal(true)}
+              icon={<AppIcon name="plus" size={16} color="currentColor" />}
+            >
+              Add Member
+            </Button>
+          ) : null}
         </>
       }
     >
@@ -182,13 +184,15 @@ const FamilyPage = () => {
         )}
       </div>
 
-      <div>
-        {isLoading ? (
-          <SkeletonCard />
-        ) : (
-          <FamilyAllocation familyData={familyData} />
-        )}
-      </div>
+      {isLoading || (familyData?.members.length ?? 0) > 0 ? (
+        <div>
+          {isLoading ? (
+            <SkeletonCard />
+          ) : (
+            <FamilyAllocation familyData={familyData} />
+          )}
+        </div>
+      ) : null}
 
       <AddFamilyMemberModal
         isOpen={showAddModal}

@@ -614,7 +614,32 @@ describe('useChat', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(
       scrollTo.mock.calls.some(
-        (call) => call[0]?.top === 480 && (call[0]?.behavior === 'smooth' || call[0]?.behavior === 'auto'),
+        (call) => call[0]?.top === 480 && call[0]?.behavior === 'auto',
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps following when one update jumps farther than the near-bottom threshold', async () => {
+    const scrollTo = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
+
+    const fetchImpl = createMockFetch('text', { chunking: 'burst' });
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    const scroller = document.createElement('div');
+    scroller.scrollTo = scrollTo;
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 4000 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scroller, 'scrollTop', { configurable: true, value: 0 });
+    result.current.messageListRef.current = scroller;
+
+    await act(async () => {
+      await result.current.sendMessage('How has my money grown this month?');
+    });
+
+    expect(
+      scrollTo.mock.calls.some(
+        (call) => call[0]?.top === 4000 && call[0]?.behavior === 'auto',
       ),
     ).toBe(true);
   });

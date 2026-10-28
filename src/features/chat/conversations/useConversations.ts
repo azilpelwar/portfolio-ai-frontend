@@ -17,11 +17,25 @@ export type UseConversationsResult = {
   nextCursor: string | null;
   status: ConversationListStatus;
   error: string | null;
+  /** A refresh failed, but the current list is still shown. */
+  refreshFailed: boolean;
+  /** 401 — sign in, don't offer a list retry. */
+  sessionExpired: boolean;
   refresh: () => Promise<void>;
   loadMore: () => Promise<void>;
   rename: (id: string, title: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
+  /** Show a conversation before the list request returns. */
+  rememberConversation: (item: ConversationSummary) => void;
 };
+
+/** Backend titles a new conversation with the first 60 characters of the user message. */
+export const CONVERSATION_TITLE_FROM_MESSAGE = 60;
+
+export function conversationTitleFromMessage(text: string): string {
+  const title = text.trim().slice(0, CONVERSATION_TITLE_FROM_MESSAGE);
+  return title.length > 0 ? title : 'New chat';
+}
 
 function noticeText(error: unknown, fallback: string): string {
   const mapped = mapChatError(error);
@@ -37,28 +51,89 @@ export function useConversations(
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<ConversationListStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const transportRef = useRef(transport);
   const requestRef = useRef(0);
+  const itemsRef = useRef<ConversationSummary[]>([]);
+  /** Rows inserted locally that a successful list has not returned yet. */
+  const pinnedRef = useRef<ConversationSummary[]>([]);
 
   useEffect(() => {
     transportRef.current = transport;
   }, [transport]);
 
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  const noteListFailure = useCallback((caught: unknown) => {
+    const mapped = mapChatError(caught);
+    if (mapped?.action === 'sign_in') {
+      setRefreshFailed(false);
+      setSessionExpired(true);
+      setError(mapped.text);
+      setStatus(itemsRef.current.length > 0 ? 'ready' : 'error');
+      return;
+    }
+    if (itemsRef.current.length > 0) {
+      setRefreshFailed(true);
+      setSessionExpired(false);
+      setError(null);
+      setStatus('ready');
+      return;
+    }
+    setRefreshFailed(false);
+    setSessionExpired(false);
+    setError(mapped?.text ?? 'Could not load conversations.');
+    setStatus('error');
+  }, []);
+
   const applyPage = useCallback((page: { items: ConversationSummary[]; nextCursor: string | null }, requestId: number) => {
     if (requestRef.current !== requestId) {
       return;
     }
-    setItems(page.items);
+    const serverIds = new Set(page.items.map((item) => item.id));
+    pinnedRef.current = pinnedRef.current.filter((item) => !serverIds.has(item.id));
+    const merged = [...pinnedRef.current, ...page.items];
+    itemsRef.current = merged;
+    setItems(merged);
     setNextCursor(page.nextCursor);
     setStatus('ready');
+    setError(null);
+    setRefreshFailed(false);
+    setSessionExpired(false);
+  }, []);
+
+  const rememberConversation = useCallback((item: ConversationSummary) => {
+    const nextItem: ConversationSummary = {
+      ...item,
+      title: conversationTitleFromMessage(item.title),
+    };
+    pinnedRef.current = [
+      nextItem,
+      ...pinnedRef.current.filter((row) => row.id !== nextItem.id),
+    ];
+    const next = [
+      nextItem,
+      ...itemsRef.current.filter((row) => row.id !== nextItem.id),
+    ];
+    itemsRef.current = next;
+    setItems(next);
+    setStatus((current) =>
+      current === 'loading' || current === 'error' ? 'ready' : current,
+    );
     setError(null);
   }, []);
 
   const refresh = useCallback(async () => {
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
-    setStatus('loading');
+    if (itemsRef.current.length === 0) {
+      setStatus('loading');
+    }
     setError(null);
+    setRefreshFailed(false);
     try {
       const page = await listConversations(undefined, transportRef.current);
       applyPage(page, requestId);
@@ -66,10 +141,9 @@ export function useConversations(
       if (requestRef.current !== requestId || isAbortError(caught)) {
         return;
       }
-      setError(noticeText(caught, 'Could not load conversations.'));
-      setStatus('error');
+      noteListFailure(caught);
     }
-  }, [applyPage]);
+  }, [applyPage, noteListFailure]);
 
   useEffect(() => {
     if (!enabled) {
@@ -89,14 +163,13 @@ export function useConversations(
         if (!active || requestRef.current !== requestId || isAbortError(caught)) {
           return;
         }
-        setError(noticeText(caught, 'Could not load conversations.'));
-        setStatus('error');
+        noteListFailure(caught);
       },
     );
     return () => {
       active = false;
     };
-  }, [applyPage, enabled, transport.fetchImpl]);
+  }, [applyPage, enabled, noteListFailure, transport.fetchImpl]);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || status === 'loading' || status === 'loadingMore') {
@@ -114,15 +187,16 @@ export function useConversations(
       });
       setNextCursor(page.nextCursor);
       setStatus('ready');
+      setRefreshFailed(false);
+      setSessionExpired(false);
     } catch (caught: unknown) {
       if (isAbortError(caught)) {
         setStatus('ready');
         return;
       }
-      setError(noticeText(caught, 'Could not load more conversations.'));
-      setStatus('ready');
+      noteListFailure(caught);
     }
-  }, [nextCursor, status]);
+  }, [nextCursor, noteListFailure, status]);
 
   const rename = useCallback(async (id: string, title: string) => {
     const invalid = validateConversationTitle(title);
@@ -162,9 +236,12 @@ export function useConversations(
     nextCursor,
     status,
     error,
+    refreshFailed,
+    sessionExpired,
     refresh,
     loadMore,
     rename,
     remove,
+    rememberConversation,
   };
 }

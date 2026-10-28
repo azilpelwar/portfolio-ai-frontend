@@ -116,11 +116,11 @@ const HoldingsTable = ({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] table-fixed divide-y divide-cp-border xl:min-w-0">
+        <table className="w-full min-w-max divide-y divide-cp-border xl:min-w-0">
           <thead className="bg-cp-canvas">
             <tr>
               <th
-                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-neutral-100 transition-colors"
+                className="sticky left-0 z-20 min-w-[7.5rem] bg-cp-canvas px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-neutral-100 transition-colors md:static xl:px-4"
                 onClick={() => handleSort('symbol')}
               >
                 <div className="flex items-center gap-2">
@@ -167,10 +167,10 @@ const HoldingsTable = ({
                   {getSortIcon('gain')}
                 </div>
               </th>
-              <th className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+              <th className="hidden px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider lg:table-cell xl:px-4">
                 Currency
               </th>
-              <th className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted uppercase tracking-wider">
+              <th className="hidden px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider lg:table-cell xl:px-4">
                 Broker
               </th>
               <th className="sticky right-0 z-10 bg-cp-canvas px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider xl:px-4">
@@ -187,17 +187,22 @@ const HoldingsTable = ({
                   key={index}
                   className="group hover:bg-cp-canvas transition-colors duration-200"
                 >
-                  <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <td className="sticky left-0 z-20 min-w-[7.5rem] whitespace-nowrap bg-cp-card px-3 py-4 group-hover:bg-cp-canvas md:static xl:px-4">
+                    <div className="flex items-center gap-3">
                       <div className="w-9 h-9 shrink-0 rounded-[9px] bg-cp-canvas border border-cp-border flex items-center justify-center">
                         <span className="text-sm font-medium text-cp-muted">{getSymbolAvatar(holding.symbol)}</span>
                       </div>
-                      <div className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-cp-text">
+                      <div>
+                        <span className="block whitespace-nowrap text-sm font-medium text-cp-text">
                           {holding.symbol}
                         </span>
-                        <span className="block truncate text-xs text-cp-muted xl:hidden">
+                        <span className="block max-w-[10rem] truncate text-xs text-cp-muted xl:hidden">
                           {holding.companyName || holding.symbol}
+                        </span>
+                        <span className="block text-xs text-cp-muted lg:hidden">
+                          {holding.currency}
+                          {' · '}
+                          {holding.broker || 'Manual'}
                         </span>
                       </div>
                     </div>
@@ -212,12 +217,12 @@ const HoldingsTable = ({
                   </td>
                   <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
                     <div className="text-sm text-cp-text font-medium tabular-nums">
-                      {formatCurrency(holding.averagePurchasePrice, holding.currency, { showCode: true })}
+                      {formatCurrency(holding.averagePurchasePrice, holding.currency)}
                     </div>
                   </td>
                   <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-cp-text tabular-nums">
-                      {formatCurrency(currentValue, holding.currency, { showCode: true })}
+                      {formatCurrency(currentValue, holding.currency)}
                     </div>
                   </td>
                   <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
@@ -227,19 +232,19 @@ const HoldingsTable = ({
                           gainLoss >= 0 ? 'text-cp-gain' : 'text-cp-loss'
                         }`}
                       >
-                        {formatCurrency(gainLoss, holding.currency, { showCode: true })}
+                        {formatCurrency(gainLoss, holding.currency)}
                       </div>
                       <div className="text-xs">
                         {formatPercentage(gainLossPercent)}
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
+                  <td className="hidden whitespace-nowrap px-3 py-4 lg:table-cell xl:px-4">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
                       {holding.currency}
                     </span>
                   </td>
-                  <td className="px-3 py-4 xl:px-4 whitespace-nowrap">
+                  <td className="hidden whitespace-nowrap px-3 py-4 lg:table-cell xl:px-4">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-cp-canvas text-cp-muted border border-cp-border">
                       {holding.broker || 'Manual'}
                     </span>

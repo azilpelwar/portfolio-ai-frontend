@@ -79,6 +79,7 @@ const BankAccountsPage = () => {
               transactions={transactions}
               accounts={accounts}
               loading={loadingTransactions}
+              gmailConnected={gmailConnected}
             />
           </>
         )}

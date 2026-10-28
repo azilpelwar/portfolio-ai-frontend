@@ -36,7 +36,7 @@ import {
 } from '@/services/chatConfirm';
 import { getConversationMessages } from '@/services/conversations';
 import { messagesFromHistory } from '@/features/chat/conversations/history';
-import { prefersReducedMotion } from '@/features/chat/useReducedMotion';
+import { conversationTitleFromMessage } from '@/features/chat/conversations/useConversations';
 
 const MAX_MESSAGE_LENGTH = 4000;
 /** Auto-scroll when the user is within this many px of the bottom (D8). */
@@ -75,6 +75,8 @@ export type UseChatResult = {
   messagesEndRef: RefObject<HTMLDivElement | null>;
   /** Message-list scroller. Auto-scroll targets only this element. */
   messageListRef: RefObject<HTMLDivElement | null>;
+  /** Content wrapper inside the scroller. Observed so late-sizing charts still follow. */
+  messageContentRef: RefObject<HTMLDivElement | null>;
   inputError: string | null;
   notice: ChatNotice | null;
   dismissNotice: () => void;
@@ -84,6 +86,8 @@ export type UseChatResult = {
     signal: AbortSignal,
   ) => Promise<ConfirmCallResult>;
   activeConversationId: string | undefined;
+  /** Set once when a turn creates a conversation, so the sidebar can show it immediately. */
+  pendingConversation: { id: string; title: string } | null;
   isOpeningConversation: boolean;
   openConversation: (id: string) => Promise<void>;
   startNewChat: () => void;
@@ -108,6 +112,10 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const [activeConversationId, setActiveConversationId] = useState<
     string | undefined
   >(undefined);
+  const [pendingConversation, setPendingConversation] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [isOpeningConversation, setIsOpeningConversation] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -116,11 +124,15 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messageListRef = useRef<HTMLDivElement | null>(null);
+  const messageContentRef = useRef<HTMLDivElement | null>(null);
   /**
-   * One-shot scroll after a new user message (`smooth`) or a loaded
-   * conversation (`jump`). Streaming follow-ups stay `stick`.
+   * User intent, not the distance after a render. A chart or chip row can
+   * grow the list by more than NEAR_BOTTOM_PX in one frame; measuring then
+   * would stop following a turn the user never scrolled away from.
    */
-  const scrollModeRef = useRef<'stick' | 'smooth' | 'jump'>('stick');
+  const stickToBottomRef = useRef(true);
+  /** Depth of scrollTo calls we issued, so their scroll events are not user intent. */
+  const programmaticScrollDepthRef = useRef(0);
   const conversationIdRef = useRef<string | undefined>(undefined);
   const openRequestRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -150,31 +162,115 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     };
   }, []);
 
-  useEffect(() => {
+  const scrollListToBottom = useCallback(() => {
     const scroller = messageListRef.current;
-    if (!scroller || !mountedRef.current) {
+    if (!scroller || !stickToBottomRef.current || !mountedRef.current) {
       return;
     }
+    if (typeof scroller.scrollTo !== 'function') {
+      return;
+    }
+    // Instant while following. Smooth restarts on every delta and loses the
+    // bottom when a chart or the chip row lands in one frame.
+    programmaticScrollDepthRef.current += 1;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'auto' });
+    window.requestAnimationFrame(() => {
+      programmaticScrollDepthRef.current = Math.max(
+        0,
+        programmaticScrollDepthRef.current - 1,
+      );
+    });
+  }, []);
 
-    const mode = scrollModeRef.current;
-    scrollModeRef.current = 'stick';
+  useEffect(() => {
+    const scroller = messageListRef.current;
+    const content = messageContentRef.current;
+    if (!scroller) {
+      return undefined;
+    }
 
-    if (mode === 'stick') {
-      const distance =
-        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-      if (distance > NEAR_BOTTOM_PX) {
+    let lastScrollTop = scroller.scrollTop;
+
+    const distanceFromBottom = () =>
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+
+    const onScroll = () => {
+      if (programmaticScrollDepthRef.current > 0) {
+        lastScrollTop = scroller.scrollTop;
         return;
       }
+      const movedUp = scroller.scrollTop < lastScrollTop;
+      if (movedUp) {
+        stickToBottomRef.current = false;
+      } else if (distanceFromBottom() <= NEAR_BOTTOM_PX) {
+        stickToBottomRef.current = true;
+      }
+      lastScrollTop = scroller.scrollTop;
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0 && !event.ctrlKey) {
+        stickToBottomRef.current = false;
+      }
+    };
+
+    let lastTouchY: number | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY;
+      if (y == null || lastTouchY == null) {
+        return;
+      }
+      // Finger moving down scrolls the content upward.
+      if (y > lastTouchY + 2) {
+        stickToBottomRef.current = false;
+      }
+      lastTouchY = y;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLInputElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === 'PageUp' || event.key === 'ArrowUp' || event.key === 'Home') {
+        stickToBottomRef.current = false;
+      }
+    };
+
+    scroller.addEventListener('scroll', onScroll);
+    scroller.addEventListener('wheel', onWheel, { passive: true });
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    scroller.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    let observer: ResizeObserver | null = null;
+    if (content && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        scrollListToBottom();
+      });
+      observer.observe(content);
     }
 
-    // Smooth only for the single scroll when a new message is added.
-    // Streaming deltas and loaded history jump instantly; reduced motion always does.
-    const behavior: ScrollBehavior =
-      mode === 'smooth' && !prefersReducedMotion() ? 'smooth' : 'auto';
-    if (typeof scroller.scrollTo === 'function') {
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior });
-    }
-  }, [messages, isStreaming]);
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('wheel', onWheel);
+      scroller.removeEventListener('touchstart', onTouchStart);
+      scroller.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('keydown', onKeyDown);
+      observer?.disconnect();
+    };
+  }, [scrollListToBottom]);
+
+  useEffect(() => {
+    scrollListToBottom();
+  }, [messages, isStreaming, scrollListToBottom]);
 
   useEffect(() => {
     return () => {
@@ -257,6 +353,15 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
           const event = next.value as ChatStreamEvent;
           turn = reduceStreamEvent(turn, event);
           if (turn.conversationId) {
+            if (
+              !conversationId &&
+              conversationIdRef.current !== turn.conversationId
+            ) {
+              setPendingConversation({
+                id: turn.conversationId,
+                title: conversationTitleFromMessage(text),
+              });
+            }
             conversationIdRef.current = turn.conversationId;
             setActiveConversationId(turn.conversationId);
           }
@@ -347,6 +452,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     setActiveConversationId(undefined);
     setIsOpeningConversation(false);
     setIsStreaming(false);
+    stickToBottomRef.current = true;
     setInputMessage('');
     setInputError(null);
     setNotice(null);
@@ -375,7 +481,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         return;
       }
       const loaded = messagesFromHistory(page.messages);
-      scrollModeRef.current = 'jump';
+      stickToBottomRef.current = true;
       setMessages(loaded.length > 0 ? loaded : [welcomeMessage()]);
     } catch (error: unknown) {
       if (openRequestRef.current !== requestId || isAbortError(error)) {
@@ -414,7 +520,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       }
 
       inFlightRef.current = true;
-      scrollModeRef.current = 'smooth';
+      stickToBottomRef.current = true;
 
       setInputError(null);
       setNotice(null);
@@ -464,7 +570,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       if (!assistant || !assistant.requestText) return;
 
       inFlightRef.current = true;
-      scrollModeRef.current = 'smooth';
+      stickToBottomRef.current = true;
 
       const reset = resetAssistantForRetry(assistant);
       setMessages((prev) =>
@@ -505,11 +611,13 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     retry,
     messagesEndRef,
     messageListRef,
+    messageContentRef,
     inputError,
     notice,
     dismissNotice,
     decideAction,
     activeConversationId,
+    pendingConversation,
     isOpeningConversation,
     openConversation,
     startNewChat,

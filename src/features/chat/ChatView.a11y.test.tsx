@@ -507,7 +507,7 @@ describe('ChatView accessibility and empty state', () => {
     ).toBe(true);
   });
 
-  it('uses behavior auto under reduced motion and skips scroll when far from bottom', async () => {
+  it('uses behavior auto and stops following only after the user scrolls up', async () => {
     mockMatchMedia(true);
     const scrollTo = vi.fn();
     const scrollIntoView = vi.fn();
@@ -530,21 +530,12 @@ describe('ChatView accessibility and empty state', () => {
       scrollTo.mock.calls.some((call) => call[0]?.behavior === 'auto'),
     ).toBe(true);
 
-    // After the forced send-scroll, mimic the user reading earlier messages.
-    const scroller = document.querySelector('.flex-1.overflow-y-auto');
-    expect(scroller).toBeTruthy();
-    Object.defineProperty(scroller!, 'scrollHeight', {
-      value: 2000,
-      configurable: true,
-    });
-    Object.defineProperty(scroller!, 'scrollTop', {
-      value: 0,
-      configurable: true,
-    });
-    Object.defineProperty(scroller!, 'clientHeight', {
-      value: 400,
-      configurable: true,
-    });
+    // A chart landing in one frame used to look "far from the bottom" and
+    // stop following. Only an actual user scroll-up should release stick.
+    const heading = screen.getByRole('heading', { name: /portfolio ai assistant/i });
+    const scroller = heading.parentElement?.parentElement?.nextElementSibling;
+    expect(scroller).toBeInstanceOf(HTMLElement);
+    scroller!.dispatchEvent(new WheelEvent('wheel', { deltaY: -80 }));
     scrollTo.mockClear();
 
     // Wait for more stream deltas while scrolled up — should not auto-scroll.

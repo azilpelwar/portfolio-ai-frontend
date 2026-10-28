@@ -67,7 +67,11 @@ export function ChatPage({ frame = 'app' }: { frame?: 'app' | 'parent' } = {}) {
   const mockPending = Boolean(mockParam) && !fetchImpl;
   const chat = useChat(transport);
   const conversations = useConversations(transport, { enabled: !mockPending });
-  const { items: conversationItems, refresh: refreshConversations } = conversations;
+  const {
+    items: conversationItems,
+    refresh: refreshConversations,
+    rememberConversation,
+  } = conversations;
   const knownConversationIds = useRef(new Set<string>());
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
@@ -78,19 +82,26 @@ export function ChatPage({ frame = 'app' }: { frame?: 'app' | 'parent' } = {}) {
   }, [conversationItems]);
 
   useEffect(() => {
-    const id = chat.activeConversationId;
-    if (!id || knownConversationIds.current.has(id)) {
+    const pending = chat.pendingConversation;
+    if (!pending || knownConversationIds.current.has(pending.id)) {
       return;
     }
-    knownConversationIds.current.add(id);
+    knownConversationIds.current.add(pending.id);
+    rememberConversation({
+      id: pending.id,
+      title: pending.title,
+      updatedAt: new Date().toISOString(),
+    });
     void refreshConversations();
-  }, [chat.activeConversationId, refreshConversations]);
+  }, [chat.pendingConversation, rememberConversation, refreshConversations]);
 
   const sidebarProps = {
     items: conversations.items,
     activeId: chat.activeConversationId,
     status: conversations.status,
     error: conversations.error,
+    refreshFailed: conversations.refreshFailed,
+    sessionExpired: conversations.sessionExpired,
     hasMore: conversations.nextCursor !== null,
     onRefresh: () => {
       void conversations.refresh();
@@ -154,6 +165,7 @@ export function ChatPage({ frame = 'app' }: { frame?: 'app' | 'parent' } = {}) {
             isStreaming={chat.isStreaming}
             messagesEndRef={chat.messagesEndRef}
             messageListRef={chat.messageListRef}
+            messageContentRef={chat.messageContentRef}
             sendMessage={chat.sendMessage}
             stop={chat.stop}
             retry={chat.retry}

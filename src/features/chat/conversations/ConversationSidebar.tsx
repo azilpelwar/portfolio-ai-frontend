@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AppIcon } from '@/design/Icons';
 import { Button } from '@/components/ui/Button';
 import type { ConversationSummary } from '@/features/chat/contract';
@@ -13,6 +14,10 @@ export type ConversationSidebarProps = {
   activeId?: string;
   status: ConversationListStatus;
   error: string | null;
+  /** List request failed; the current rows stay. */
+  refreshFailed?: boolean;
+  /** 401. Sign in instead of retrying the list. */
+  sessionExpired?: boolean;
   hasMore: boolean;
   onRefresh: () => void;
   onLoadMore: () => void;
@@ -61,6 +66,8 @@ export function ConversationSidebar({
   activeId,
   status,
   error,
+  refreshFailed = false,
+  sessionExpired = false,
   hasMore,
   onRefresh,
   onLoadMore,
@@ -170,7 +177,33 @@ export function ConversationSidebar({
           <ConversationListSkeleton />
         ) : null}
 
-        {status === 'error' ? (
+        {sessionExpired ? (
+          <p className="px-2 py-2 text-xs text-cp-muted">
+            Your session has expired.{' '}
+            <Link
+              to="/login"
+              className="text-cp-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            >
+              Sign in
+            </Link>
+          </p>
+        ) : null}
+
+        {refreshFailed ? (
+          <p className="px-2 py-2 text-xs text-cp-muted">
+            Couldn't refresh
+            <span aria-hidden="true"> · </span>
+            <button
+              type="button"
+              className="text-cp-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+              onClick={onRefresh}
+            >
+              Retry
+            </button>
+          </p>
+        ) : null}
+
+        {status === 'error' && !sessionExpired ? (
           <div className="px-2 py-3" role="alert">
             <p className="text-sm text-cp-loss">{error ?? 'Could not load conversations.'}</p>
             <Button

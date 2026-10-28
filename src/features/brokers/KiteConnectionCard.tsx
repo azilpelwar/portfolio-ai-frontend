@@ -23,6 +23,8 @@ interface BrokerUserInfo {
 
 interface KiteConnectionCardProps {
   brokerStatus?: BrokerStatusResponse | null;
+  /** Page-level status fetch still in flight. Skeleton only — no spinner. */
+  statusPending?: boolean;
   onHoldingsSynced?: OnHoldingsSynced;
   onConnectionChange?: OnConnectionChange;
 }
@@ -34,8 +36,8 @@ interface KiteConnectionCardProps {
  * @param onConnectionChange - Callback when connection status changes
  */
 const KiteConnectionCard = ({
-  
   brokerStatus = null,
+  statusPending = false,
   onHoldingsSynced,
   onConnectionChange,
 }: KiteConnectionCardProps) => {
@@ -117,6 +119,29 @@ const KiteConnectionCard = ({
   if (!brokerConfig) {
     console.error(`Invalid broker ID: ${brokerId}`);
     return null;
+  }
+
+  if (statusPending) {
+    return (
+      <div className="rounded-cp-md border border-cp-border bg-cp-card p-6" role="status">
+        <p className="sr-only">Loading Kite connection</p>
+        <div aria-hidden="true" className="animate-pulse">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="h-12 w-12 rounded-cp bg-cp-canvas" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-24 rounded bg-cp-canvas" />
+              <div className="h-3 w-36 rounded bg-cp-canvas" />
+            </div>
+          </div>
+          <div className="mb-4 h-20 rounded-cp bg-cp-canvas" />
+          <div className="mb-4 h-12 rounded-cp bg-cp-canvas" />
+          <div className="space-y-2">
+            <div className="h-10 rounded-cp bg-cp-canvas" />
+            <div className="h-10 rounded-cp bg-cp-canvas" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const checkConnectionStatus = async () => {

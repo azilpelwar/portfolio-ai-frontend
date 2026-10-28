@@ -9,9 +9,15 @@ interface TransactionsListProps {
   transactions: BankTransaction[];
   accounts: BankAccount[];
   loading: boolean;
+  gmailConnected?: boolean;
 }
 
-const TransactionsList = ({ transactions, accounts, loading }: TransactionsListProps) => {
+const TransactionsList = ({
+  transactions,
+  accounts,
+  loading,
+  gmailConnected = false,
+}: TransactionsListProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [selectedType, setSelectedType] = useState<TransactionTypeFilter>('all');
@@ -105,12 +111,18 @@ const TransactionsList = ({ transactions, accounts, loading }: TransactionsListP
       {filteredTransactions.length === 0 ? (
         <div className="text-center py-12">
           <AppIcon name="receipt" size={40} className="text-cp-muted mx-auto mb-4" />
-          <p className="text-cp-muted">No transactions found</p>
-          <p className="text-sm text-cp-muted mt-2">
-            {transactions.length === 0 
-              ? 'Sync your Gmail to see transactions' 
-              : 'Try adjusting your filters'}
-          </p>
+          {transactions.length === 0 && gmailConnected ? (
+            <p className="text-cp-muted">No transactions yet — run Sync Transactions</p>
+          ) : (
+            <>
+              <p className="text-cp-muted">No transactions found</p>
+              <p className="text-sm text-cp-muted mt-2">
+                {transactions.length === 0
+                  ? 'Sync your Gmail to see transactions'
+                  : 'Try adjusting your filters'}
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
