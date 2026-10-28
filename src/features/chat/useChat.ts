@@ -73,6 +73,8 @@ export type UseChatResult = {
   stop: () => void;
   retry: (assistantId: string) => Promise<void>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
+  /** Message-list scroller. Auto-scroll targets only this element. */
+  messageListRef: RefObject<HTMLDivElement | null>;
   inputError: string | null;
   notice: ChatNotice | null;
   dismissNotice: () => void;
@@ -113,6 +115,12 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const [notice, setNotice] = useState<ChatNotice | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * One-shot scroll after a new user message (`smooth`) or a loaded
+   * conversation (`jump`). Streaming follow-ups stay `stick`.
+   */
+  const scrollModeRef = useRef<'stick' | 'smooth' | 'jump'>('stick');
   const conversationIdRef = useRef<string | undefined>(undefined);
   const openRequestRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -121,8 +129,6 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const messagesRef = useRef(messages);
   const fetchImplRef = useRef(options.fetchImpl);
   const getTokenRef = useRef(options.getToken);
-  /** Force scroll after the user sends / retries (D8). */
-  const forceScrollRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -145,16 +151,15 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   }, []);
 
   useEffect(() => {
-    const end = messagesEndRef.current;
-    if (!end || !mountedRef.current) {
+    const scroller = messageListRef.current;
+    if (!scroller || !mountedRef.current) {
       return;
     }
 
-    const scroller = end.parentElement?.parentElement;
-    const force = forceScrollRef.current;
-    forceScrollRef.current = false;
+    const mode = scrollModeRef.current;
+    scrollModeRef.current = 'stick';
 
-    if (!force && scroller) {
+    if (mode === 'stick') {
       const distance =
         scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
       if (distance > NEAR_BOTTOM_PX) {
@@ -162,8 +167,13 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       }
     }
 
-    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    end.scrollIntoView({ behavior });
+    // Smooth only for the single scroll when a new message is added.
+    // Streaming deltas and loaded history jump instantly; reduced motion always does.
+    const behavior: ScrollBehavior =
+      mode === 'smooth' && !prefersReducedMotion() ? 'smooth' : 'auto';
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior });
+    }
   }, [messages, isStreaming]);
 
   useEffect(() => {
@@ -355,7 +365,6 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     setIsOpeningConversation(true);
     setNotice(null);
     setInputError(null);
-    forceScrollRef.current = true;
 
     try {
       const page = await getConversationMessages(id, {
@@ -366,6 +375,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         return;
       }
       const loaded = messagesFromHistory(page.messages);
+      scrollModeRef.current = 'jump';
       setMessages(loaded.length > 0 ? loaded : [welcomeMessage()]);
     } catch (error: unknown) {
       if (openRequestRef.current !== requestId || isAbortError(error)) {
@@ -404,7 +414,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       }
 
       inFlightRef.current = true;
-      forceScrollRef.current = true;
+      scrollModeRef.current = 'smooth';
 
       setInputError(null);
       setNotice(null);
@@ -454,7 +464,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       if (!assistant || !assistant.requestText) return;
 
       inFlightRef.current = true;
-      forceScrollRef.current = true;
+      scrollModeRef.current = 'smooth';
 
       const reset = resetAssistantForRetry(assistant);
       setMessages((prev) =>
@@ -494,6 +504,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     stop,
     retry,
     messagesEndRef,
+    messageListRef,
     inputError,
     notice,
     dismissNotice,

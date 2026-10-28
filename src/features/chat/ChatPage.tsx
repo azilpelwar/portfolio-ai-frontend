@@ -6,7 +6,7 @@ import { ConversationSidebar } from '@/features/chat/conversations/ConversationS
 import { useConversations } from '@/features/chat/conversations/useConversations';
 import { useChat } from '@/features/chat/useChat';
 
-export function ChatPage() {
+export function ChatPage({ frame = 'app' }: { frame?: 'app' | 'parent' } = {}) {
   const [searchParams] = useSearchParams();
   // Read the param only in DEV so production builds drop mock wiring.
   const mockParam = import.meta.env.DEV ? searchParams.get('mockChat') : null;
@@ -118,7 +118,13 @@ export function ChatPage() {
 
   return (
     <ChatTransportProvider value={transport}>
-      <div className="flex h-[100dvh] min-h-0 bg-cp-canvas">
+      <div
+        className={`flex min-h-0 overflow-hidden bg-cp-canvas ${
+          frame === 'parent'
+            ? 'h-full'
+            : 'h-[calc(100dvh-4rem-1px-5rem)] md:h-[calc(100dvh-4rem-1px)]'
+        }`}
+      >
         <ConversationSidebar
           {...sidebarProps}
           className="hidden md:flex"
@@ -147,6 +153,7 @@ export function ChatPage() {
             setInputMessage={chat.setInputMessage}
             isStreaming={chat.isStreaming}
             messagesEndRef={chat.messagesEndRef}
+            messageListRef={chat.messageListRef}
             sendMessage={chat.sendMessage}
             stop={chat.stop}
             retry={chat.retry}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import OverviewPage from '@/features/overview/OverviewPage';
 import type { AnalyticsBundle } from '@/types/analytics';
 
@@ -19,6 +20,7 @@ vi.mock('@/features/overview/components/SummaryStatsCards', () => ({
 }));
 vi.mock('@/features/overview/components/NetWorthTrendChart', () => ({
   default: () => <div data-testid="net-worth-trend" />,
+  NET_WORTH_CHART_HEIGHT: 280,
 }));
 vi.mock('@/features/overview/components/AllocationCharts', () => ({
   default: () => <div data-testid="allocation" />,
@@ -106,5 +108,57 @@ describe('OverviewPage', () => {
     await waitFor(() => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
+  });
+
+  it('keeps the skeleton under StrictMode until data arrives', async () => {
+    const resolvers: Array<(value: AnalyticsBundle) => void> = [];
+    fetchAllAnalytics.mockImplementation((signal?: AbortSignal) => {
+      return new Promise<AnalyticsBundle>((resolve, reject) => {
+        const onAbort = () => {
+          signal?.removeEventListener('abort', onAbort);
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        };
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+        signal?.addEventListener('abort', onAbort);
+        resolvers.push((value) => {
+          signal?.removeEventListener('abort', onAbort);
+          if (signal?.aborted) {
+            onAbort();
+            return;
+          }
+          resolve(value);
+        });
+      });
+    });
+
+    render(
+      <StrictMode>
+        <OverviewPage />
+      </StrictMode>,
+    );
+
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument();
+    expect(screen.getByTestId('overview-loading')).toBeInTheDocument();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument();
+    expect(screen.getByTestId('overview-loading')).toBeInTheDocument();
+
+    const resolveLatest = resolvers[resolvers.length - 1];
+    expect(resolveLatest).toBeTypeOf('function');
+    await act(async () => {
+      resolveLatest?.(bundle);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('summary-stats')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument();
   });
 });

@@ -168,8 +168,27 @@ const PlaidInstitutions = ({ refreshTrigger, onHoldingsSynced }: PlaidInstitutio
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <AppIcon name="spinner" size={24} className="text-cp-accent animate-spin" />
+      <div className="relative flex flex-col gap-3" role="status">
+        <p className="sr-only">Loading connected institutions</p>
+        {[0, 1].map((row) => (
+          <div
+            key={row}
+            aria-hidden="true"
+            className="animate-pulse rounded-cp-md border border-cp-border bg-cp-card p-4"
+          >
+            <div className="mb-3 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-cp bg-cp-canvas" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-1/3 rounded bg-cp-canvas" />
+                <div className="h-3 w-1/4 rounded bg-cp-canvas" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <div className="h-9 flex-1 rounded-cp bg-cp-canvas" />
+              <div className="h-9 flex-1 rounded-cp bg-cp-canvas" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

@@ -25,8 +25,10 @@ describe('FamilyPage', () => {
     expect(screen.getByText('Family Wealth')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByTestId('family-net-worth')).toBeInTheDocument();
+      expect(screen.getByText('Add a family member to see combined wealth')).toBeInTheDocument();
     });
+
+    expect(screen.queryByTestId('family-net-worth')).not.toBeInTheDocument();
 
     expect(screen.getByText('Family Members (0)')).toBeInTheDocument();
     expect(screen.getByTestId('family-allocation')).toBeInTheDocument();

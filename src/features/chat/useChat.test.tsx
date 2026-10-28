@@ -590,4 +590,32 @@ describe('useChat', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(result.current.inputError).toMatch(/4000/);
   });
+
+  it('scrolls the message list with scrollTo and does not use scrollIntoView', async () => {
+    const scrollTo = vi.fn();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const fetchImpl = createMockFetch('text', { chunking: 'burst' });
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    const scroller = document.createElement('div');
+    scroller.scrollTo = scrollTo;
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 480 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scroller, 'scrollTop', { configurable: true, value: 80 });
+    result.current.messageListRef.current = scroller;
+
+    await act(async () => {
+      await result.current.sendMessage('hello');
+    });
+
+    expect(scrollTo).toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(
+      scrollTo.mock.calls.some(
+        (call) => call[0]?.top === 480 && (call[0]?.behavior === 'smooth' || call[0]?.behavior === 'auto'),
+      ),
+    ).toBe(true);
+  });
 });

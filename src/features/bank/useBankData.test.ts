@@ -62,6 +62,7 @@ describe('useBankData', () => {
 
   it('starts in a loading state before initialization settles', () => {
     getGmailStatus.mockReturnValue(new Promise(() => {}));
+    getAccountsAndTransactions.mockReturnValue(new Promise(() => {}));
 
     const { result } = renderHook(() => useBankData());
 
@@ -71,11 +72,12 @@ describe('useBankData', () => {
     expect(result.current.accounts).toEqual([]);
   });
 
-  it('loads gmail status on mount and skips account fetch when disconnected', async () => {
+  it('loads gmail status, accounts, and transactions together when disconnected', async () => {
     getGmailStatus.mockResolvedValue({
       connected: false,
       isActive: false,
     } satisfies GmailStatus);
+    getAccountsAndTransactions.mockResolvedValue({ accounts: [], transactions: [] });
 
     const { result } = renderHook(() => useBankData());
 
@@ -83,14 +85,19 @@ describe('useBankData', () => {
       expect(result.current.loadingAccounts).toBe(false);
     });
 
-    expect(getGmailStatus).toHaveBeenCalledWith(null, headers);
-    expect(getAccountsAndTransactions).not.toHaveBeenCalled();
+    expect(getGmailStatus).toHaveBeenCalledWith(expect.any(AbortSignal), headers);
+    expect(getAccountsAndTransactions).toHaveBeenCalledWith(
+      { limit: 100 },
+      headers,
+      expect.any(AbortSignal),
+    );
     expect(result.current.gmailConnected).toBe(false);
     expect(result.current.gmailStatus).toEqual({
       connected: false,
       isActive: false,
     });
     expect(result.current.loadingTransactions).toBe(false);
+    expect(result.current.gmailLoading).toBe(false);
   });
 
   it('fetches accounts and transactions when gmail is connected and active', async () => {
@@ -103,7 +110,11 @@ describe('useBankData', () => {
       expect(result.current.accounts).toEqual(accounts);
     });
 
-    expect(getAccountsAndTransactions).toHaveBeenCalledWith({ limit: 100 }, headers);
+    expect(getAccountsAndTransactions).toHaveBeenCalledWith(
+      { limit: 100 },
+      headers,
+      expect.any(AbortSignal),
+    );
     expect(result.current.gmailConnected).toBe(true);
     expect(result.current.transactions).toEqual(transactions);
     expect(result.current.loadingAccounts).toBe(false);

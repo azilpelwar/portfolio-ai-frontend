@@ -509,7 +509,9 @@ describe('ChatView accessibility and empty state', () => {
 
   it('uses behavior auto under reduced motion and skips scroll when far from bottom', async () => {
     mockMatchMedia(true);
+    const scrollTo = vi.fn();
     const scrollIntoView = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
     Element.prototype.scrollIntoView = scrollIntoView;
 
     renderChat(
@@ -521,10 +523,11 @@ describe('ChatView accessibility and empty state', () => {
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
 
     await waitFor(() => {
-      expect(scrollIntoView).toHaveBeenCalled();
+      expect(scrollTo).toHaveBeenCalled();
     });
+    expect(scrollIntoView).not.toHaveBeenCalled();
     expect(
-      scrollIntoView.mock.calls.some((c) => c[0]?.behavior === 'auto'),
+      scrollTo.mock.calls.some((call) => call[0]?.behavior === 'auto'),
     ).toBe(true);
 
     // After the forced send-scroll, mimic the user reading earlier messages.
@@ -542,7 +545,7 @@ describe('ChatView accessibility and empty state', () => {
       value: 400,
       configurable: true,
     });
-    scrollIntoView.mockClear();
+    scrollTo.mockClear();
 
     // Wait for more stream deltas while scrolled up — should not auto-scroll.
     await waitFor(
@@ -553,6 +556,7 @@ describe('ChatView accessibility and empty state', () => {
       },
       { timeout: 5000 },
     );
+    expect(scrollTo).not.toHaveBeenCalled();
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 

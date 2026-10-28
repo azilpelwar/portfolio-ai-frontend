@@ -114,6 +114,7 @@ const PortfolioPage = () => {
             filters={filters}
             onFilterChange={setFilters}
             totalHoldings={filteredHoldings.length}
+            isLoading={isLoading || portfolioData === null}
           />
         </div>
 
@@ -122,7 +123,7 @@ const PortfolioPage = () => {
             holdings={filteredHoldings}
             onEdit={handleEditHolding}
             onDelete={handleDeleteHolding}
-            isLoading={isLoading}
+            isLoading={isLoading || portfolioData === null}
             sortBy={filters.sortBy}
             onSortChange={(sortBy) => setFilters((prev) => ({ ...prev, sortBy }))}
           />

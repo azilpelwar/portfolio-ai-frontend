@@ -38,6 +38,24 @@ function formatUpdated(updatedAt: string): string {
   });
 }
 
+function ConversationListSkeleton() {
+  return (
+    <div role="status" className="px-2">
+      <p className="sr-only">Loading conversations…</p>
+      <ul className="space-y-1" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => (
+          <li key={index} className="rounded-cp px-2 py-1">
+            <div className="min-h-11 space-y-1.5 py-1">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-cp-canvas" />
+              <div className="h-3 w-1/3 animate-pulse rounded bg-cp-canvas" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ConversationSidebar({
   items,
   activeId,
@@ -147,11 +165,9 @@ export function ConversationSidebar({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {status === 'loading' ? (
-          <p role="status" className="px-2 py-3 text-sm text-cp-muted">
-            Loading conversations…
-          </p>
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {status === 'loading' && items.length === 0 ? (
+          <ConversationListSkeleton />
         ) : null}
 
         {status === 'error' ? (

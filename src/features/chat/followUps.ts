@@ -24,12 +24,19 @@ const FALLBACKS = [
   'What is on my watchlist?',
 ] as const;
 
-export function followUpsForTools(toolNames: readonly string[]): string[] {
+export function followUpsForTools(
+  toolNames: readonly string[],
+  lastUserMessage?: string,
+): string[] {
   const picked: string[] = [];
   const seen = new Set<string>();
+  const excluded = lastUserMessage ? normalizeFollowUpText(lastUserMessage) : '';
 
   function add(text: string): void {
     if (picked.length >= 3 || seen.has(text)) {
+      return;
+    }
+    if (excluded && normalizeFollowUpText(text) === excluded) {
       return;
     }
     seen.add(text);
@@ -45,5 +52,18 @@ export function followUpsForTools(toolNames: readonly string[]): string[] {
   for (const text of FALLBACKS) {
     add(text);
   }
+  for (const text of Object.values(BY_TOOL)) {
+    add(text);
+  }
   return picked;
+}
+
+/** Lowercase, trim, and strip punctuation so a chip can be compared to the question just asked. */
+export function normalizeFollowUpText(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

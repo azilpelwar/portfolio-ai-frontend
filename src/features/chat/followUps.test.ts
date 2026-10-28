@@ -28,4 +28,14 @@ describe('followUpsForTools', () => {
     expect(chips).toHaveLength(3);
     expect(new Set(chips).size).toBe(3);
   });
+
+  it('drops a chip that repeats the last user message and backfills to three', () => {
+    expect(
+      followUpsForTools(['not_a_tool'], 'Show my allocation by sector!'),
+    ).toEqual([
+      'How does that compare with a market benchmark?',
+      'What is on my watchlist?',
+      'Which holding is the largest share of the portfolio?',
+    ]);
+  });
 });

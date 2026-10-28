@@ -21,11 +21,20 @@ function isGmailOAuthMessage(data: unknown): data is GmailOAuthMessage {
 interface GmailConnectionCardProps {
   onConnectionChange?: (connected: boolean) => void;
   initialStatus?: GmailStatus | null;
+  /** Parent owns the status request. Skip this card's mount fetch. */
+  statusManaged?: boolean;
+  /** Parent is still loading status. */
+  statusPending?: boolean;
 }
 
-const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }: GmailConnectionCardProps) => {
+const GmailConnectionCard = ({
+  onConnectionChange,
+  initialStatus = null,
+  statusManaged = false,
+  statusPending = false,
+}: GmailConnectionCardProps) => {
   const [status, setStatus] = useState<GmailStatus | null>(initialStatus);
-  const [loading, setLoading] = useState(() => initialStatus == null);
+  const [loading, setLoading] = useState(() => !statusManaged && initialStatus == null);
   const [error, setError] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
   const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
@@ -40,6 +49,9 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }: Gmail
   }
 
   useEffect(() => {
+    if (statusManaged) {
+      return;
+    }
     if (initialStatus) {
       const isActuallyConnected = initialStatus.connected === true && initialStatus.isActive === true;
       if (onConnectionChange) onConnectionChange(isActuallyConnected);
@@ -100,7 +112,7 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }: Gmail
       .finally(() => {
         setLoading(false);
       });
-  }, [initialStatus, onConnectionChange]); // Include initialStatus in deps
+  }, [initialStatus, onConnectionChange, statusManaged]); // Include initialStatus in deps
 
   const checkStatus = async () => {
     try {
@@ -200,7 +212,9 @@ const GmailConnectionCard = ({ onConnectionChange, initialStatus = null }: Gmail
     }
   };
 
-  if (loading) {
+  const showLoading = statusManaged ? statusPending : loading;
+
+  if (showLoading) {
     return (
       <div className="bg-cp-card rounded-cp-md border border-cp-border p-6 animate-pulse">
         <div className="flex items-center gap-4">

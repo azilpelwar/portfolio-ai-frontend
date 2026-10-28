@@ -12,12 +12,14 @@ interface HoldingsFiltersProps {
   filters: HoldingsFilterState;
   onFilterChange: (f: HoldingsFilterState) => void;
   totalHoldings?: number;
+  isLoading?: boolean;
 }
 
 const HoldingsFilters = ({
   filters,
   onFilterChange,
   totalHoldings = 0,
+  isLoading = false,
 }: HoldingsFiltersProps) => {
   const p = lightPalette;
   const assetTypes: AssetTypeFilter[] = ['All', 'Stocks', 'ETFs', 'Bonds', 'Crypto'];
@@ -47,9 +49,16 @@ const HoldingsFilters = ({
         </div>
 
         <div className="flex items-center px-4 py-2 bg-cp-canvas border border-cp-border rounded-cp">
-          <span className="text-sm text-cp-muted tabular-nums">
-            {totalHoldings} holding{totalHoldings !== 1 ? 's' : ''}
-          </span>
+          {isLoading ? (
+            <span
+              className="inline-block h-4 w-16 animate-pulse rounded bg-cp-border"
+              aria-hidden="true"
+            />
+          ) : (
+            <span className="text-sm text-cp-muted tabular-nums">
+              {totalHoldings} holding{totalHoldings !== 1 ? 's' : ''}
+            </span>
+          )}
         </div>
       </div>
 
