@@ -116,7 +116,7 @@ const PreferencesSection = () => {
               className={`mt-3 p-3 rounded-cp text-sm border ${
                 saveMessage.type === 'success'
                   ? 'bg-emerald-50 text-cp-gain border-emerald-200'
-                  : 'bg-red-50 text-cp-loss border-red-200'
+                  : 'bg-cp-loss-soft text-cp-loss border-cp-loss-border'
               }`}
             >
               {saveMessage.text}
