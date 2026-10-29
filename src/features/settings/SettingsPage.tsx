@@ -91,7 +91,7 @@ const SettingsPage = () => {
               </Button>
             </div>
 
-            <div className="p-4 border border-red-200 bg-red-50 rounded-cp">
+            <div className="p-4 border border-cp-loss-border bg-cp-loss-soft rounded-cp">
               <div className="flex items-start gap-3">
                 <AppIcon name="warning" size={20} color="var(--cp-loss)" />
                 <div className="flex-1">

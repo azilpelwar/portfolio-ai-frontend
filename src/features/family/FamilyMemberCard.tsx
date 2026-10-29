@@ -50,7 +50,7 @@ const FamilyMemberCard = ({ member }: FamilyMemberCardProps) => {
 
   const getRelationChipClass = (relation: string) => {
     if (relation === 'self') {
-      return 'bg-primary-50 text-cp-accent border-primary-200';
+      return 'bg-cp-accent-soft text-cp-accent border-cp-accent-border';
     }
     return 'bg-cp-canvas text-cp-muted border-cp-border';
   };

@@ -146,7 +146,7 @@ function lastUserMessageText(messages: ChatUiMessage[]): string | undefined {
 function OpeningConversationSkeleton() {
   const rows = [
     { align: 'justify-start', width: 'w-[70%]', tone: 'bg-cp-card' },
-    { align: 'justify-end', width: 'w-[46%]', tone: 'bg-primary-100' },
+    { align: 'justify-end', width: 'w-[46%]', tone: 'bg-cp-accent-soft-strong' },
     { align: 'justify-start', width: 'w-[62%]', tone: 'bg-cp-card' },
   ] as const;
 

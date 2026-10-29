@@ -14,8 +14,13 @@ module.exports = {
           text: 'var(--cp-text)',
           muted: 'var(--cp-text-muted)',
           accent: 'var(--cp-accent)',
+          'accent-soft': 'var(--cp-accent-soft)',
+          'accent-soft-strong': 'var(--cp-accent-soft-strong)',
+          'accent-border': 'var(--cp-accent-border)',
           gain: 'var(--cp-gain)',
           loss: 'var(--cp-loss)',
+          'loss-soft': 'var(--cp-loss-soft)',
+          'loss-border': 'var(--cp-loss-border)',
         },
         // Remapped: primary ≈ accent blue #2563eb
         primary: {

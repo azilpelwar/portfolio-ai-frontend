@@ -12,8 +12,8 @@ export const Badge = ({ variant = 'neutral', children, className = '' }: BadgePr
   const variants: Record<BadgeVariant, string> = {
     success: 'bg-accent-50 text-accent-700 border-accent-200',
     warning: 'bg-neutral-100 text-cp-muted border-cp-border',
-    error: 'bg-red-50 text-cp-loss border-red-200',
-    info: 'bg-primary-50 text-primary-700 border-primary-200',
+    error: 'bg-cp-loss-soft text-cp-loss border-cp-loss-border',
+    info: 'bg-cp-accent-soft text-cp-accent border-cp-accent-border',
     neutral: 'bg-cp-canvas text-cp-muted border-cp-border',
   };
 

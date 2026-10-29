@@ -45,7 +45,7 @@ export function AppLayout() {
                       onClick={() => handleNavigate(item.id)}
                       className={`px-3 py-2 rounded-cp font-medium text-sm transition-colors duration-200 flex items-center gap-2 ${
                         active
-                          ? 'bg-primary-50 text-cp-accent'
+                          ? 'bg-cp-accent-soft text-cp-accent'
                           : 'text-cp-muted hover:bg-cp-canvas hover:text-cp-text'
                       }`}
                     >
@@ -97,7 +97,7 @@ export function AppLayout() {
                   type="button"
                   onClick={() => handleNavigate(item.id)}
                   className={`flex flex-col items-center justify-center py-2 rounded-cp transition-colors ${
-                    active ? 'text-cp-accent bg-primary-50' : 'text-cp-muted'
+                    active ? 'text-cp-accent bg-cp-accent-soft' : 'text-cp-muted'
                   }`}
                 >
                   <AppIcon

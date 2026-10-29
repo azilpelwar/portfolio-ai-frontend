@@ -275,7 +275,7 @@ export function ConversationSidebar({
                 ) : (
                   <div
                     className={`flex items-start gap-1 rounded-cp px-1 py-1 ${
-                      active ? 'bg-primary-50' : ''
+                      active ? 'bg-cp-accent-soft' : ''
                     }`}
                   >
                     <button

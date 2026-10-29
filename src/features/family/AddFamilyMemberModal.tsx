@@ -118,7 +118,7 @@ const AddFamilyMemberModal = ({ isOpen, onClose, onSubmit }: AddFamilyMemberModa
             </select>
           </div>
 
-          <div className="bg-primary-50 border border-primary-200 rounded-cp p-3">
+          <div className="bg-cp-accent-soft border border-cp-accent-border rounded-cp p-3">
             <p className="text-sm text-cp-accent">
               An invitation will be sent to this email address. They can create an account and link their portfolio to your family group.
             </p>
