@@ -15,6 +15,31 @@ import type {
 import type { CurrencyCode } from '@/types/currency';
 import { convertAllocationForDisplay } from '@/utils/currencyTotals';
 
+const ALLOCATION_LABELS: Record<string, string> = {
+  kite: 'Kite',
+  ira: 'IRA',
+  '401k': '401(k)',
+  tfsa: 'TFSA',
+  rrsp: 'RRSP',
+};
+
+/** Display names only. Data keys stay unchanged. */
+function formatAllocationLabel(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
+  const known = ALLOCATION_LABELS[raw.toLowerCase()];
+  if (known) {
+    return known;
+  }
+  return raw
+    .split(/(\s+)/)
+    .map((part) =>
+      part.length === 0 || /^\s+$/.test(part)
+        ? part
+        : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase(),
+    )
+    .join('');
+}
+
 interface AllocationChartsProps {
   allocation?: Allocation | null;
   currency?: CurrencyCode;
@@ -116,6 +141,14 @@ function AllocationPanel<T extends object>({
   nameKey,
   displayCurrency,
 }: AllocationPanelProps<T>) {
+  const displayData = data.map(
+    (row) =>
+      ({
+        ...row,
+        [nameKey]: formatAllocationLabel(row[nameKey]),
+      }) as T,
+  );
+
   return (
     <div>
       <h3 className="text-[13px] font-medium text-cp-muted uppercase tracking-[0.06em] mb-4">
@@ -123,14 +156,14 @@ function AllocationPanel<T extends object>({
       </h3>
       <div className="flex flex-col items-center gap-5">
         <DonutChart
-          data={data}
+          data={displayData}
           nameKey={nameKey}
           valueKey={'value' as keyof T}
           colors={ALLOCATION_COLORS}
           formatValue={(value) => formatChartMoney(value, displayCurrency)}
         />
         <AllocationLegend
-          data={data}
+          data={displayData}
           nameKey={nameKey}
           valueKey={'value' as keyof T}
           colors={ALLOCATION_COLORS}

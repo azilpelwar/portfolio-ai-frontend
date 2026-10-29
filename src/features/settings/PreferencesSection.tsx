@@ -61,8 +61,6 @@ const PreferencesSection = () => {
             <option value="USD">USD - US Dollar</option>
             <option value="CAD">CAD - Canadian Dollar</option>
             <option value="INR">INR - Indian Rupee</option>
-            <option value="EUR">EUR - Euro</option>
-            <option value="GBP">GBP - British Pound</option>
           </select>
           <p className="text-xs text-cp-muted mt-1">
             This will be used for displaying totals and conversions

@@ -12,6 +12,7 @@ const BankAccountsPage = () => {
     gmailConnected,
     setGmailConnected,
     gmailStatus,
+    gmailLoading,
     accounts,
     transactions,
     loadingAccounts,
@@ -25,6 +26,8 @@ const BankAccountsPage = () => {
     <PageShell title="Bank Accounts" description="Track your cash balances and transactions">
       <div className="space-y-6">
         <GmailConnectionCard
+          statusManaged
+          statusPending={gmailLoading}
           onConnectionChange={setGmailConnected}
           initialStatus={gmailStatus}
         />
@@ -52,7 +55,12 @@ const BankAccountsPage = () => {
               <SyncButton onSyncComplete={handleSyncComplete} disabled={!gmailConnected} />
             </div>
 
-            <CashDashboard accounts={accounts} loading={loadingAccounts} />
+            <CashDashboard
+              accounts={accounts}
+              loading={loadingAccounts}
+              gmailConnected={gmailConnected}
+              onSyncComplete={handleSyncComplete}
+            />
 
             {!loadingAccounts && accounts.length > 0 && (
               <div>
@@ -71,6 +79,7 @@ const BankAccountsPage = () => {
               transactions={transactions}
               accounts={accounts}
               loading={loadingTransactions}
+              gmailConnected={gmailConnected}
             />
           </>
         )}

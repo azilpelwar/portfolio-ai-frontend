@@ -25,11 +25,14 @@ describe('FamilyPage', () => {
     expect(screen.getByText('Family Wealth')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByTestId('family-net-worth')).toBeInTheDocument();
+      expect(screen.getByText('Add a family member to see combined wealth')).toBeInTheDocument();
     });
 
+    expect(screen.queryByTestId('family-net-worth')).not.toBeInTheDocument();
+
     expect(screen.getByText('Family Members (0)')).toBeInTheDocument();
-    expect(screen.getByTestId('family-allocation')).toBeInTheDocument();
+    expect(screen.queryByTestId('family-allocation')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /add member/i })).toHaveLength(1);
     expect(screen.queryByTestId('family-member-card')).not.toBeInTheDocument();
   });
 });

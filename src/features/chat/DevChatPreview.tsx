@@ -10,7 +10,9 @@ export function DevChatPreview() {
   return (
     <BrowserRouter>
       <CurrencyProvider>
-        <ChatPage />
+        <div className="flex h-[100dvh] min-h-0 flex-col">
+          <ChatPage frame="parent" />
+        </div>
       </CurrencyProvider>
     </BrowserRouter>
   );

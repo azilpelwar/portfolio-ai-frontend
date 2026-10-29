@@ -114,14 +114,19 @@ export const bankService = {
 
   async getBankAccounts(
     headers: AuthHeaders | null = null,
+    signal?: AbortSignal,
   ): Promise<BankAccountsResponse | undefined> {
     try {
       return await apiRequest<BankAccountsResponse>('/bank/accounts', {
         headers: headers ?? undefined,
+        signal,
         fallbackMessage: 'Failed to fetch bank accounts',
         parseErrorBody: false,
       });
     } catch (error: unknown) {
+      if (isAbortError(error)) {
+        throw error;
+      }
       console.error('Error fetching bank accounts:', error);
       throw error;
     }
@@ -130,10 +135,12 @@ export const bankService = {
   async getTransactions(
     filters: TransactionFilters = {},
     headers: AuthHeaders | null = null,
+    signal?: AbortSignal,
   ): Promise<BankTransactionsResponse | undefined> {
     try {
       return await apiRequest<BankTransactionsResponse>('/bank/transactions', {
         headers: headers ?? undefined,
+        signal,
         query: {
           accountId: filters.accountId,
           startDate: filters.startDate,
@@ -144,6 +151,9 @@ export const bankService = {
         parseErrorBody: false,
       });
     } catch (error: unknown) {
+      if (isAbortError(error)) {
+        throw error;
+      }
       console.error('Error fetching transactions:', error);
       throw error;
     }
@@ -152,12 +162,16 @@ export const bankService = {
   async getAccountsAndTransactions(
     transactionFilters: TransactionFilters = {},
     preFetchedHeaders: AuthHeaders | null = null,
+    signal?: AbortSignal,
   ): Promise<{ accounts: BankAccount[]; transactions: BankTransaction[] }> {
     const headers = preFetchedHeaders || (await getAuthHeaders());
+    if (signal?.aborted) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
 
     const [accountsData, transactionsData] = await Promise.all([
-      this.getBankAccounts(headers),
-      this.getTransactions(transactionFilters, headers),
+      this.getBankAccounts(headers, signal),
+      this.getTransactions(transactionFilters, headers, signal),
     ]);
 
     return {

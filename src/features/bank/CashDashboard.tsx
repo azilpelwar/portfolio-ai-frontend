@@ -1,13 +1,21 @@
 import { AppIcon } from '@/design/Icons';
-import type { BankAccount } from '@/types/bank';
+import SyncButton from '@/features/bank/SyncButton';
+import type { BankAccount, BankSyncResponse } from '@/types/bank';
 import { formatBankAmount, getCurrencySymbol } from '@/utils/currency';
 
 interface CashDashboardProps {
   accounts: BankAccount[];
   loading: boolean;
+  gmailConnected?: boolean;
+  onSyncComplete?: (data: BankSyncResponse) => void;
 }
 
-const CashDashboard = ({ accounts, loading }: CashDashboardProps) => {
+const CashDashboard = ({
+  accounts,
+  loading,
+  gmailConnected = false,
+  onSyncComplete,
+}: CashDashboardProps) => {
   if (loading) {
     return (
       <div className="bg-cp-card rounded-cp-md border border-cp-border p-6 animate-pulse">
@@ -63,8 +71,20 @@ const CashDashboard = ({ accounts, loading }: CashDashboardProps) => {
       {accounts.length === 0 && (
         <div className="text-center py-12">
           <AppIcon name="wallet" size={40} className="text-cp-muted mx-auto mb-4" />
-          <p className="text-cp-muted">No bank accounts connected yet</p>
-          <p className="text-sm text-cp-muted mt-2">Connect Gmail to sync your transactions</p>
+          {gmailConnected ? (
+            <>
+              <p className="text-cp-muted">No bank accounts found yet</p>
+              <p className="text-sm text-cp-muted mt-2">Run Sync Transactions to import them</p>
+              <div className="mt-4 flex justify-center">
+                <SyncButton onSyncComplete={onSyncComplete} />
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-cp-muted">No bank accounts connected yet</p>
+              <p className="text-sm text-cp-muted mt-2">Connect Gmail to sync your transactions</p>
+            </>
+          )}
         </div>
       )}
     </div>

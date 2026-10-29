@@ -59,8 +59,10 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
     ];
   }, [convertedTotal, monthlyChange, yearlyChange]);
 
-  const isMonthlyPositive = monthlyChange >= 0;
-  const isYearlyPositive = yearlyChange >= 0;
+  const isMonthlyPositive = monthlyChange > 0;
+  const isMonthlyNegative = monthlyChange < 0;
+  const isYearlyPositive = yearlyChange > 0;
+  const isYearlyNegative = yearlyChange < 0;
 
   return (
     <div className="bg-cp-card border border-cp-border rounded-cp-md p-6 sm:p-8">
@@ -91,14 +93,16 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
             This Month
           </p>
           <div className="flex items-center gap-2">
-            <AppIcon
-              name={isMonthlyPositive ? 'arrowUp' : 'arrowDown'}
-              size={18}
-              color={isMonthlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
-            />
+            {isMonthlyPositive || isMonthlyNegative ? (
+              <AppIcon
+                name={isMonthlyPositive ? 'arrowUp' : 'arrowDown'}
+                size={18}
+                color={isMonthlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
+              />
+            ) : null}
             <span
               className={`text-2xl font-medium tabular-nums ${
-                isMonthlyPositive ? 'text-cp-gain' : 'text-cp-loss'
+                isMonthlyPositive ? 'text-cp-gain' : isMonthlyNegative ? 'text-cp-loss' : 'text-cp-muted'
               }`}
             >
               {isMonthlyPositive ? '+' : ''}
@@ -112,14 +116,16 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
             This Year
           </p>
           <div className="flex items-center gap-2">
-            <AppIcon
-              name={isYearlyPositive ? 'arrowUp' : 'arrowDown'}
-              size={18}
-              color={isYearlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
-            />
+            {isYearlyPositive || isYearlyNegative ? (
+              <AppIcon
+                name={isYearlyPositive ? 'arrowUp' : 'arrowDown'}
+                size={18}
+                color={isYearlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
+              />
+            ) : null}
             <span
               className={`text-2xl font-medium tabular-nums ${
-                isYearlyPositive ? 'text-cp-gain' : 'text-cp-loss'
+                isYearlyPositive ? 'text-cp-gain' : isYearlyNegative ? 'text-cp-loss' : 'text-cp-muted'
               }`}
             >
               {isYearlyPositive ? '+' : ''}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import FamilyNetWorth from '@/features/family/FamilyNetWorth';
 import FamilyMemberCard from '@/features/family/FamilyMemberCard';
 import FamilyAllocation from '@/features/family/FamilyAllocation';
@@ -68,30 +68,38 @@ const FamilyPage = () => {
    *   }
    * }
    */
-  const loadFamilyData = async () => {
+  const loadFamilyData = useCallback(async (isActive: () => boolean = () => true) => {
+    await Promise.resolve();
+    if (!isActive()) return;
     setIsLoading(true);
     try {
       // TODO: Implement API call to fetch family data
       // Example: const response = await familyService.getFamilyData();
       // setFamilyData(response.data);
-      
-      // For now, set empty structure matching expected format
+      if (!isActive()) return;
       setFamilyData(emptyFamilyData());
     } catch (error: unknown) {
+      if (!isActive()) return;
       console.error('❌ Failed to load family data:', error);
       setFamilyData(emptyFamilyData());
     } finally {
-      setIsLoading(false);
+      if (isActive()) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // Yield once so loadFamilyData's setState is not synchronous in the effect.
+    let active = true;
     void (async () => {
       await Promise.resolve();
-      await loadFamilyData();
+      if (!active) return;
+      await loadFamilyData(() => active);
     })();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [loadFamilyData]);
 
   const handleAddFamilyMember = async (memberData: NewFamilyMember) => {
     // TODO: Implement API call to add family member
@@ -109,7 +117,9 @@ const FamilyPage = () => {
           <Button
             variant="secondary"
             size="sm"
-            onClick={loadFamilyData}
+            onClick={() => {
+              void loadFamilyData();
+            }}
             disabled={isLoading}
             icon={
               <AppIcon
@@ -122,20 +132,34 @@ const FamilyPage = () => {
           >
             Refresh
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowAddModal(true)}
-            icon={<AppIcon name="plus" size={16} color="currentColor" />}
-          >
-            Add Member
-          </Button>
+          {(familyData?.members.length ?? 0) > 0 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowAddModal(true)}
+              icon={<AppIcon name="plus" size={16} color="currentColor" />}
+            >
+              Add Member
+            </Button>
+          ) : null}
         </>
       }
     >
       <div className="mb-8">
         {isLoading ? (
           <SkeletonCard />
+        ) : (familyData?.members.length ?? 0) === 0 ? (
+          <div className="bg-cp-card border border-cp-border rounded-cp-md p-8 text-center">
+            <p className="text-cp-muted">Add a family member to see combined wealth</p>
+            <Button
+              className="mt-4"
+              size="sm"
+              onClick={() => setShowAddModal(true)}
+              icon={<AppIcon name="plus" size={16} color="currentColor" />}
+            >
+              Add Member
+            </Button>
+          </div>
         ) : (
           <FamilyNetWorth familyData={familyData} />
         )}
@@ -160,13 +184,15 @@ const FamilyPage = () => {
         )}
       </div>
 
-      <div>
-        {isLoading ? (
-          <SkeletonCard />
-        ) : (
-          <FamilyAllocation familyData={familyData} />
-        )}
-      </div>
+      {isLoading || (familyData?.members.length ?? 0) > 0 ? (
+        <div>
+          {isLoading ? (
+            <SkeletonCard />
+          ) : (
+            <FamilyAllocation familyData={familyData} />
+          )}
+        </div>
+      ) : null}
 
       <AddFamilyMemberModal
         isOpen={showAddModal}

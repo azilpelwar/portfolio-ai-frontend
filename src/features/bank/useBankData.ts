@@ -1,131 +1,124 @@
 import { useState, useEffect, useRef } from 'react';
 import { bankService } from '@/services/bank';
 import { getAuthHeaders } from '@/lib/api/auth';
-import { isApiError } from '@/lib/api/errors';
+import { isAbortError, isApiError } from '@/lib/api/errors';
 import type { AuthHeaders } from '@/types/api';
 import type { BankAccount, BankTransaction, GmailStatus } from '@/types/bank';
 
-async function loadAccountsAndTransactions(
-  fetchInFlightRef: { current: boolean },
-  setLoadingAccounts: (v: boolean) => void,
-  setLoadingTransactions: (v: boolean) => void,
-  setError: (v: string | null) => void,
-  setAccounts: (v: BankAccount[]) => void,
-  setTransactions: (v: BankTransaction[]) => void,
-  isRetry: unknown = false,
-  preFetchedHeaders: AuthHeaders | null = null,
-): Promise<void> {
-  if (fetchInFlightRef.current) return;
-  fetchInFlightRef.current = true;
+async function fetchAccountsBundle(
+  headers: AuthHeaders | null,
+  signal: AbortSignal,
+  isRetry = false,
+): Promise<{ accounts: BankAccount[]; transactions: BankTransaction[] }> {
   try {
-    setLoadingAccounts(true);
-    setLoadingTransactions(true);
-    setError(null);
-
-    const { accounts: accountsData, transactions: transactionsData } =
-      await bankService.getAccountsAndTransactions({ limit: 100 }, preFetchedHeaders);
-
-    setAccounts(accountsData);
-    setTransactions(transactionsData);
+    return await bankService.getAccountsAndTransactions({ limit: 100 }, headers, signal);
   } catch (err: unknown) {
-    if (!isRetry && isApiError(err) && (err.status === 403 || err.status === 401)) {
-      await new Promise((r) => setTimeout(r, 300));
-      fetchInFlightRef.current = false;
-      return loadAccountsAndTransactions(
-        fetchInFlightRef,
-        setLoadingAccounts,
-        setLoadingTransactions,
-        setError,
-        setAccounts,
-        setTransactions,
-        true,
-        null,
-      );
+    if (
+      !isRetry &&
+      !signal.aborted &&
+      isApiError(err) &&
+      (err.status === 403 || err.status === 401)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (signal.aborted) {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      return fetchAccountsBundle(null, signal, true);
     }
-    setError('Failed to load bank data');
-    console.error(err);
-  } finally {
-    fetchInFlightRef.current = false;
-    setLoadingAccounts(false);
-    setLoadingTransactions(false);
+    throw err;
   }
 }
 
 async function bootstrapBankPage(
-  fetchInFlightRef: { current: boolean },
+  signal: AbortSignal,
   setLoadingAccounts: (v: boolean) => void,
   setLoadingTransactions: (v: boolean) => void,
+  setGmailLoading: (v: boolean) => void,
   setError: (v: string | null) => void,
   setGmailConnected: (v: boolean) => void,
   setGmailStatus: (v: GmailStatus | null) => void,
   setAccounts: (v: BankAccount[]) => void,
   setTransactions: (v: BankTransaction[]) => void,
 ): Promise<void> {
+  setLoadingAccounts(true);
+  setLoadingTransactions(true);
+  setError(null);
   try {
-    setLoadingAccounts(true);
-    setLoadingTransactions(true);
-    setError(null);
-
     const headers = await getAuthHeaders();
+    if (signal.aborted) return;
 
-    const gmailStatusData = await bankService.getGmailStatus(null, headers);
-    const isConnected = gmailStatusData?.connected === true && gmailStatusData?.isActive === true;
-    setGmailConnected(isConnected);
-    setGmailStatus(gmailStatusData ?? null);
+    const gmailTask = (async () => {
+      try {
+        const gmailStatusData = await bankService.getGmailStatus(signal, headers);
+        if (signal.aborted) return;
+        const isConnected =
+          gmailStatusData?.connected === true && gmailStatusData?.isActive === true;
+        setGmailConnected(isConnected);
+        setGmailStatus(gmailStatusData ?? null);
+      } catch (err: unknown) {
+        if (signal.aborted || isAbortError(err)) return;
+        console.error('Failed to initialize page:', err);
+        setError('Failed to load page data');
+      } finally {
+        if (!signal.aborted) setGmailLoading(false);
+      }
+    })();
 
-    if (isConnected) {
-      await loadAccountsAndTransactions(
-        fetchInFlightRef,
-        setLoadingAccounts,
-        setLoadingTransactions,
-        setError,
-        setAccounts,
-        setTransactions,
-        false,
-        headers,
-      );
-    } else {
+    const accountsTask = (async () => {
+      try {
+        const bundle = await fetchAccountsBundle(headers, signal);
+        if (signal.aborted) return;
+        setAccounts(bundle.accounts);
+        setTransactions(bundle.transactions);
+      } catch (err: unknown) {
+        if (signal.aborted || isAbortError(err)) return;
+        setError('Failed to load bank data');
+        console.error(err);
+      } finally {
+        if (!signal.aborted) {
+          setLoadingAccounts(false);
+          setLoadingTransactions(false);
+        }
+      }
+    })();
+
+    await Promise.all([gmailTask, accountsTask]);
+  } catch (err: unknown) {
+    if (signal.aborted || isAbortError(err)) return;
+    console.error('Failed to initialize page:', err);
+    setError('Failed to load page data');
+    if (!signal.aborted) {
+      setGmailLoading(false);
       setLoadingAccounts(false);
       setLoadingTransactions(false);
     }
-  } catch (err) {
-    console.error('Failed to initialize page:', err);
-    setError('Failed to load page data');
-    setLoadingAccounts(false);
-    setLoadingTransactions(false);
   }
 }
 
 export function useBankData() {
   const [gmailConnected, setGmailConnected] = useState(false);
   const [gmailStatus, setGmailStatus] = useState<GmailStatus | null>(null);
+  const [gmailLoading, setGmailLoading] = useState(true);
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [transactions, setTransactions] = useState<BankTransaction[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const fetchInFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const fetchAllData = (
-    isRetry: unknown = false,
-    preFetchedHeaders: AuthHeaders | null = null,
-  ) =>
-    loadAccountsAndTransactions(
-      fetchInFlightRef,
-      setLoadingAccounts,
-      setLoadingTransactions,
-      setError,
-      setAccounts,
-      setTransactions,
-      isRetry,
-      preFetchedHeaders,
-    );
+  const beginLoad = () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    return controller.signal;
+  };
 
-  const initializePage = () =>
+  const loadPage = (signal: AbortSignal) =>
     bootstrapBankPage(
-      fetchInFlightRef,
+      signal,
       setLoadingAccounts,
       setLoadingTransactions,
+      setGmailLoading,
       setError,
       setGmailConnected,
       setGmailStatus,
@@ -133,31 +126,30 @@ export function useBankData() {
       setTransactions,
     );
 
+  const fetchAllData = () => loadPage(beginLoad());
+
   useEffect(() => {
+    const signal = beginLoad();
     // Yield once so pre-await setState is not synchronous in the effect body.
     void (async () => {
       await Promise.resolve();
-      await bootstrapBankPage(
-        fetchInFlightRef,
-        setLoadingAccounts,
-        setLoadingTransactions,
-        setError,
-        setGmailConnected,
-        setGmailStatus,
-        setAccounts,
-        setTransactions,
-      );
+      if (signal.aborted) return;
+      await loadPage(signal);
     })();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, []);
 
   const handleSyncComplete = () => {
-    void initializePage();
+    void fetchAllData();
   };
 
   return {
     gmailConnected,
     setGmailConnected,
     gmailStatus,
+    gmailLoading,
     accounts,
     transactions,
     loadingAccounts,

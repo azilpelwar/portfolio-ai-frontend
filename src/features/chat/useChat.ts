@@ -36,7 +36,7 @@ import {
 } from '@/services/chatConfirm';
 import { getConversationMessages } from '@/services/conversations';
 import { messagesFromHistory } from '@/features/chat/conversations/history';
-import { prefersReducedMotion } from '@/features/chat/useReducedMotion';
+import { conversationTitleFromMessage } from '@/features/chat/conversations/useConversations';
 
 const MAX_MESSAGE_LENGTH = 4000;
 /** Auto-scroll when the user is within this many px of the bottom (D8). */
@@ -73,6 +73,10 @@ export type UseChatResult = {
   stop: () => void;
   retry: (assistantId: string) => Promise<void>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
+  /** Message-list scroller. Auto-scroll targets only this element. */
+  messageListRef: RefObject<HTMLDivElement | null>;
+  /** Content wrapper inside the scroller. Observed so late-sizing charts still follow. */
+  messageContentRef: RefObject<HTMLDivElement | null>;
   inputError: string | null;
   notice: ChatNotice | null;
   dismissNotice: () => void;
@@ -82,6 +86,8 @@ export type UseChatResult = {
     signal: AbortSignal,
   ) => Promise<ConfirmCallResult>;
   activeConversationId: string | undefined;
+  /** Set once when a turn creates a conversation, so the sidebar can show it immediately. */
+  pendingConversation: { id: string; title: string } | null;
   isOpeningConversation: boolean;
   openConversation: (id: string) => Promise<void>;
   startNewChat: () => void;
@@ -106,6 +112,10 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const [activeConversationId, setActiveConversationId] = useState<
     string | undefined
   >(undefined);
+  const [pendingConversation, setPendingConversation] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [isOpeningConversation, setIsOpeningConversation] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -113,6 +123,16 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const [notice, setNotice] = useState<ChatNotice | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+  const messageContentRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * User intent, not the distance after a render. A chart or chip row can
+   * grow the list by more than NEAR_BOTTOM_PX in one frame; measuring then
+   * would stop following a turn the user never scrolled away from.
+   */
+  const stickToBottomRef = useRef(true);
+  /** Depth of scrollTo calls we issued, so their scroll events are not user intent. */
+  const programmaticScrollDepthRef = useRef(0);
   const conversationIdRef = useRef<string | undefined>(undefined);
   const openRequestRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -121,8 +141,6 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
   const messagesRef = useRef(messages);
   const fetchImplRef = useRef(options.fetchImpl);
   const getTokenRef = useRef(options.getToken);
-  /** Force scroll after the user sends / retries (D8). */
-  const forceScrollRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -144,27 +162,115 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     };
   }, []);
 
-  useEffect(() => {
-    const end = messagesEndRef.current;
-    if (!end || !mountedRef.current) {
+  const scrollListToBottom = useCallback(() => {
+    const scroller = messageListRef.current;
+    if (!scroller || !stickToBottomRef.current || !mountedRef.current) {
       return;
     }
+    if (typeof scroller.scrollTo !== 'function') {
+      return;
+    }
+    // Instant while following. Smooth restarts on every delta and loses the
+    // bottom when a chart or the chip row lands in one frame.
+    programmaticScrollDepthRef.current += 1;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'auto' });
+    window.requestAnimationFrame(() => {
+      programmaticScrollDepthRef.current = Math.max(
+        0,
+        programmaticScrollDepthRef.current - 1,
+      );
+    });
+  }, []);
 
-    const scroller = end.parentElement?.parentElement;
-    const force = forceScrollRef.current;
-    forceScrollRef.current = false;
-
-    if (!force && scroller) {
-      const distance =
-        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-      if (distance > NEAR_BOTTOM_PX) {
-        return;
-      }
+  useEffect(() => {
+    const scroller = messageListRef.current;
+    const content = messageContentRef.current;
+    if (!scroller) {
+      return undefined;
     }
 
-    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    end.scrollIntoView({ behavior });
-  }, [messages, isStreaming]);
+    let lastScrollTop = scroller.scrollTop;
+
+    const distanceFromBottom = () =>
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+
+    const onScroll = () => {
+      if (programmaticScrollDepthRef.current > 0) {
+        lastScrollTop = scroller.scrollTop;
+        return;
+      }
+      const movedUp = scroller.scrollTop < lastScrollTop;
+      if (movedUp) {
+        stickToBottomRef.current = false;
+      } else if (distanceFromBottom() <= NEAR_BOTTOM_PX) {
+        stickToBottomRef.current = true;
+      }
+      lastScrollTop = scroller.scrollTop;
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0 && !event.ctrlKey) {
+        stickToBottomRef.current = false;
+      }
+    };
+
+    let lastTouchY: number | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY;
+      if (y == null || lastTouchY == null) {
+        return;
+      }
+      // Finger moving down scrolls the content upward.
+      if (y > lastTouchY + 2) {
+        stickToBottomRef.current = false;
+      }
+      lastTouchY = y;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLInputElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === 'PageUp' || event.key === 'ArrowUp' || event.key === 'Home') {
+        stickToBottomRef.current = false;
+      }
+    };
+
+    scroller.addEventListener('scroll', onScroll);
+    scroller.addEventListener('wheel', onWheel, { passive: true });
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    scroller.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    let observer: ResizeObserver | null = null;
+    if (content && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        scrollListToBottom();
+      });
+      observer.observe(content);
+    }
+
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('wheel', onWheel);
+      scroller.removeEventListener('touchstart', onTouchStart);
+      scroller.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('keydown', onKeyDown);
+      observer?.disconnect();
+    };
+  }, [scrollListToBottom]);
+
+  useEffect(() => {
+    scrollListToBottom();
+  }, [messages, isStreaming, scrollListToBottom]);
 
   useEffect(() => {
     return () => {
@@ -247,6 +353,15 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
           const event = next.value as ChatStreamEvent;
           turn = reduceStreamEvent(turn, event);
           if (turn.conversationId) {
+            if (
+              !conversationId &&
+              conversationIdRef.current !== turn.conversationId
+            ) {
+              setPendingConversation({
+                id: turn.conversationId,
+                title: conversationTitleFromMessage(text),
+              });
+            }
             conversationIdRef.current = turn.conversationId;
             setActiveConversationId(turn.conversationId);
           }
@@ -337,6 +452,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     setActiveConversationId(undefined);
     setIsOpeningConversation(false);
     setIsStreaming(false);
+    stickToBottomRef.current = true;
     setInputMessage('');
     setInputError(null);
     setNotice(null);
@@ -355,7 +471,6 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     setIsOpeningConversation(true);
     setNotice(null);
     setInputError(null);
-    forceScrollRef.current = true;
 
     try {
       const page = await getConversationMessages(id, {
@@ -366,6 +481,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         return;
       }
       const loaded = messagesFromHistory(page.messages);
+      stickToBottomRef.current = true;
       setMessages(loaded.length > 0 ? loaded : [welcomeMessage()]);
     } catch (error: unknown) {
       if (openRequestRef.current !== requestId || isAbortError(error)) {
@@ -404,7 +520,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       }
 
       inFlightRef.current = true;
-      forceScrollRef.current = true;
+      stickToBottomRef.current = true;
 
       setInputError(null);
       setNotice(null);
@@ -454,7 +570,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
       if (!assistant || !assistant.requestText) return;
 
       inFlightRef.current = true;
-      forceScrollRef.current = true;
+      stickToBottomRef.current = true;
 
       const reset = resetAssistantForRetry(assistant);
       setMessages((prev) =>
@@ -494,11 +610,14 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     stop,
     retry,
     messagesEndRef,
+    messageListRef,
+    messageContentRef,
     inputError,
     notice,
     dismissNotice,
     decideAction,
     activeConversationId,
+    pendingConversation,
     isOpeningConversation,
     openConversation,
     startNewChat,

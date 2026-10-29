@@ -21,7 +21,7 @@ import { formatDisplayDate } from '@/utils/date';
 import { convertMixedCurrencyTotals } from '@/utils/currencyTotals';
 
 const HISTORY_RANGES: readonly HistoryRange[] = ['1M', '3M', '6M', '1Y'];
-const CHART_HEIGHT = 280;
+export const NET_WORTH_CHART_HEIGHT = 280;
 
 interface NetWorthTrendChartProps {
   summary?: AnalyticsSummary;
@@ -163,14 +163,14 @@ const NetWorthTrendChart = ({
       {status === 'loading' ? (
         <div
           className="flex items-center justify-center text-sm text-cp-muted border border-cp-border rounded-cp bg-cp-canvas"
-          style={{ height: CHART_HEIGHT }}
+          style={{ height: NET_WORTH_CHART_HEIGHT }}
         >
           Loading history…
         </div>
       ) : (
         <TimeSeriesChart
           data={series}
-          height={CHART_HEIGHT}
+          height={NET_WORTH_CHART_HEIGHT}
           positive={positive}
           currency={displayCurrency}
         />

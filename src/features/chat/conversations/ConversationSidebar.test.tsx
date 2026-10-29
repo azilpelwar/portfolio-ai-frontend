@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { ConversationSidebar } from '@/features/chat/conversations/ConversationSidebar';
 import type { ConversationSummary } from '@/features/chat/contract';
@@ -114,6 +115,38 @@ describe('ConversationSidebar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load conversations.');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('keeps the list and offers retry when a refresh fails', async () => {
+    const onRefresh = vi.fn();
+    renderSidebar({ refreshFailed: true, onRefresh });
+    expect(screen.getByText("Couldn't refresh")).toBeInTheDocument();
+    expect(screen.getByText('Net worth this month')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('offers sign-in instead of a refresh retry when the session expired', () => {
+    render(
+      <MemoryRouter>
+        <ConversationSidebar
+          items={items}
+          status="ready"
+          error="Your session has expired."
+          sessionExpired
+          hasMore={false}
+          onRefresh={vi.fn()}
+          onLoadMore={vi.fn()}
+          onOpen={vi.fn()}
+          onRename={vi.fn(async () => null)}
+          onDelete={vi.fn(async () => null)}
+          onNewChat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByText("Couldn't refresh")).not.toBeInTheDocument();
+    expect(screen.getByText('Net worth this month')).toBeInTheDocument();
   });
 
   it('closes the mobile drawer on Escape', async () => {

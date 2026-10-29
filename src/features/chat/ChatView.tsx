@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ChangeEvent,
   type KeyboardEvent,
   type RefObject,
@@ -26,15 +27,17 @@ import { useSystemTheme } from '@/hooks/useSystemTheme';
 
 function FollowUpChips({
   tools,
+  excludeText,
   disabled,
   onSend,
 }: {
   tools: string[];
+  excludeText?: string;
   disabled: boolean;
   onSend: (text: string) => void;
 }) {
   const headingId = useId();
-  const chips = followUpsForTools(tools);
+  const chips = followUpsForTools(tools, excludeText);
   return (
     <div className="mt-3">
       <p id={headingId} className="text-xs text-cp-muted mb-2">
@@ -65,6 +68,8 @@ export interface ChatViewProps {
   setInputMessage: (v: string) => void;
   isStreaming: boolean;
   messagesEndRef: RefObject<HTMLDivElement | null>;
+  messageListRef?: RefObject<HTMLDivElement | null>;
+  messageContentRef?: RefObject<HTMLDivElement | null>;
   sendMessage: (text?: string) => void;
   stop: () => void;
   retry: (assistantId: string) => void;
@@ -84,6 +89,80 @@ function hasRenderableText(message: AssistantMessage): boolean {
 
 function hasUserMessage(messages: ChatUiMessage[]): boolean {
   return messages.some((message) => message.role === 'user');
+}
+
+function showsFollowUps(message: AssistantMessage): boolean {
+  if (message.id === 'welcome' || message.status !== 'done') {
+    return false;
+  }
+  return message.stopReason === 'end_turn' || message.stopReason === 'max_tokens';
+}
+
+function latestFollowUpMessageId(messages: ChatUiMessage[]): string | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role === 'assistant') {
+      return showsFollowUps(message) ? message.id : null;
+    }
+  }
+  return null;
+}
+
+function useCompactComposer(): boolean {
+  const [compact, setCompact] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(max-width: 639px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const query = window.matchMedia('(max-width: 639px)');
+    const onChange = () => {
+      setCompact(query.matches);
+    };
+    query.addEventListener('change', onChange);
+    return () => {
+      query.removeEventListener('change', onChange);
+    };
+  }, []);
+
+  return compact;
+}
+
+function lastUserMessageText(messages: ChatUiMessage[]): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role === 'user') {
+      return message.text;
+    }
+  }
+  return undefined;
+}
+
+function OpeningConversationSkeleton() {
+  const rows = [
+    { align: 'justify-start', width: 'w-[70%]', tone: 'bg-cp-card' },
+    { align: 'justify-end', width: 'w-[46%]', tone: 'bg-primary-100' },
+    { align: 'justify-start', width: 'w-[62%]', tone: 'bg-cp-card' },
+  ] as const;
+
+  return (
+    <div role="status" className="space-y-4">
+      <p className="sr-only">Loading conversation…</p>
+      {rows.map((row) => (
+        <div key={`${row.align}-${row.width}`} className={`flex ${row.align}`}>
+          <div
+            aria-hidden="true"
+            className={`h-16 ${row.width} max-w-3xl animate-pulse rounded-cp-md border border-cp-border ${row.tone}`}
+          />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function AssistantBody({
@@ -255,6 +334,8 @@ export function ChatView({
   setInputMessage,
   isStreaming,
   messagesEndRef,
+  messageListRef,
+  messageContentRef,
   sendMessage,
   stop,
   retry,
@@ -350,7 +431,10 @@ export function ChatView({
 
   const charCount = inputMessage.length;
   const overLimit = charCount > MAX_MESSAGE_LENGTH;
-  const showStarters = !hasUserMessage(messages);
+  const showStarters = !isOpeningConversation && !hasUserMessage(messages);
+  const latestUserText = lastUserMessageText(messages);
+  const followUpMessageId = latestFollowUpMessageId(messages);
+  const compactComposer = useCompactComposer();
   const describedByIds = [
     counterId,
     inputError || overLimit ? inputErrorId : null,
@@ -381,14 +465,15 @@ export function ChatView({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
-        <div className="space-y-4 max-w-4xl mx-auto">
+      <div
+        ref={messageListRef}
+        className="relative min-h-0 flex-1 overflow-y-auto px-3 sm:px-6 py-4"
+      >
+        <div ref={messageContentRef} className="space-y-4 max-w-4xl mx-auto">
           {isOpeningConversation ? (
-            <p role="status" className="text-sm text-cp-muted">
-              Loading conversation…
-            </p>
-          ) : null}
-          {messages.map((message) => {
+            <OpeningConversationSkeleton />
+          ) : (
+          messages.map((message) => {
             if (message.role === 'user') {
               return (
                 <div key={message.id} className="flex justify-end">
@@ -450,9 +535,10 @@ export function ChatView({
                       }
                       onRetry={() => retry(message.id)}
                     />
-                    {message.status === 'done' && message.id !== 'welcome' ? (
+                    {message.id === followUpMessageId ? (
                       <FollowUpChips
                         tools={message.toolTrace.map((row) => row.name)}
+                        excludeText={latestUserText}
                         disabled={isStreaming}
                         onSend={(text) => {
                           void sendMessage(text);
@@ -466,7 +552,8 @@ export function ChatView({
                 </div>
               </div>
             );
-          })}
+          })
+          )}
           <div ref={messagesEndRef} />
         </div>
       </div>
@@ -525,7 +612,7 @@ export function ChatView({
         </div>
       ) : null}
 
-      <div className="bg-cp-card border-t border-cp-border px-3 sm:px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="relative bg-cp-card border-t border-cp-border px-3 sm:px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <textarea
@@ -535,7 +622,11 @@ export function ChatView({
                 setInputMessage(e.target.value)
               }
               onKeyDown={handleKeyDown}
-              placeholder="Ask me about your portfolio..."
+              placeholder={
+                compactComposer
+                  ? 'Ask about your portfolio…'
+                  : 'Ask me about your portfolio...'
+              }
               aria-label="Message"
               aria-describedby={describedByIds}
               className="flex-1 px-4 py-3 bg-cp-canvas border border-cp-border rounded-cp text-cp-text placeholder:text-cp-muted focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-cp-accent resize-none text-base sm:text-[15px]"
@@ -565,10 +656,10 @@ export function ChatView({
                 onClick={() => sendMessage()}
                 disabled={!inputMessage.trim() || overLimit}
                 aria-label="Send message"
-                className="min-h-11"
+                className="min-h-11 shrink-0"
                 icon={<AppIcon name="send" size={16} color="currentColor" />}
               >
-                Send
+                <span className="hidden sm:inline">Send</span>
               </Button>
             )}
           </div>

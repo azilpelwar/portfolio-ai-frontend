@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AppIcon } from '@/design/Icons';
 import { Button } from '@/components/ui/Button';
 import type { ConversationSummary } from '@/features/chat/contract';
@@ -13,6 +14,10 @@ export type ConversationSidebarProps = {
   activeId?: string;
   status: ConversationListStatus;
   error: string | null;
+  /** List request failed; the current rows stay. */
+  refreshFailed?: boolean;
+  /** 401. Sign in instead of retrying the list. */
+  sessionExpired?: boolean;
   hasMore: boolean;
   onRefresh: () => void;
   onLoadMore: () => void;
@@ -38,11 +43,31 @@ function formatUpdated(updatedAt: string): string {
   });
 }
 
+function ConversationListSkeleton() {
+  return (
+    <div role="status" className="px-2">
+      <p className="sr-only">Loading conversations…</p>
+      <ul className="space-y-1" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => (
+          <li key={index} className="rounded-cp px-2 py-1">
+            <div className="min-h-11 space-y-1.5 py-1">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-cp-canvas" />
+              <div className="h-3 w-1/3 animate-pulse rounded bg-cp-canvas" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ConversationSidebar({
   items,
   activeId,
   status,
   error,
+  refreshFailed = false,
+  sessionExpired = false,
   hasMore,
   onRefresh,
   onLoadMore,
@@ -147,14 +172,38 @@ export function ConversationSidebar({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {status === 'loading' ? (
-          <p role="status" className="px-2 py-3 text-sm text-cp-muted">
-            Loading conversations…
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {status === 'loading' && items.length === 0 ? (
+          <ConversationListSkeleton />
+        ) : null}
+
+        {sessionExpired ? (
+          <p className="px-2 py-2 text-xs text-cp-muted">
+            Your session has expired.{' '}
+            <Link
+              to="/login"
+              className="text-cp-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            >
+              Sign in
+            </Link>
           </p>
         ) : null}
 
-        {status === 'error' ? (
+        {refreshFailed ? (
+          <p className="px-2 py-2 text-xs text-cp-muted">
+            Couldn't refresh
+            <span aria-hidden="true"> · </span>
+            <button
+              type="button"
+              className="text-cp-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+              onClick={onRefresh}
+            >
+              Retry
+            </button>
+          </p>
+        ) : null}
+
+        {status === 'error' && !sessionExpired ? (
           <div className="px-2 py-3" role="alert">
             <p className="text-sm text-cp-loss">{error ?? 'Could not load conversations.'}</p>
             <Button

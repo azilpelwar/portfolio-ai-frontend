@@ -96,6 +96,8 @@ export function messagesFromHistory(
       id: message.id,
       role: 'assistant',
       status: 'done',
+      // Persisted turns finished normally. The list payload has no stopReason.
+      stopReason: 'end_turn',
       segments,
       toolTrace,
       requestText: lastUserText,

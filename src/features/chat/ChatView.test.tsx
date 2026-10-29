@@ -739,3 +739,72 @@ describe('ChatView confirm cards', () => {
     expect(confirmUrls[0]).toContain('/chat/confirm');
   });
 });
+
+describe('ChatView follow-up chips', () => {
+  beforeEach(() => {
+    mockMatchMedia();
+  });
+
+  function assistant(
+    id: string,
+    stopReason: 'end_turn' | 'max_tokens' | 'content_filtered',
+  ) {
+    return {
+      id,
+      role: 'assistant' as const,
+      status: 'done' as const,
+      stopReason,
+      segments: [{ kind: 'text' as const, text: `Answer ${id}` }],
+      toolTrace: [],
+      requestText: 'question',
+      attempt: 0,
+      createdAt: 2,
+    };
+  }
+
+  function renderMessages(
+    messages: Parameters<typeof ChatView>[0]['messages'],
+  ) {
+    const noop = () => {};
+    render(
+      <MemoryRouter>
+        <ChatView
+          messages={messages}
+          inputMessage=""
+          setInputMessage={noop}
+          isStreaming={false}
+          messagesEndRef={{ current: null }}
+          sendMessage={noop}
+          stop={noop}
+          retry={noop}
+          inputError={null}
+          notice={null}
+          decideAction={async () => ({ kind: 'aborted' })}
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  it('shows chips only under the latest assistant message that finished normally', () => {
+    renderMessages([
+      { id: 'u1', role: 'user', text: 'first', createdAt: 1 },
+      assistant('a1', 'end_turn'),
+      { id: 'u2', role: 'user', text: 'second', createdAt: 3 },
+      assistant('a2', 'max_tokens'),
+    ]);
+
+    expect(screen.getAllByText('Suggested follow-ups')).toHaveLength(1);
+    expect(screen.getByText('Answer a1')).toBeInTheDocument();
+    expect(screen.getByText('Answer a2')).toBeInTheDocument();
+  });
+
+  it('hides chips when the latest answer was filtered', () => {
+    renderMessages([
+      { id: 'u1', role: 'user', text: 'first', createdAt: 1 },
+      assistant('a1', 'end_turn'),
+      assistant('a2', 'content_filtered'),
+    ]);
+
+    expect(screen.queryByText('Suggested follow-ups')).not.toBeInTheDocument();
+  });
+});

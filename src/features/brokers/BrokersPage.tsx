@@ -3,7 +3,6 @@ import { brokerService } from '@/services/broker';
 import { getAllBrokers } from '@/config/brokers';
 import BrokerConnection from '@/features/brokers/BrokerConnection';
 import SyncSettings from '@/features/brokers/SyncSettings';
-import { SkeletonCard } from '@/components/ui/LoadingSkeleton';
 import { PageShell } from '@/design/PageShell';
 import { AppIcon } from '@/design/Icons';
 import { env } from '@/config/env';
@@ -170,38 +169,27 @@ const BrokersPage = () => {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="mb-8">
-          <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">Broker Connections</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
+      <div className="mb-8">
+        <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">
+          Broker Connections
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {allBrokers.map(broker => (
+            <BrokerConnection
+              key={broker.id}
+              brokerId={broker.id}
+              brokerStatus={brokerStatus}
+              statusPending={isLoading}
+              onHoldingsSynced={handleBrokerHoldingsSynced}
+              onConnectionChange={handleBrokerConnectionChange}
+            />
+          ))}
         </div>
-      ) : (
-        <div className="mb-8">
-          <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">
-            Broker Connections
-          </h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {allBrokers.map(broker => (
-              <BrokerConnection
-                key={broker.id}
-                brokerId={broker.id}
-                brokerStatus={brokerStatus}
-                onHoldingsSynced={handleBrokerHoldingsSynced}
-                onConnectionChange={handleBrokerConnectionChange}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      </div>
 
-      {!isLoading && (
-        <div>
-          <SyncSettings />
-        </div>
-      )}
+      <div>
+        <SyncSettings />
+      </div>
     </PageShell>
   );
 };
