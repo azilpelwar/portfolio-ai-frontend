@@ -190,6 +190,7 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     }
 
     let lastScrollTop = scroller.scrollTop;
+    let pointerId: number | null = null;
 
     const distanceFromBottom = () =>
       scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
@@ -199,13 +200,30 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
         lastScrollTop = scroller.scrollTop;
         return;
       }
-      const movedUp = scroller.scrollTop < lastScrollTop;
-      if (movedUp) {
+      // A shrinking row (tool trace collapsing, a chart replacing a placeholder)
+      // clamps scrollTop without the user doing anything. Only a scrollbar drag
+      // counts as a user scroll here.
+      const draggedUp =
+        pointerId !== null && scroller.scrollTop < lastScrollTop;
+      if (draggedUp) {
         stickToBottomRef.current = false;
       } else if (distanceFromBottom() <= NEAR_BOTTOM_PX) {
         stickToBottomRef.current = true;
       }
       lastScrollTop = scroller.scrollTop;
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) {
+        return;
+      }
+      pointerId = event.pointerId;
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (pointerId === event.pointerId) {
+        pointerId = null;
+      }
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -245,9 +263,12 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
     };
 
     scroller.addEventListener('scroll', onScroll);
+    scroller.addEventListener('pointerdown', onPointerDown);
     scroller.addEventListener('wheel', onWheel, { passive: true });
     scroller.addEventListener('touchstart', onTouchStart, { passive: true });
     scroller.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('keydown', onKeyDown);
 
     let observer: ResizeObserver | null = null;
@@ -260,9 +281,12 @@ export function useChat(options: UseChatOptions = {}): UseChatResult {
 
     return () => {
       scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('pointerdown', onPointerDown);
       scroller.removeEventListener('wheel', onWheel);
       scroller.removeEventListener('touchstart', onTouchStart);
       scroller.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       observer?.disconnect();
     };

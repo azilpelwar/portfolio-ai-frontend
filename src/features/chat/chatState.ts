@@ -148,7 +148,8 @@ export function createTurnState(
 ): ChatTurnState {
   return {
     conversationId,
-    lastSeq: 0,
+    // Backend numbers from 0 (`meta` is seq 0). 0 would drop that event.
+    lastSeq: -1,
     assistant,
   };
 }
