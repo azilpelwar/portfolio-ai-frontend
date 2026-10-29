@@ -91,34 +91,34 @@ function kitchenSinkEvents(): StreamEvent[] {
   return [
     {
       type: 'meta',
-      seq: 1,
+      seq: 0,
       conversationId: 'conv-a11y',
       messageId: 'msg-a11y',
       model: 'mock',
     },
-    { type: 'text_delta', seq: 2, text: 'Here is your snapshot.\n\n' },
+    { type: 'text_delta', seq: 1, text: 'Here is your snapshot.\n\n' },
     {
       type: 'tool_start',
-      seq: 3,
+      seq: 2,
       toolCallId: 'tool-a11y-1',
       name: 'get_holdings',
       label: TOOL_LABELS.get_holdings,
     },
     {
       type: 'tool_end',
-      seq: 4,
+      seq: 3,
       toolCallId: 'tool-a11y-1',
       status: 'ok',
       ms: 42,
     },
-    { type: 'chart', seq: 5, chart: netWorthChart },
+    { type: 'chart', seq: 4, chart: netWorthChart },
     {
       type: 'pending_action',
-      seq: 6,
+      seq: 5,
       ...pending,
     },
-    { type: 'text_delta', seq: 7, text: 'Let me know if you want changes.' },
-    { type: 'done', seq: 8, stopReason: 'end_turn' },
+    { type: 'text_delta', seq: 6, text: 'Let me know if you want changes.' },
+    { type: 'done', seq: 7, stopReason: 'end_turn' },
   ];
 }
 

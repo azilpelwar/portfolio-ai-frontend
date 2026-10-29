@@ -34,7 +34,7 @@ export const TOOL_LABELS = {
 
 const META: MetaEvent = {
   type: 'meta',
-  seq: 1,
+  seq: 0,
   conversationId: 'conv-mock-0001',
   messageId: 'msg-mock-0001',
   model: 'mock-model',
@@ -63,25 +63,25 @@ export const text: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: '# Portfolio snapshot\n\nHere is a **quick look** at your holdings:\n\n',
   },
   {
     type: 'text_delta',
-    seq: 3,
+    seq: 2,
     text: '- Cash is healthy\n- Equities are mixed\n- FX exposure is modest\n\n',
   },
-  { type: 'heartbeat', seq: 4 },
+  { type: 'heartbeat', seq: 3 },
   {
     type: 'text_delta',
-    seq: 5,
+    seq: 4,
     text:
       'Try `get_holdings` for details.\n\n' +
       '| Symbol | Weight |\n| --- | --- |\n| ACME | 12% |\n| BETA | 8% |\n\n' +
       '_Figures are illustrative only._',
   },
-  usage(6),
-  done(7, 'end_turn'),
+  usage(5),
+  done(6, 'end_turn'),
 ];
 
 /** Single tool call that succeeds. */
@@ -89,25 +89,25 @@ export const tools: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-1',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'tool_end',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-1',
     status: 'ok',
     ms: 42,
   },
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'I read your holdings. ACME is your largest position.',
   },
-  usage(5),
-  done(6, 'end_turn'),
+  usage(4),
+  done(5, 'end_turn'),
 ];
 
 /** Two tools; ends arrive in reverse order; one errors. */
@@ -115,39 +115,39 @@ export const parallelTools: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-a',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'tool_start',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-b',
     name: 'get_fx_rates',
     label: TOOL_LABELS.get_fx_rates,
   },
   {
     type: 'tool_end',
-    seq: 4,
+    seq: 3,
     toolCallId: 'tool-b',
     status: 'error',
     ms: 18,
   },
   {
     type: 'tool_end',
-    seq: 5,
+    seq: 4,
     toolCallId: 'tool-a',
     status: 'ok',
     ms: 55,
   },
   {
     type: 'text_delta',
-    seq: 6,
+    seq: 5,
     text: 'Holdings loaded; FX rates were unavailable.',
   },
-  usage(7),
-  done(8, 'end_turn'),
+  usage(6),
+  done(7, 'end_turn'),
 ];
 
 const TOOL_LIMIT_NAMES = [
@@ -165,7 +165,7 @@ const TOOL_LIMIT_NAMES = [
 /** Nine tool rows; the 9th ends with error. */
 export const toolLimit: StreamEvent[] = (() => {
   const events: StreamEvent[] = [META];
-  let seq = 2;
+  let seq = 1;
   for (let i = 0; i < TOOL_LIMIT_NAMES.length; i += 1) {
     const name = TOOL_LIMIT_NAMES[i]!;
     const toolCallId = `tool-limit-${i + 1}`;
@@ -210,37 +210,37 @@ function chartScenario(
   return [
     {
       type: 'meta',
-      seq: 1,
+      seq: 0,
       conversationId: 'conv-mock-0001',
       messageId,
       model: 'mock-model',
     },
     {
       type: 'tool_start',
-      seq: 2,
+      seq: 1,
       toolCallId: 'tool-chart-1',
       name: 'render_chart',
       label: TOOL_LABELS.render_chart,
     },
     {
       type: 'tool_end',
-      seq: 3,
+      seq: 2,
       toolCallId: 'tool-chart-1',
       status: 'ok',
       ms: 33,
     },
     {
       type: 'chart',
-      seq: 4,
+      seq: 3,
       chart: chartPayload,
     },
     {
       type: 'text_delta',
-      seq: 5,
+      seq: 4,
       text,
     },
-    usage(6),
-    done(7, 'end_turn'),
+    usage(5),
+    done(6, 'end_turn'),
   ];
 }
 
@@ -296,66 +296,66 @@ export const chartBenchmark: StreamEvent[] = chartScenario(
 export const chartMulti: StreamEvent[] = [
   {
     type: 'meta',
-    seq: 1,
+    seq: 0,
     conversationId: 'conv-mock-0001',
     messageId: 'msg-mock-chart-multi',
     model: 'mock-model',
   },
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: 'First, your net worth trend:\n\n',
   },
   {
     type: 'tool_start',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-chart-multi-1',
     name: 'render_chart',
     label: TOOL_LABELS.render_chart,
   },
   {
     type: 'tool_end',
-    seq: 4,
+    seq: 3,
     toolCallId: 'tool-chart-multi-1',
     status: 'ok',
     ms: 28,
   },
   {
     type: 'chart',
-    seq: 5,
+    seq: 4,
     chart: netWorthChart,
   },
   {
     type: 'text_delta',
-    seq: 6,
+    seq: 5,
     text: '\n\nAnd here is allocation by sector:\n\n',
   },
   {
     type: 'tool_start',
-    seq: 7,
+    seq: 6,
     toolCallId: 'tool-chart-multi-2',
     name: 'render_chart',
     label: TOOL_LABELS.render_chart,
   },
   {
     type: 'tool_end',
-    seq: 8,
+    seq: 7,
     toolCallId: 'tool-chart-multi-2',
     status: 'ok',
     ms: 31,
   },
   {
     type: 'chart',
-    seq: 9,
+    seq: 8,
     chart: allocationPieChart,
   },
   {
     type: 'text_delta',
-    seq: 10,
+    seq: 9,
     text: '\n\nFigures are illustrative only.',
   },
-  usage(11),
-  done(12, 'end_turn'),
+  usage(10),
+  done(11, 'end_turn'),
 ];
 
 /** Extra chart fixtures shipped with the chart scenario pack. */
@@ -379,30 +379,30 @@ export function pendingAction(nowMs: number = Date.now()): StreamEvent[] {
     META,
     {
       type: 'tool_start',
-      seq: 2,
+      seq: 1,
       toolCallId: 'tool-propose-1',
       name: 'propose_add_to_watchlist',
       label: TOOL_LABELS.propose,
     },
     {
       type: 'tool_end',
-      seq: 3,
+      seq: 2,
       toolCallId: 'tool-propose-1',
       status: 'ok',
       ms: 21,
     },
     {
       type: 'pending_action',
-      seq: 4,
+      seq: 3,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 5,
+      seq: 4,
       text: 'I prepared a change for you to confirm.',
     },
-    usage(6),
-    done(7, 'end_turn'),
+    usage(5),
+    done(6, 'end_turn'),
   ];
 }
 
@@ -417,23 +417,23 @@ export function pendingActionUnknown(nowMs: number = Date.now()): StreamEvent[] 
   return [
     {
       type: 'meta',
-      seq: 1,
+      seq: 0,
       conversationId: 'conv-mock-0001',
       messageId: 'msg-mock-unknown-action',
       model: 'mock-model',
     },
     {
       type: 'pending_action',
-      seq: 2,
+      seq: 1,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 3,
+      seq: 2,
       text: 'Please confirm when ready.',
     },
-    usage(4),
-    done(5, 'end_turn'),
+    usage(3),
+    done(4, 'end_turn'),
   ];
 }
 
@@ -444,12 +444,12 @@ export function pendingActionMulti(nowMs: number = Date.now()): StreamEvent[] {
     META,
     {
       type: 'text_delta',
-      seq: 2,
+      seq: 1,
       text: 'I prepared a few changes for you to confirm.',
     },
     {
       type: 'pending_action',
-      seq: 3,
+      seq: 2,
       ...makePendingAction({
         actionType: 'add_to_watchlist',
         summary: 'Add DEMO to your watchlist so you can track it later.',
@@ -459,7 +459,7 @@ export function pendingActionMulti(nowMs: number = Date.now()): StreamEvent[] {
     },
     {
       type: 'pending_action',
-      seq: 4,
+      seq: 3,
       ...makePendingAction({
         actionType: 'remove_from_watchlist',
         summary: 'Remove DEMO from your watchlist.',
@@ -469,7 +469,7 @@ export function pendingActionMulti(nowMs: number = Date.now()): StreamEvent[] {
     },
     {
       type: 'pending_action',
-      seq: 5,
+      seq: 4,
       ...makePendingAction({
         actionType: 'future_action_type',
         summary: 'Do a future action the client does not know yet.',
@@ -479,20 +479,20 @@ export function pendingActionMulti(nowMs: number = Date.now()): StreamEvent[] {
     },
     {
       type: 'tool_start',
-      seq: 6,
+      seq: 5,
       toolCallId: 'tool-multi-1',
       name: 'get_watchlist',
       label: TOOL_LABELS.get_watchlist,
     },
     {
       type: 'tool_end',
-      seq: 7,
+      seq: 6,
       toolCallId: 'tool-multi-1',
       status: 'ok',
       ms: 12,
     },
-    usage(8),
-    done(9, 'end_turn'),
+    usage(7),
+    done(8, 'end_turn'),
   ];
 }
 
@@ -506,16 +506,16 @@ export function pendingActionExpiring(nowMs: number = Date.now()): StreamEvent[]
     META,
     {
       type: 'pending_action',
-      seq: 2,
+      seq: 1,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 3,
+      seq: 2,
       text: 'This confirmation expires soon.',
     },
-    usage(4),
-    done(5, 'end_turn'),
+    usage(3),
+    done(4, 'end_turn'),
   ];
 }
 
@@ -529,16 +529,16 @@ export function pendingActionExpired(nowMs: number = Date.now()): StreamEvent[] 
     META,
     {
       type: 'pending_action',
-      seq: 2,
+      seq: 1,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 3,
+      seq: 2,
       text: 'This confirmation has already expired.',
     },
-    usage(4),
-    done(5, 'end_turn'),
+    usage(3),
+    done(4, 'end_turn'),
   ];
 }
 
@@ -553,16 +553,16 @@ export function pendingActionBadExpiry(nowMs: number = Date.now()): StreamEvent[
     META,
     {
       type: 'pending_action',
-      seq: 2,
+      seq: 1,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 3,
+      seq: 2,
       text: 'Confirm when ready — expiry is unavailable.',
     },
-    usage(4),
-    done(5, 'end_turn'),
+    usage(3),
+    done(4, 'end_turn'),
   ];
 }
 
@@ -578,30 +578,30 @@ export function pendingActionMemory(nowMs: number = Date.now()): StreamEvent[] {
     META,
     {
       type: 'tool_start',
-      seq: 2,
+      seq: 1,
       toolCallId: 'tool-propose-memory-1',
       name: 'propose_save_memory',
       label: TOOL_LABELS.propose,
     },
     {
       type: 'tool_end',
-      seq: 3,
+      seq: 2,
       toolCallId: 'tool-propose-memory-1',
       status: 'ok',
       ms: 15,
     },
     {
       type: 'pending_action',
-      seq: 4,
+      seq: 3,
       ...pending,
     },
     {
       type: 'text_delta',
-      seq: 5,
+      seq: 4,
       text: 'I can remember that preference if you confirm.',
     },
-    usage(6),
-    done(7, 'end_turn'),
+    usage(5),
+    done(6, 'end_turn'),
   ];
 }
 
@@ -610,16 +610,16 @@ export const maxTokens: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: 'Your portfolio looks balanced across three currencies. The largest',
   },
   {
     type: 'text_delta',
-    seq: 3,
+    seq: 2,
     text: '\n\n_(Answer was cut short. Ask me to continue.)_',
   },
-  usage(4),
-  done(5, 'max_tokens'),
+  usage(3),
+  done(4, 'max_tokens'),
 ];
 
 /** content_filtered path: can't-help note as text_delta. */
@@ -627,11 +627,11 @@ export const contentFiltered: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: '*(I can\'t help with that one.)*',
   },
-  usage(3),
-  done(4, 'content_filtered'),
+  usage(2),
+  done(3, 'content_filtered'),
 ];
 
 /** Stream error then done with stopReason error. */
@@ -646,17 +646,17 @@ export function streamError(code: KnownStreamErrorCode): StreamEvent[] {
     META,
     {
       type: 'text_delta',
-      seq: 2,
+      seq: 1,
       text: 'I started looking into that…',
     },
     {
       type: 'error',
-      seq: 3,
+      seq: 2,
       code,
       message: messages[code],
     },
-    usage(4),
-    done(5, 'error'),
+    usage(3),
+    done(4, 'error'),
   ];
 }
 
@@ -666,17 +666,17 @@ export function streamErrorUnknown(code: string = 'FUTURE_ERROR_CODE'): StreamEv
     META,
     {
       type: 'text_delta',
-      seq: 2,
+      seq: 1,
       text: 'I started looking into that…',
     },
     {
       type: 'error',
-      seq: 3,
+      seq: 2,
       code,
       message: 'Server said something new.',
     },
-    usage(4),
-    done(5, 'error'),
+    usage(3),
+    done(4, 'error'),
   ];
 }
 
@@ -685,13 +685,13 @@ export const unknownStopReason: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: 'Finished with an unexpected stop reason.',
   },
-  usage(3),
+  usage(2),
   {
     type: 'done',
-    seq: 4,
+    seq: 3,
     // Fixture-only cast: unknown stopReason must be ignored as end_turn.
     stopReason: 'something_new' as DoneEvent['stopReason'],
   },
@@ -705,18 +705,18 @@ export const unknownEventType: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: 'Before the unknown event. ',
   },
   // Unknown type — cast at the fixture boundary only.
-  { type: 'future_thing', seq: 3 } as unknown as StreamEvent,
+  { type: 'future_thing', seq: 2 } as unknown as StreamEvent,
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'After the unknown event.',
   },
-  usage(5),
-  done(6, 'end_turn'),
+  usage(4),
+  done(5, 'end_turn'),
 ];
 
 /** Connection drop: meta + text, then stream closes with no done. */
@@ -724,7 +724,7 @@ export const connectionDrop: StreamEvent[] = [
   META,
   {
     type: 'text_delta',
-    seq: 2,
+    seq: 1,
     text: 'Partial answer before the connection dropped…',
   },
 ];
@@ -737,7 +737,7 @@ export const toolRunning: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-running-1',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
@@ -749,14 +749,14 @@ export const toolDrop: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-drop-1',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'text_delta',
-    seq: 3,
+    seq: 2,
     text: 'Still reading your holdings…',
   },
 ];
@@ -766,39 +766,39 @@ export const toolSlow: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-slow-a',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'tool_start',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-slow-b',
     name: 'get_fx_rates',
     label: TOOL_LABELS.get_fx_rates,
   },
   {
     type: 'tool_end',
-    seq: 4,
+    seq: 3,
     toolCallId: 'tool-slow-a',
     status: 'ok',
     ms: 1234,
   },
   {
     type: 'tool_end',
-    seq: 5,
+    seq: 4,
     toolCallId: 'tool-slow-b',
     status: 'ok',
     ms: 65000,
   },
   {
     type: 'text_delta',
-    seq: 6,
+    seq: 5,
     text: 'Both lookups finished.',
   },
-  usage(7),
-  done(8, 'end_turn'),
+  usage(6),
+  done(7, 'end_turn'),
 ];
 
 /** Tool error, then the model keeps answering with text. */
@@ -806,30 +806,30 @@ export const toolErrorThenText: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-err-1',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'tool_end',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-err-1',
     status: 'error',
     ms: 27,
   },
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'Holdings data was unavailable. ',
   },
   {
     type: 'text_delta',
-    seq: 5,
+    seq: 4,
     text: 'I can still summarize what I know.',
   },
-  usage(6),
-  done(7, 'end_turn'),
+  usage(5),
+  done(6, 'end_turn'),
 ];
 
 /** Orphan tool_end with no matching tool_start. */
@@ -837,18 +837,18 @@ export const toolOrphanEnd: StreamEvent[] = [
   META,
   {
     type: 'tool_end',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-orphan-1',
     status: 'ok',
     ms: 15,
   },
   {
     type: 'text_delta',
-    seq: 3,
+    seq: 2,
     text: 'Answer after an orphan tool_end.',
   },
-  usage(4),
-  done(5, 'end_turn'),
+  usage(3),
+  done(4, 'end_turn'),
 ];
 
 /** Unknown tool_end.status — client must render as warning. */
@@ -856,14 +856,14 @@ export const toolUnknownStatus: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-unknown-1',
     name: 'get_holdings',
     label: TOOL_LABELS.get_holdings,
   },
   {
     type: 'tool_end',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-unknown-1',
     // Fixture-only: unknown status must render as warning.
     status: 'skipped',
@@ -871,11 +871,11 @@ export const toolUnknownStatus: StreamEvent[] = [
   },
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'Continued after an unknown tool status.',
   },
-  usage(5),
-  done(6, 'end_turn'),
+  usage(4),
+  done(5, 'end_turn'),
 ];
 
 /** propose_* label only (no pending_action — that is #17). */
@@ -883,25 +883,25 @@ export const toolPropose: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-propose-trace-1',
     name: 'propose_add_to_watchlist',
     label: TOOL_LABELS.propose,
   },
   {
     type: 'tool_end',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-propose-trace-1',
     status: 'ok',
     ms: 19,
   },
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'I prepared a change for you to confirm.',
   },
-  usage(5),
-  done(6, 'end_turn'),
+  usage(4),
+  done(5, 'end_turn'),
 ];
 
 const LONG_TOOL_LABEL =
@@ -912,25 +912,25 @@ export const toolLongLabel: StreamEvent[] = [
   META,
   {
     type: 'tool_start',
-    seq: 2,
+    seq: 1,
     toolCallId: 'tool-long-1',
     name: 'get_holdings',
     label: LONG_TOOL_LABEL,
   },
   {
     type: 'tool_end',
-    seq: 3,
+    seq: 2,
     toolCallId: 'tool-long-1',
     status: 'ok',
     ms: 40,
   },
   {
     type: 'text_delta',
-    seq: 4,
+    seq: 3,
     text: 'Done with the long-label tool.',
   },
-  usage(5),
-  done(6, 'end_turn'),
+  usage(4),
+  done(5, 'end_turn'),
 ];
 
 export type NamedScenario =

@@ -123,6 +123,20 @@ describe('reduceStreamEvent', () => {
     expect(state.assistant.toolTrace[1]?.status).toBe('error');
   });
 
+  it('accepts meta at seq 0 and records conversationId and messageId', () => {
+    const state = reduceStreamEvent(fresh(), {
+      type: 'meta',
+      seq: 0,
+      conversationId: 'conv-live',
+      messageId: 'msg-live',
+      model: 'claude',
+    });
+    expect(state.conversationId).toBe('conv-live');
+    expect(state.messageId).toBe('msg-live');
+    expect(state.model).toBe('claude');
+    expect(state.lastSeq).toBe(0);
+  });
+
   it('drops events with seq <= last seen', () => {
     let state = apply(fresh(), [{ type: 'text_delta', seq: 5, text: 'ok' }]);
     state = reduceStreamEvent(state, { type: 'text_delta', seq: 5, text: 'dup' });

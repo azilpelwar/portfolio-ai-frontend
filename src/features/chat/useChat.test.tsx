@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import type { ReactNode, RefObject } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { useChat, MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
 import { streamErrorUnknown } from '@/features/chat/mocks/events';
@@ -128,6 +128,30 @@ describe('useChat', () => {
     });
   });
 
+  it('sets pendingConversation once when meta seq 0 starts a conversation', async () => {
+    const fetchImpl = createMockFetch('text', { chunking: 'burst' });
+    const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
+
+    await act(async () => {
+      await result.current.sendMessage('How has my money grown this month?');
+    });
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+
+    const pending = result.current.pendingConversation;
+    expect(pending).toEqual({
+      id: 'conv-mock-0001',
+      title: 'How has my money grown this month?',
+    });
+
+    await act(async () => {
+      await result.current.sendMessage('Show this in CAD');
+    });
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+
+    expect(result.current.pendingConversation).toBe(pending);
+    expect(result.current.activeConversationId).toBe('conv-mock-0001');
+  });
+
   it('Stop mid-stream keeps partial text and shows Stopped without error', async () => {
     const fetchImpl = createMockFetch('text', { chunking: 'lines', delayMs: 30 });
     const { result } = renderHook(() => useChat({ fetchImpl }), { wrapper });
@@ -163,7 +187,10 @@ describe('useChat', () => {
     expect(assistant.status).toBe('stopped');
     expect(assistant.notice).toBe('Stopped');
     expect(assistant.stopReason).toBeUndefined();
-    expect(assistantPlainText(assistant)).toBe(textAtStop);
+    const stoppedText = assistantPlainText(assistant);
+    // One chunk may already be in flight when Stop runs. The turn must not finish.
+    expect(stoppedText.startsWith(textAtStop)).toBe(true);
+    expect(stoppedText).not.toContain('illustrative only');
     expect(result.current.notice).toBeNull();
   });
 
@@ -213,11 +240,11 @@ describe('useChat', () => {
             const encoder = new TextEncoder();
             controller.enqueue(
               encoder.encode(
-                '{"type":"meta","seq":1,"conversationId":"c-old","messageId":"m-old","model":"mock"}\n',
+                '{"type":"meta","seq":0,"conversationId":"c-old","messageId":"m-old","model":"mock"}\n',
               ),
             );
             controller.enqueue(
-              encoder.encode('{"type":"text_delta","seq":2,"text":"old partial"}\n'),
+              encoder.encode('{"type":"text_delta","seq":1,"text":"old partial"}\n'),
             );
             // Hang until the test releases after turn 2 has started.
             void new Promise<void>((resolve) => {
@@ -642,5 +669,152 @@ describe('useChat', () => {
         (call) => call[0]?.top === 4000 && call[0]?.behavior === 'auto',
       ),
     ).toBe(true);
+  });
+});
+
+type ResizeCallback = ResizeObserverCallback;
+
+function installResizeObserver(): { fire: () => void } {
+  const callbacks: ResizeCallback[] = [];
+  class MockResizeObserver {
+    constructor(callback: ResizeCallback) {
+      callbacks.push(callback);
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', MockResizeObserver);
+  return {
+    fire() {
+      for (const callback of callbacks) {
+        callback([], {} as ResizeObserver);
+      }
+    },
+  };
+}
+
+function bindScroller(element: HTMLElement) {
+  let scrollHeight = 1000;
+  let scrollTop = 600;
+  const clientHeight = 400;
+  Object.defineProperty(element, 'scrollHeight', {
+    configurable: true,
+    get: () => scrollHeight,
+  });
+  Object.defineProperty(element, 'clientHeight', {
+    configurable: true,
+    get: () => clientHeight,
+  });
+  Object.defineProperty(element, 'scrollTop', {
+    configurable: true,
+    get: () => scrollTop,
+    set: (value: number) => {
+      scrollTop = value;
+    },
+  });
+  element.scrollTo = ((options?: ScrollToOptions) => {
+    if (options && typeof options.top === 'number') {
+      scrollTop = options.top;
+    }
+  }) as HTMLElement['scrollTo'];
+  return {
+    get scrollTop() {
+      return scrollTop;
+    },
+    setScrollHeight(value: number) {
+      scrollHeight = value;
+    },
+    setScrollTop(value: number) {
+      scrollTop = value;
+    },
+  };
+}
+
+function ScrollProbeView({
+  messageListRef,
+  messageContentRef,
+}: {
+  messageListRef: RefObject<HTMLDivElement | null>;
+  messageContentRef: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div ref={messageListRef} data-testid="scroller">
+      <div ref={messageContentRef} />
+    </div>
+  );
+}
+
+function ScrollProbe() {
+  const chat = useChat();
+  return (
+    <ScrollProbeView
+      messageListRef={chat.messageListRef}
+      messageContentRef={chat.messageContentRef}
+    />
+  );
+}
+
+describe('useChat stick-to-bottom', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps following after the content shrinks and then grows', () => {
+    const resize = installResizeObserver();
+    render(<ScrollProbe />, { wrapper });
+    const scroller = screen.getByTestId('scroller');
+    const geometry = bindScroller(scroller);
+    scroller.dispatchEvent(new Event('scroll'));
+
+    geometry.setScrollHeight(800);
+    geometry.setScrollTop(400);
+    scroller.dispatchEvent(new Event('scroll'));
+
+    geometry.setScrollHeight(1600);
+    act(() => {
+      resize.fire();
+    });
+
+    expect(geometry.scrollTop).toBe(1600);
+  });
+
+  it('stays put after a wheel-up while later growth arrives', () => {
+    const resize = installResizeObserver();
+    render(<ScrollProbe />, { wrapper });
+    const scroller = screen.getByTestId('scroller');
+    const geometry = bindScroller(scroller);
+
+    scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -200 }));
+    geometry.setScrollTop(0);
+    scroller.dispatchEvent(new Event('scroll'));
+
+    geometry.setScrollHeight(1800);
+    act(() => {
+      resize.fire();
+    });
+
+    expect(geometry.scrollTop).toBe(0);
+  });
+
+  it('follows again after the user scrolls back to the bottom', () => {
+    const resize = installResizeObserver();
+    render(<ScrollProbe />, { wrapper });
+    const scroller = screen.getByTestId('scroller');
+    const geometry = bindScroller(scroller);
+
+    scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -200 }));
+    geometry.setScrollTop(0);
+    scroller.dispatchEvent(new Event('scroll'));
+
+    geometry.setScrollTop(600);
+    scroller.dispatchEvent(new Event('scroll'));
+
+    geometry.setScrollHeight(1600);
+    act(() => {
+      resize.fire();
+    });
+
+    expect(geometry.scrollTop).toBe(1600);
   });
 });

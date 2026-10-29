@@ -23,10 +23,11 @@ const PAGE3_EVENT_TYPES = [
 function assertOrdering(name: NamedScenario, events: StreamEvent[]): void {
   expect(events.length).toBeGreaterThan(0);
   expect(events[0]?.type).toBe('meta');
+  expect(events[0]?.seq).toBe(0);
 
   let lastSeq = -1;
   for (const event of events) {
-    expect(event.seq).toBeGreaterThan(lastSeq);
+    expect(event.seq).toBe(lastSeq + 1);
     lastSeq = event.seq;
   }
 
