@@ -39,12 +39,6 @@ Tests:
 - Conversation id for another user is the existing 404 `CONVERSATION_NOT_FOUND` notice; opening that id clears the active conversation.
 - Streaming Stop / connection lost behaviour is unchanged.
 
-### Screenshots
-
-- `docs/screenshots/m6/desktop-conversations.png` — sidebar plus a restored chart and confirm card
-- `docs/screenshots/m6/mobile-375-conversation.png` — 375px thread with the conversations button
-- `docs/screenshots/m6/mobile-375-drawer.png` — 375px drawer
-
 ### Skipped
 
 Nothing in M6. Citations are M7 and are not on this step.
@@ -81,11 +75,6 @@ Tests:
 - Writes: memory changes still go through the confirm card; the card text is the server `summary`.
 - A failed delete leaves the row and shows the notice. A failed list shows Retry.
 
-### Screenshots
-
-- `docs/screenshots/m8/desktop-memories.png`
-- `docs/screenshots/m8/mobile-375-memories.png`
-
 ### Skipped
 
 Citation UI (M7), as above.
@@ -117,12 +106,6 @@ Tests:
 
 - Benchmark comparison is not described as a like-for-like return; the footnote is always present for that chart kind.
 - Chips are not shown on the welcome message, while streaming, or after stop / error / connection lost.
-
-### Screenshots
-
-- `docs/screenshots/m10/desktop-benchmark.png` — two lines, badge `+7.40%`
-- `docs/screenshots/m10/desktop-follow-ups.png` — footnote and three chips
-- `docs/screenshots/m10/mobile-375-benchmark.png`
 
 ### Skipped
 
