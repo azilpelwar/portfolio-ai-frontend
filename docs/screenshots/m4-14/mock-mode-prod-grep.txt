@@ -1,3 +1,0 @@
-Command: rg -n "conv-mock-0001|Answer was cut short|future_thing|createMockFetch|Reading your holdings" build/assets || echo "(no matches)"
-Output:
-(no matches — mock mode absent from production bundle)

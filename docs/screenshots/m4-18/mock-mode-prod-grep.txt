@@ -1,3 +1,0 @@
-Command: rg -n "mockChat|mockChartFetch|mockConfirm|createMockFetch|createConfirmMock|rangeChart|pendingActionMulti" build/ || echo "(no matches)"
-Output:
-(no matches — mock mode absent from production bundle)
