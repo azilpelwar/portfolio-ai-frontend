@@ -121,9 +121,9 @@ export function AiSection({
             diversification.
           </p>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: p.textSecondary }}>
-            Withdrawal strategies come with before-and-after allocation previews and general tax guidance.
-            Add your tax bracket and holding periods to get tax-aware comparisons. We're explicit about
-            what we can't calculate — for final decisions, talk to your tax advisor.
+            Charts are computed from your own numbers, and the assistant asks before it saves anything.
+            It never places trades, and it's explicit about what it can't calculate — for tax and
+            investment decisions, talk to a qualified advisor.
           </p>
         </div>
       </section>

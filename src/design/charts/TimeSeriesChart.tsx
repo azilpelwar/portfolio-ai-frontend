@@ -189,11 +189,11 @@ export function TimeSeriesChart({
       }
     };
 
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', onTheme);
+    // ThemeProvider sets <html data-theme> first, then fires this event.
+    window.addEventListener('cp-themechange', onTheme);
 
     return () => {
-      mq.removeEventListener('change', onTheme);
+      window.removeEventListener('cp-themechange', onTheme);
       ro.disconnect();
       chart.remove();
       chartRef.current = null;

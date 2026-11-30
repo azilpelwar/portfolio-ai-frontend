@@ -9,6 +9,7 @@
   --cp-canvas: #f7f8fa;
   --cp-card: #ffffff;
   --cp-border: #e2e4e9;
+  --cp-border-strong: #c9cdd4;
   --cp-text: #14161a;
   --cp-text-muted: #5c6270;
   --cp-accent: #2563eb;
@@ -44,6 +45,7 @@
   --cp-canvas: #0f1115;
   --cp-card: #181b21;
   --cp-border: #2a2e37;
+  --cp-border-strong: #3d424d;
   --cp-text: #edeef0;
   --cp-text-muted: #9a9fa8;
   --cp-gain: #10b981;
@@ -71,6 +73,7 @@
     --cp-canvas: #0f1115;
     --cp-card: #181b21;
     --cp-border: #2a2e37;
+  --cp-border-strong: #3d424d;
     --cp-text: #edeef0;
     --cp-text-muted: #9a9fa8;
     --cp-gain: #10b981;

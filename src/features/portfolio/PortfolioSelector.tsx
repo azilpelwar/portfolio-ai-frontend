@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { AppIcon } from '@/design/Icons';
-import { lightPalette } from '@/design/tokens';
+import { usePalette } from '@/contexts/useTheme';
 import type { PortfolioOption } from '@/types/portfolio';
 
 interface PortfolioSelectorProps {
@@ -19,7 +19,7 @@ const PortfolioSelector = ({ portfolios, selectedId, onChange }: PortfolioSelect
     defaultPortfolios.find(p => p.id === selectedId) ||
     defaultPortfolios[0] ||
     { id: 1, name: 'My Growth Portfolio', isDefault: true };
-  const p = lightPalette;
+  const p = usePalette();
 
   return (
     <div className="relative inline-block">

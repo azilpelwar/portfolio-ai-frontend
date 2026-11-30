@@ -11,6 +11,7 @@ module.exports = {
           canvas: 'var(--cp-canvas)',
           card: 'var(--cp-card)',
           border: 'var(--cp-border)',
+          'border-strong': 'var(--cp-border-strong)',
           text: 'var(--cp-text)',
           muted: 'var(--cp-text-muted)',
           accent: 'var(--cp-accent)',

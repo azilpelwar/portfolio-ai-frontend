@@ -1,19 +1,13 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { getSystemTheme, type ThemeName } from '@/design/tokens';
+import type { Dispatch, SetStateAction } from 'react';
+import type { ThemeName } from '@/design/tokens';
+import { useTheme } from '@/contexts/useTheme';
 
 /**
- * Theme seeded from system preference, with live matchMedia listener.
- * Landing may still call setTheme for its manual toggle.
+ * @deprecated Use `useTheme()` from `@/contexts/useTheme`.
+ * Kept as a thin alias so existing callers (auth pages, chat) share the one
+ * ThemeProvider source of truth instead of reading the OS preference directly.
  */
 export function useSystemTheme(): [ThemeName, Dispatch<SetStateAction<ThemeName>>] {
-  const [theme, setTheme] = useState<ThemeName>(getSystemTheme);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => setTheme(e.matches ? 'dark' : 'light');
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
+  const { theme, setTheme } = useTheme();
   return [theme, setTheme];
 }

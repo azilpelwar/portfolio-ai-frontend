@@ -1,5 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import type { LandingChromeProps } from '@/features/marketing/sections/types';
+import { useAuth } from '@/contexts/useAuth';
 import { BrandMark } from '@/design/BrandMark';
+import { ThemeToggle } from '@/design/ThemeToggle';
 import { withAlpha } from '@/design/tokens';
 import {
   heroCurrencies,
@@ -7,14 +10,17 @@ import {
 
 export function Hero({
   p,
-  isDark,
   mounted,
-  setTheme,
   handleJoinWaitlist,
   scrollToHow,
   btnPrimary,
   btnSecondary,
 }: LandingChromeProps) {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const signInLabel = isAuthenticated ? 'Open dashboard' : 'Sign in';
+  const handleSignIn = () => navigate(isAuthenticated ? '/overview' : '/login');
+
   return (
 <>
       <header
@@ -34,34 +40,22 @@ export function Hero({
             <span style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-0.01em' }}>CapitalPulse</span>
           </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <ThemeToggle variant="switch" />
           <button
             type="button"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            onClick={handleSignIn}
             style={{
-              width: 44,
-              height: 24,
-              borderRadius: 12,
-              border: `1px solid ${p.border}`,
-              background: p.card,
-              position: 'relative',
+              padding: '9px 4px',
+              border: 'none',
+              background: 'transparent',
+              color: p.textPrimary,
+              fontSize: 14,
+              fontWeight: 500,
               cursor: 'pointer',
-              padding: 0,
-              flexShrink: 0,
+              fontFamily: 'inherit',
             }}
-            aria-label="Toggle theme"
           >
-            <div
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: '50%',
-                background: p.textSecondary,
-                position: 'absolute',
-                top: 3,
-                left: isDark ? 23 : 3,
-                transition: 'left 0.25s ease',
-              }}
-            />
+            {signInLabel}
           </button>
           <button
             type="button"

@@ -3,7 +3,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import OverviewPage from '@/features/overview/OverviewPage';
 import PortfolioPage from '@/features/portfolio/PortfolioPage';
 import BrokersPage from '@/features/brokers/BrokersPage';
-import FamilyPage from '@/features/family/FamilyPage';
+// LAUNCH-HIDDEN: Family view is UI-only (no backend). Restore this import and the /family route.
+// import FamilyPage from '@/features/family/FamilyPage';
 import { ChatPage } from '@/features/chat/ChatPage';
 import SettingsPage from '@/features/settings/SettingsPage';
 import BankAccountsPage from '@/features/bank/BankAccountsPage';
@@ -42,7 +43,8 @@ export function AppRoutes() {
         <Route path="/overview" element={<OverviewPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/brokers" element={<BrokersPage />} />
-        <Route path="/family" element={<FamilyPage />} />
+        {/* LAUNCH-HIDDEN: Family view is UI-only (no backend); /family redirects to /overview below. */}
+        {/* <Route path="/family" element={<FamilyPage />} /> */}
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/bank-accounts" element={<BankAccountsPage />} />
@@ -50,6 +52,8 @@ export function AppRoutes() {
 
       <Route path="/dashboard" element={<Navigate to="/overview" replace />} />
       <Route path="/analytics" element={<Navigate to="/overview" replace />} />
+      {/* LAUNCH-HIDDEN: old /family links land on Overview until the family backend exists. */}
+      <Route path="/family" element={<Navigate to="/overview" replace />} />
 
       <Route path="/auth/broker/callback" element={<OAuthCallback />} />
       <Route path="/auth/gmail/callback" element={<GmailOAuthCallback />} />

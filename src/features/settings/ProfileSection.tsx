@@ -9,6 +9,10 @@ interface ProfileFormData {
   email: string;
 }
 
+// LAUNCH-HIDDEN: Edit Profile only fakes a save (TODO: API call) and Change Password has no handler.
+// Name/email stay visible read-only; Clerk's account menu (avatar, top right) handles real edits.
+const SHOW_PROFILE_EDIT = false;
+
 const ProfileSection = () => {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
@@ -64,38 +68,44 @@ const ProfileSection = () => {
           </label>
           <p className="text-cp-text">{formData.email}</p>
           <p className="text-xs text-cp-muted mt-1">
-            Email cannot be changed. Contact support if needed.
+            {SHOW_PROFILE_EDIT
+              ? 'Email cannot be changed. Contact support if needed.'
+              : 'To change your name, email or password, use Manage account in the avatar menu (top right).'}
           </p>
         </div>
 
-        <div className="flex gap-3 pt-4">
-          {isEditing ? (
-            <>
-              <Button variant="secondary" onClick={() => setIsEditing(false)}>
-                Cancel
+        {SHOW_PROFILE_EDIT && (
+          <div className="flex gap-3 pt-4">
+            {isEditing ? (
+              <>
+                <Button variant="secondary" onClick={() => setIsEditing(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  loading={isSaving}
+                  icon={<AppIcon name="save" size={16} color="currentColor" />}
+                >
+                  {isSaving ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </>
+            ) : (
+              <Button variant="primary" onClick={() => setIsEditing(true)}>
+                Edit Profile
               </Button>
-              <Button
-                variant="primary"
-                onClick={handleSave}
-                disabled={isSaving}
-                loading={isSaving}
-                icon={<AppIcon name="save" size={16} color="currentColor" />}
-              >
-                {isSaving ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </>
-          ) : (
-            <Button variant="primary" onClick={() => setIsEditing(true)}>
-              Edit Profile
-            </Button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        <div className="pt-4 border-t border-cp-border">
-          <button type="button" className="text-cp-accent hover:opacity-80 text-sm font-medium">
-            Change Password
-          </button>
-        </div>
+        {SHOW_PROFILE_EDIT && (
+          <div className="pt-4 border-t border-cp-border">
+            <button type="button" className="text-cp-accent hover:opacity-80 text-sm font-medium">
+              Change Password
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

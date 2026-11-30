@@ -2,6 +2,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { UserButton } from '@clerk/clerk-react';
 import { BrandMark } from '@/design/BrandMark';
 import { AppIcon } from '@/design/Icons';
+import { ThemeToggle } from '@/design/ThemeToggle';
 import { ProtectedRoute } from '@/app/ProtectedRoute';
 import { navIdFromPathname, navItems } from '@/app/navItems';
 
@@ -59,7 +60,8 @@ export function AppLayout() {
                   );
                 })}
 
-                <div className="flex items-center pl-4 ml-4 border-l border-cp-border">
+                <div className="flex items-center gap-3 pl-4 ml-4 border-l border-cp-border">
+                  <ThemeToggle />
                   <UserButton
                     appearance={{
                       elements: {
@@ -73,7 +75,8 @@ export function AppLayout() {
                 </div>
               </div>
 
-              <div className="flex md:hidden items-center">
+              <div className="flex md:hidden items-center gap-3">
+                <ThemeToggle />
                 <UserButton
                   appearance={{
                     elements: {
@@ -88,7 +91,11 @@ export function AppLayout() {
         </nav>
 
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-cp-card border-t border-cp-border z-50">
-          <div className="grid grid-cols-7 gap-0.5 px-1 py-1.5">
+          {/* LAUNCH-HIDDEN: column count follows navItems (was grid-cols-7) so hiding Family leaves no gap. */}
+          <div
+            className="grid gap-0.5 px-1 py-1.5"
+            style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+          >
             {navItems.map((item) => {
               const active = currentPage === item.id;
               return (

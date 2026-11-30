@@ -1,0 +1,6 @@
+---
+description: Project rules for portfolio-ai-frontend (stack, commands, definition of done, guardrails)
+alwaysApply: true
+---
+
+Follow @AGENTS.md at the repo root for every task in this repository. Run `npm run ci` before calling work done. Never merge to main or deploy, never commit secrets, keep marketing copy limited to what is live, and route all AI writes through the ConfirmCard flow.

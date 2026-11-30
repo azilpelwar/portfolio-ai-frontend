@@ -1,4 +1,4 @@
-const shimmerBar = 'rounded bg-neutral-200/80 shimmer';
+const shimmerBar = 'rounded bg-cp-border shimmer';
 
 type SkeletonVariant = 'default' | 'card' | 'circle' | 'title' | 'text' | 'button';
 

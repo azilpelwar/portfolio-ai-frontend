@@ -47,6 +47,7 @@ export const features: LandingFeature[] = [
     title: 'Family wealth view',
     desc: 'Consolidated household net worth, with per-member views and privacy controls on each portfolio.',
     icon: 'group',
+    comingSoon: true,
   },
   {
     title: 'Withdrawal advisor',
@@ -76,7 +77,7 @@ export const steps = [
   {
     n: '03',
     title: 'Ask and act',
-    desc: 'Query your portfolio in plain language, see risk and allocation breakdowns, and plan withdrawals with impact previews.',
+    desc: 'Query your portfolio in plain language and see allocation, performance and net-worth charts across every currency.',
   },
 ] as const;
 
@@ -100,12 +101,12 @@ export const aiCaps = [
     desc: 'Answers retrieved from your real holdings and history, not generated from a generic template.',
   },
   {
-    title: 'Impact previews before you act',
-    desc: 'Every suggested trade or withdrawal shows before-and-after allocation, risk, and FX cost.',
+    title: 'Asks before it changes anything',
+    desc: 'Adding to your watchlist or saving a memory shows a confirm card first. It never places trades.',
   },
   {
-    title: 'News and sentiment on your holdings',
-    desc: 'Headlines scored against the positions you actually own, not a market-wide feed.',
+    title: 'Charts built from your numbers',
+    desc: 'Net worth, allocation and price charts are computed server-side from your data — the model never invents figures.',
   },
   {
     title: 'Honest about its limits',
@@ -130,15 +131,15 @@ export const metrics: LandingMetric[] = [
 export const roadmap = [
   {
     tag: 'Live now',
-    title: 'Portfolio & family core',
+    title: 'Portfolio core + AI chat',
     items:
-      'Multi-currency dashboard, broker sync, holdings management, performance and allocation charts, CSV/PDF export, AI chat on your real positions.',
+      'Multi-currency dashboard, holdings management, performance and allocation charts, CSV/PDF export, and AI chat that answers from your real positions.',
   },
   {
     tag: 'In progress',
-    title: 'Deeper intelligence',
+    title: 'Family & deeper intelligence',
     items:
-      'Withdrawal advisor with portfolio-impact previews, risk scoring and rebalancing, news sentiment on your holdings, stock deep dives, expanded asset classes.',
+      'Family wealth view, live broker sync, withdrawal advisor with portfolio-impact previews, risk scoring and rebalancing, news sentiment on your holdings, stock deep dives.',
   },
   {
     tag: 'Next',
@@ -165,14 +166,14 @@ export const faqs = [
       'USD, CAD, and INR with real-time exchange rates today. We’re expanding to 50+ currencies based on waitlist demand.',
   },
   {
-    question: 'When will AI features be available?',
+    question: 'Is the AI assistant available?',
     answer:
-      'AI chat on your real positions is in beta. Join the waitlist for early access as we roll it out.',
+      'Yes. AI chat on your real positions is live in beta: it answers from your holdings, draws charts, and asks you to confirm before it changes anything. It never places trades.',
   },
   {
     question: 'Can I track my family’s portfolios?',
     answer:
-      'Yes. Add spouse and children, see consolidated household net worth, or review each member’s view — with privacy controls per portfolio.',
+      'Not yet — the family view is in progress. It will let you add a spouse and children, see consolidated household net worth, and keep privacy controls per portfolio.',
   },
   {
     question: 'How often does data sync?',

@@ -33,8 +33,13 @@ export const darkPalette: Palette = {
   loss: '#ef4444',
 };
 
+/** OS light/dark preference. For the active app theme use `useTheme()` instead. */
 export function getSystemTheme(): ThemeName {
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
     return 'dark';
   }
   return 'light';

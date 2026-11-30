@@ -1,9 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ClerkProvider } from '@clerk/clerk-react';
 import './styles/index.css';
 import App from '@/App';
 import { env } from '@/config/env';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import { ThemedClerkProvider } from '@/design/ThemedClerkProvider';
 
 const clerkPubKey = env.clerkPublishableKey;
 
@@ -20,7 +21,9 @@ async function boot(): Promise<void> {
     const { DevChatPreview } = await import('@/features/chat/DevChatPreview');
     root.render(
       <StrictMode>
-        <DevChatPreview />
+        <ThemeProvider>
+          <DevChatPreview />
+        </ThemeProvider>
       </StrictMode>,
     );
     return;
@@ -30,7 +33,9 @@ async function boot(): Promise<void> {
     const { DevSettingsPreview } = await import('@/features/settings/DevSettingsPreview');
     root.render(
       <StrictMode>
-        <DevSettingsPreview />
+        <ThemeProvider>
+          <DevSettingsPreview />
+        </ThemeProvider>
       </StrictMode>,
     );
     return;
@@ -38,9 +43,11 @@ async function boot(): Promise<void> {
 
   root.render(
     <StrictMode>
-      <ClerkProvider publishableKey={clerkPubKey}>
-        <App />
-      </ClerkProvider>
+      <ThemeProvider>
+        <ThemedClerkProvider publishableKey={clerkPubKey}>
+          <App />
+        </ThemedClerkProvider>
+      </ThemeProvider>
     </StrictMode>,
   );
 }

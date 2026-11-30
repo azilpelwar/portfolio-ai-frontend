@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useCurrency } from '@/contexts/useCurrency';
 import { AppIcon, type AppIconName } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
-import { getPalette, getSystemTheme } from '@/design/tokens';
+import { usePalette } from '@/contexts/useTheme';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import type { Allocation, AnalyticsSummary, Performance } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
@@ -41,7 +41,7 @@ const SummaryStatsCards = ({
 }: SummaryStatsCardsProps) => {
   const { ratesAsOf } = useCurrency();
   const { displayCurrency, convertAmount } = useDisplayCurrency(currency);
-  const p = getPalette(getSystemTheme());
+  const p = usePalette();
 
   const convertedValues = useMemo(
     () =>

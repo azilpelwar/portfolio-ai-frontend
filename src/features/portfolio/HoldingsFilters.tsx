@@ -78,7 +78,7 @@ const HoldingsFilters = ({
                 className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
                   (filters.assetType || 'All') === type
                     ? 'bg-cp-accent text-white border-cp-accent'
-                    : 'bg-cp-canvas text-cp-muted border-cp-border hover:border-neutral-400'
+                    : 'bg-cp-canvas text-cp-muted border-cp-border hover:border-cp-border-strong'
                 }`}
               >
                 {type}

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { AppIcon } from '@/design/Icons';
-import { lightPalette } from '@/design/tokens';
+import { usePalette } from '@/contexts/useTheme';
 import type { CurrencyCode } from '@/types/currency';
 import { isCurrencyCode } from '@/utils/currency';
 import type { Holding, HoldingInput } from '@/types/portfolio';
@@ -75,7 +75,7 @@ const HoldingForm = ({
   );
   const [errors, setErrors] = useState<Partial<Record<FormErrorKey, string>>>({});
   const [seedKey, setSeedKey] = useState({ isOpen, isEdit, initialValues });
-  const p = lightPalette;
+  const p = usePalette();
 
   const currencies: CurrencyCode[] = ['USD', 'CAD', 'INR'];
   const brokers = ['Zerodha', 'Wealthsimple', 'Questrade', 'Manual'];
@@ -158,7 +158,7 @@ const HoldingForm = ({
 
   const inputClass = (hasError: boolean) =>
     `w-full px-3 py-2 bg-cp-canvas border rounded-cp text-cp-text placeholder:text-cp-muted focus:outline-none focus:border-cp-accent transition-colors ${
-      hasError ? 'border-cp-loss' : 'border-cp-border hover:border-neutral-400'
+      hasError ? 'border-cp-loss' : 'border-cp-border hover:border-cp-border-strong'
     }`;
 
   if (!isOpen) return null;

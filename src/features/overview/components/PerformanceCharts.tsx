@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { BarList, formatChartMoney } from '@/design/charts';
-import { lightPalette } from '@/design/tokens';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import type { Performance, PerformanceRow } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
@@ -36,14 +35,14 @@ const PerformanceCharts = ({ performance, currency }: PerformanceChartsProps) =>
           title="Top Winners"
           titleClass="text-cp-gain"
           data={winners}
-          color={lightPalette.gain}
+          color="var(--cp-gain)"
           displayCurrency={displayCurrency}
         />
         <PerformanceColumn
           title="Top Losers"
           titleClass="text-cp-loss"
           data={losers}
-          color={lightPalette.loss}
+          color="var(--cp-loss)"
           displayCurrency={displayCurrency}
         />
       </div>

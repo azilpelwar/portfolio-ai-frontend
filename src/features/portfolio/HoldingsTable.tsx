@@ -120,7 +120,7 @@ const HoldingsTable = ({
           <thead className="bg-cp-canvas">
             <tr>
               <th
-                className="sticky left-0 z-20 min-w-[7.5rem] bg-cp-canvas px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-neutral-100 transition-colors md:static xl:px-4"
+                className="sticky left-0 z-20 min-w-[7.5rem] bg-cp-canvas px-3 py-3 text-left text-xs font-medium text-cp-muted uppercase tracking-wider cursor-pointer hover:bg-cp-card transition-colors md:static xl:px-4"
                 onClick={() => handleSort('symbol')}
               >
                 <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ const HoldingsTable = ({
                 Company
               </th>
               <th
-                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-cp-card uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('shares')}
               >
                 <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ const HoldingsTable = ({
                 </div>
               </th>
               <th
-                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-cp-card uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('avg-price')}
               >
                 <div className="flex items-center gap-2">
@@ -150,7 +150,7 @@ const HoldingsTable = ({
                 </div>
               </th>
               <th
-                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-cp-card uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('value')}
               >
                 <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ const HoldingsTable = ({
                 </div>
               </th>
               <th
-                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-neutral-100 uppercase tracking-wider transition-colors"
+                className="px-3 py-3 xl:px-4 text-left text-xs font-medium text-cp-muted cursor-pointer hover:bg-cp-card uppercase tracking-wider transition-colors"
                 onClick={() => handleSort('gain')}
               >
                 <div className="flex items-center gap-2">

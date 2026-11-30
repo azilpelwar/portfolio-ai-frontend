@@ -27,7 +27,7 @@ export const Input = ({ label, error, icon, className = '', ...props }: InputPro
             text-[15px] font-normal
             transition-colors duration-200
             focus:outline-none focus:border-cp-accent
-            ${error ? 'border-cp-loss' : 'hover:border-neutral-400'}
+            ${error ? 'border-cp-loss' : 'hover:border-cp-border-strong'}
             ${className}
           `}
           {...props}
@@ -58,7 +58,7 @@ export const Select = ({ options, label, className = '', ...props }: SelectProps
         className={`
           w-full px-3.5 py-3
           bg-cp-canvas
-          border border-cp-border hover:border-neutral-400
+          border border-cp-border hover:border-cp-border-strong
           rounded-cp
           text-cp-text text-[15px]
           transition-colors duration-200
@@ -95,7 +95,7 @@ export const Toggle = ({ enabled, onChange, label }: ToggleProps) => {
           relative inline-flex h-6 w-11 items-center rounded-full
           transition-colors duration-200 ease-in-out
           focus:outline-none
-          ${enabled ? 'bg-cp-accent' : 'bg-neutral-300'}
+          ${enabled ? 'bg-cp-accent' : 'bg-cp-border-strong'}
         `}
         aria-pressed={enabled}
       >

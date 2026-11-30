@@ -4,6 +4,33 @@ import { withAlpha, type Palette } from '@/design/tokens';
 
 type ClerkAppearance = NonNullable<ComponentProps<typeof SignIn>['appearance']>;
 
+/**
+ * App-wide Clerk variables (UserButton popover, modals) for the active theme.
+ * Passed to <ClerkProvider appearance>; SignIn/SignUp layer getClerkAppearance on top.
+ */
+export function getClerkThemeVariables(p: Palette): ClerkAppearance {
+  return {
+    variables: {
+      colorPrimary: p.accent,
+      colorDanger: p.loss,
+      colorSuccess: p.gain,
+      colorNeutral: p.textPrimary,
+      colorForeground: p.textPrimary,
+      colorPrimaryForeground: '#ffffff',
+      colorMutedForeground: p.textSecondary,
+      colorMuted: p.canvas,
+      colorBackground: p.card,
+      colorInput: p.canvas,
+      colorInputForeground: p.textPrimary,
+      colorBorder: p.border,
+      colorRing: p.accent,
+      colorShadow: 'transparent',
+      borderRadius: '10px',
+      fontFamily: "'Inter', system-ui, sans-serif",
+    },
+  };
+}
+
 /** Clerk SignIn/SignUp appearance mapped to CapitalPulse palette tokens. */
 export function getClerkAppearance(p: Palette): ClerkAppearance {
   return {

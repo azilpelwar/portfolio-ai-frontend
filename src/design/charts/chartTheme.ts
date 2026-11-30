@@ -1,4 +1,5 @@
-import { darkPalette, getSystemTheme, lightPalette, withAlpha } from '@/design/tokens';
+import { darkPalette, lightPalette, withAlpha } from '@/design/tokens';
+import { getAppliedTheme } from '@/design/theme';
 
 /** Muted sequential palette for allocation slices — accent first, then neutrals. No rainbow. */
 export const ALLOCATION_COLORS = [
@@ -24,9 +25,9 @@ export function readCssVar(name: string, fallback: string): string {
   return value || fallback;
 }
 
-/** Live theme from CSS variables (falls back to system palette). */
+/** Live theme from CSS variables (falls back to the palette of the theme on <html>). */
 export function getChartColors() {
-  const theme = getSystemTheme();
+  const theme = getAppliedTheme();
   const fallback = theme === 'dark' ? darkPalette : lightPalette;
 
   return {

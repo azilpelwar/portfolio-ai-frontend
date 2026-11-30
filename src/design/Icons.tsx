@@ -31,6 +31,7 @@ import {
   LiaLinkSolid,
   LiaLockSolid,
   LiaMagicSolid,
+  LiaMoonSolid,
   LiaPaperPlaneSolid,
   LiaPiggyBankSolid,
   LiaPlusSolid,
@@ -41,6 +42,7 @@ import {
   LiaSortSolid,
   LiaSpinnerSolid,
   LiaStopSolid,
+  LiaSunSolid,
   LiaSyncSolid,
   LiaTachometerAltSolid,
   LiaTimesSolid,
@@ -105,6 +107,8 @@ const ICON_MAP = {
   calendar: LiaCalendarSolid,
   dollar: LiaDollarSignSolid,
   bot: LiaRobotSolid,
+  sun: LiaSunSolid,
+  moon: LiaMoonSolid,
 } satisfies Record<string, IconType>;
 
 export type AppIconName = keyof typeof ICON_MAP;

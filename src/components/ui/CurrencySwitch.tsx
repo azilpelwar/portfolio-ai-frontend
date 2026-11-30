@@ -43,7 +43,7 @@ const CurrencySwitch = ({ className = '', value, onChange }: CurrencySwitchProps
           pl-3 pr-8 py-1.5
           border border-cp-border rounded-cp
           bg-cp-card text-cp-text text-sm font-medium
-          hover:border-neutral-400 focus:outline-none focus:border-cp-accent
+          hover:border-cp-border-strong focus:outline-none focus:border-cp-accent
           disabled:opacity-50 disabled:cursor-not-allowed
           transition-colors duration-200
         "

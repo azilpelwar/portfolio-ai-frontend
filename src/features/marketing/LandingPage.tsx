@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { darkPalette, lightPalette } from '@/design/tokens';
-import { useSystemTheme } from '@/hooks/useSystemTheme';
+import { useTheme } from '@/contexts/useTheme';
 import {
   AiSection,
   CoverageAnalytics,
@@ -25,7 +25,7 @@ interface LandingPageProps {
 
 const LandingPage = ({ onNavigate }: LandingPageProps) => {
   const navigate = useNavigate();
-  const [theme, setTheme] = useSystemTheme();
+  const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
@@ -77,7 +77,6 @@ const LandingPage = ({ onNavigate }: LandingPageProps) => {
     p,
     isDark,
     mounted,
-    setTheme,
     openFaqIndex,
     setOpenFaqIndex,
     handleJoinWaitlist,

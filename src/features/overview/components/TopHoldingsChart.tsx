@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { BarList, formatChartMoney } from '@/design/charts';
-import { lightPalette } from '@/design/tokens';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import type { Allocation, TopHolding } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
@@ -40,7 +39,7 @@ const TopHoldingsChart = ({ holdings, allocation, currency }: TopHoldingsChartPr
 
       <BarList
         data={rows}
-        color={lightPalette.accent}
+        color="var(--cp-accent)"
         formatValue={(value) => formatChartMoney(value, displayCurrency)}
         formatSecondary={(row) => row.secondary}
       />

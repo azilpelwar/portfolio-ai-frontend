@@ -11,7 +11,8 @@ export const navItems: NavItem[] = [
   { id: 'portfolio', label: 'Holdings', icon: 'holdings' },
   { id: 'brokers', label: 'Brokers', icon: 'brokers' },
   { id: 'bank-accounts', label: 'Bank Accounts', icon: 'bank' },
-  { id: 'family', label: 'Family', icon: 'family' },
+  // LAUNCH-HIDDEN: Family view is UI-only (data fetch + add member are TODOs, no backend). Restore with the /family route in routes.tsx.
+  // { id: 'family', label: 'Family', icon: 'family' },
   { id: 'chat', label: 'AI Chat', icon: 'chat' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -24,7 +25,8 @@ export function navIdFromPathname(pathname: string): string {
   if (pathname === '/portfolio') return 'portfolio';
   if (pathname === '/brokers') return 'brokers';
   if (pathname === '/bank-accounts') return 'bank-accounts';
-  if (pathname === '/family') return 'family';
+  // LAUNCH-HIDDEN: Family view (see navItems above).
+  // if (pathname === '/family') return 'family';
   if (pathname === '/chat') return 'chat';
   if (pathname === '/settings') return 'settings';
   return 'overview';

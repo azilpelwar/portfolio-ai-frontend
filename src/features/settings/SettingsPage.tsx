@@ -10,6 +10,14 @@ import { AppIcon } from '@/design/Icons';
 import { Button } from '@/components/ui/Button';
 import { getErrorMessage } from '@/lib/api/errors';
 
+// LAUNCH-HIDDEN: these settings never reach the backend. Flip a flag to true once its save is wired.
+// - Preferences: Save is a fake 500ms delay (TODO), and currency/date/number format are not read anywhere.
+// - Notifications: Save is a fake delay (TODO); no notification sender exists.
+// - Data & Privacy: Export shows "available soon" alert; Delete Account shows "contact support" alert (both TODO).
+const SHOW_PREFERENCES = false;
+const SHOW_NOTIFICATIONS = false;
+const SHOW_DATA_PRIVACY = false;
+
 const SettingsPage = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [searchParams] = useSearchParams();
@@ -61,78 +69,80 @@ const SettingsPage = () => {
   return (
     <PageShell
       title="Settings"
-      description="Manage your account preferences and settings"
+      description="Your profile and what the assistant remembers"
     >
       <div className="max-w-3xl mx-auto space-y-6">
         <ProfileSection />
-        <PreferencesSection />
-        <NotificationsSection />
+        {SHOW_PREFERENCES && <PreferencesSection />}
+        {SHOW_NOTIFICATIONS && <NotificationsSection />}
         {memoriesReady ? <MemoriesSection transport={memoryTransport} /> : null}
 
-        <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
-          <h2 className="text-xl font-medium text-cp-text tracking-tight mb-6">Data & Privacy</h2>
+        {SHOW_DATA_PRIVACY && (
+          <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
+            <h2 className="text-xl font-medium text-cp-text tracking-tight mb-6">Data & Privacy</h2>
 
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border border-cp-border rounded-cp">
-              <div>
-                <h3 className="font-medium text-cp-text">Export Portfolio Data</h3>
-                <p className="text-sm text-cp-muted mt-1">
-                  Download all your portfolio data in JSON format
-                </p>
-              </div>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleExportData}
-                icon={<AppIcon name="download" size={16} color="currentColor" />}
-                className="whitespace-nowrap shrink-0"
-              >
-                Export
-              </Button>
-            </div>
-
-            <div className="p-4 border border-cp-loss-border bg-cp-loss-soft rounded-cp">
-              <div className="flex items-start gap-3">
-                <AppIcon name="warning" size={20} color="var(--cp-loss)" />
-                <div className="flex-1">
-                  <h3 className="font-medium text-cp-loss">Delete Account</h3>
-                  <p className="text-sm text-red-700 mt-1">
-                    Permanently delete your account and all associated data. This action cannot be undone.
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border border-cp-border rounded-cp">
+                <div>
+                  <h3 className="font-medium text-cp-text">Export Portfolio Data</h3>
+                  <p className="text-sm text-cp-muted mt-1">
+                    Download all your portfolio data in JSON format
                   </p>
-                  {!showDeleteConfirm ? (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      className="mt-3"
-                      onClick={() => setShowDeleteConfirm(true)}
-                      icon={<AppIcon name="trash" size={16} color="currentColor" />}
-                    >
-                      Delete Account
-                    </Button>
-                  ) : (
-                    <div className="mt-3 space-y-3">
-                      <p className="text-sm font-medium text-cp-loss">
-                        Are you absolutely sure? This cannot be undone.
-                      </p>
-                      <div className="flex flex-wrap gap-3">
-                        <Button variant="danger" size="sm" onClick={handleDeleteAccount}>
-                          Yes, Delete My Account
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setShowDeleteConfirm(false)}
-                        >
-                          Cancel
-                        </Button>
+                </div>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleExportData}
+                  icon={<AppIcon name="download" size={16} color="currentColor" />}
+                  className="whitespace-nowrap shrink-0"
+                >
+                  Export
+                </Button>
+              </div>
+
+              <div className="p-4 border border-cp-loss-border bg-cp-loss-soft rounded-cp">
+                <div className="flex items-start gap-3">
+                  <AppIcon name="warning" size={20} color="var(--cp-loss)" />
+                  <div className="flex-1">
+                    <h3 className="font-medium text-cp-loss">Delete Account</h3>
+                    <p className="text-sm text-red-700 mt-1">
+                      Permanently delete your account and all associated data. This action cannot be undone.
+                    </p>
+                    {!showDeleteConfirm ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="mt-3"
+                        onClick={() => setShowDeleteConfirm(true)}
+                        icon={<AppIcon name="trash" size={16} color="currentColor" />}
+                      >
+                        Delete Account
+                      </Button>
+                    ) : (
+                      <div className="mt-3 space-y-3">
+                        <p className="text-sm font-medium text-cp-loss">
+                          Are you absolutely sure? This cannot be undone.
+                        </p>
+                        <div className="flex flex-wrap gap-3">
+                          <Button variant="danger" size="sm" onClick={handleDeleteAccount}>
+                            Yes, Delete My Account
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setShowDeleteConfirm(false)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </PageShell>
   );

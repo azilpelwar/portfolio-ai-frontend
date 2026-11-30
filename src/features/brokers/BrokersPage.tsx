@@ -13,6 +13,10 @@ import type {
   OnHoldingsSynced,
 } from '@/types/broker';
 
+// LAUNCH-HIDDEN: Sync Settings card is a stub — Save is a fake 500ms delay (TODO: Save to backend API),
+// auto-sync/interval/notify toggles do nothing. Flip to true once the backend stores them.
+const SHOW_SYNC_SETTINGS = false;
+
 type SyncNotificationType = 'success' | 'warning' | 'info';
 
 interface SyncNotification {
@@ -187,9 +191,11 @@ const BrokersPage = () => {
         </div>
       </div>
 
-      <div>
-        <SyncSettings />
-      </div>
+      {SHOW_SYNC_SETTINGS && (
+        <div>
+          <SyncSettings />
+        </div>
+      )}
     </PageShell>
   );
 };
