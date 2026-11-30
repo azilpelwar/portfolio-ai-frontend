@@ -12,10 +12,37 @@ if (!clerkPubKey) {
 }
 
 const root = createRoot(document.getElementById('root')!);
-root.render(
-  <StrictMode>
-    <ClerkProvider publishableKey={clerkPubKey}>
-      <App />
-    </ClerkProvider>
-  </StrictMode>
-);
+
+async function boot(): Promise<void> {
+  // DEV-only path so chat UI screenshots and mock streams work without Clerk.
+  // Production builds drop this branch.
+  if (import.meta.env.DEV && window.location.pathname.startsWith('/dev/chat')) {
+    const { DevChatPreview } = await import('@/features/chat/DevChatPreview');
+    root.render(
+      <StrictMode>
+        <DevChatPreview />
+      </StrictMode>,
+    );
+    return;
+  }
+
+  if (import.meta.env.DEV && window.location.pathname.startsWith('/dev/settings')) {
+    const { DevSettingsPreview } = await import('@/features/settings/DevSettingsPreview');
+    root.render(
+      <StrictMode>
+        <DevSettingsPreview />
+      </StrictMode>,
+    );
+    return;
+  }
+
+  root.render(
+    <StrictMode>
+      <ClerkProvider publishableKey={clerkPubKey}>
+        <App />
+      </ClerkProvider>
+    </StrictMode>,
+  );
+}
+
+void boot();

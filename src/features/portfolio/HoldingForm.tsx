@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { AppIcon } from '@/design/Icons';
 import { lightPalette } from '@/design/tokens';
@@ -50,6 +50,17 @@ function holdingToForm(holding: Holding): FormDataState {
   };
 }
 
+function formSeedFromProps(
+  isOpen: boolean,
+  isEdit: boolean,
+  initialValues: Holding | null | undefined,
+): FormDataState {
+  if (isOpen && isEdit && initialValues) {
+    return holdingToForm(initialValues);
+  }
+  return { ...INITIAL_FORM };
+}
+
 const HoldingForm = ({
   isOpen,
   onClose,
@@ -58,24 +69,30 @@ const HoldingForm = ({
   mode = 'add',
   initialValues = null,
 }: HoldingFormProps) => {
-  const [formData, setFormData] = useState<FormDataState>(INITIAL_FORM);
+  const isEdit = mode === 'edit';
+  const [formData, setFormData] = useState<FormDataState>(() =>
+    formSeedFromProps(isOpen, isEdit, initialValues),
+  );
   const [errors, setErrors] = useState<Partial<Record<FormErrorKey, string>>>({});
+  const [seedKey, setSeedKey] = useState({ isOpen, isEdit, initialValues });
   const p = lightPalette;
 
   const currencies: CurrencyCode[] = ['USD', 'CAD', 'INR'];
   const brokers = ['Zerodha', 'Wealthsimple', 'Questrade', 'Manual'];
-  const isEdit = mode === 'edit';
 
-  // BUG-02: seed form from initialValues when opening in edit mode
-  useEffect(() => {
-    if (!isOpen) return;
-    if (isEdit && initialValues) {
-      setFormData(holdingToForm(initialValues));
-    } else {
-      setFormData({ ...INITIAL_FORM });
+  // BUG-02: seed form from initialValues when opening in edit mode.
+  // Adjust during render (React docs) instead of setState-in-effect.
+  if (
+    isOpen !== seedKey.isOpen ||
+    isEdit !== seedKey.isEdit ||
+    initialValues !== seedKey.initialValues
+  ) {
+    setSeedKey({ isOpen, isEdit, initialValues });
+    if (isOpen) {
+      setFormData(formSeedFromProps(isOpen, isEdit, initialValues));
+      setErrors({});
     }
-    setErrors({});
-  }, [isOpen, isEdit, initialValues]);
+  }
 
   const validateForm = (): boolean => {
     const newErrors: Partial<Record<FormErrorKey, string>> = {};

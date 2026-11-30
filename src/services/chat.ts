@@ -2,7 +2,7 @@
  * M0: NDJSON stream reader for POST /chat.
  * useChat (M4) will consume this; keep event typing minimal until backend publishes contract.ts.
  */
-import { getAuthHeaders } from '@/lib/api/auth';
+import { getFreshAuthHeaders } from '@/lib/api/auth';
 import { getApiUrl } from '@/lib/api/client';
 import { isAbortError } from '@/lib/api/errors';
 
@@ -27,10 +27,12 @@ export type StreamChatResult = {
 export type StreamChatOptions = {
   signal?: AbortSignal;
   /**
-   * Optional token getter (tests / DI). When omitted, uses getAuthHeaders()
+   * Optional token getter (tests / DI). When omitted, uses getFreshAuthHeaders()
    * so a Clerk bearer token is obtained for each request.
    */
   getToken?: () => Promise<string | null>;
+  /** Optional fetch implementation (tests / mock mode). Defaults to global fetch. */
+  fetchImpl?: typeof fetch;
 };
 
 export class ChatApiError extends Error {
@@ -179,7 +181,12 @@ export async function* readNdjson(
     }
   } finally {
     signal?.removeEventListener('abort', onAbort);
-    reader.releaseLock();
+    // cancel() releases the lock. releaseLock() after cancel throws.
+    try {
+      await reader.cancel();
+    } catch {
+      // Already cancelled (abort listener) or the stream is closed.
+    }
   }
 }
 
@@ -227,18 +234,31 @@ async function toChatApiError(response: Response): Promise<ChatApiError> {
 async function resolveAuthHeaders(
   getToken?: StreamChatOptions['getToken'],
 ): Promise<Record<string, string>> {
-  if (getToken) {
-    const token = await getToken();
-    if (!token) {
-      throw new Error('No authentication token available');
+  try {
+    if (getToken) {
+      const token = await getToken();
+      if (!token) {
+        throw new ChatApiError('Your session has expired.', {
+          status: 401,
+          code: 'UNAUTHORIZED',
+        });
+      }
+      return {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      };
     }
-    return {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    };
-  }
 
-  return getAuthHeaders();
+    return await getFreshAuthHeaders();
+  } catch (error: unknown) {
+    if (error instanceof ChatApiError) {
+      throw error;
+    }
+    throw new ChatApiError('Your session has expired.', {
+      status: 401,
+      code: 'UNAUTHORIZED',
+    });
+  }
 }
 
 /**
@@ -250,7 +270,7 @@ export async function* streamChat(
   body: ChatRequestBody,
   options: StreamChatOptions = {},
 ): AsyncGenerator<ChatStreamEvent, StreamChatResult, undefined> {
-  const { signal, getToken } = options;
+  const { signal, getToken, fetchImpl = globalThis.fetch } = options;
 
   throwIfAborted(signal);
 
@@ -258,7 +278,7 @@ export async function* streamChat(
 
   let response: Response;
   try {
-    response = await fetch(getApiUrl('/chat'), {
+    response = await fetchImpl(getApiUrl('/chat'), {
       method: 'POST',
       headers,
       body: JSON.stringify(body),

@@ -60,6 +60,24 @@ describe('readNdjson', () => {
     expect(events).toEqual([{ type: 'text_delta', seq: 1, text: 'hello' }]);
   });
 
+  it('cancels the reader when the consumer stops early', async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encode('{"type":"text_delta","seq":1,"text":"a"}\n'));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+
+    const generator = readNdjson(stream);
+    const first = await generator.next();
+    expect(first.value).toEqual({ type: 'text_delta', seq: 1, text: 'a' });
+    await generator.return(undefined);
+    expect(cancelled).toBe(true);
+  });
+
   it('parses several events in one chunk', async () => {
     const chunk =
       '{"type":"meta","seq":0,"conversationId":"c1"}\n' +
@@ -268,6 +286,49 @@ describe('streamChat', () => {
     } satisfies Partial<ChatApiError>);
   });
 
+  it('throws ChatApiError UNAUTHORIZED when getToken returns null without fetching', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      collect(
+        streamChat(
+          { message: 'hello' },
+          { getToken: async () => null, fetchImpl },
+        ),
+      ),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('throws ChatApiError UNAUTHORIZED when getToken rejects without fetching', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      collect(
+        streamChat(
+          { message: 'hello' },
+          {
+            getToken: async () => {
+              throw new Error('Clerk not ready');
+            },
+            fetchImpl,
+          },
+        ),
+      ),
+    ).rejects.toMatchObject({
+      name: 'ChatApiError',
+      status: 401,
+      code: 'UNAUTHORIZED',
+    } satisfies Partial<ChatApiError>);
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('throws ChatApiError on 429 USAGE_LIMIT with resetAt', async () => {
     const resetAt = '2026-10-20T00:00:00.000Z';
     globalThis.fetch = vi.fn().mockResolvedValue(
@@ -366,5 +427,24 @@ describe('streamChat', () => {
 
     expect(events).toHaveLength(5);
     expect(result).toEqual({ receivedDone: true });
+  });
+
+  it('uses fetchImpl when provided instead of global fetch', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      mockNdjsonResponse([encode('{"type":"done","seq":0}\n')]),
+    );
+    const globalFetch = vi.fn();
+    globalThis.fetch = globalFetch;
+
+    const { result } = await collect(
+      streamChat(
+        { message: 'via-impl' },
+        { getToken: async () => 'tok', fetchImpl },
+      ),
+    );
+
+    expect(result).toEqual({ receivedDone: true });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(globalFetch).not.toHaveBeenCalled();
   });
 });

@@ -14,6 +14,11 @@
   --cp-accent: #2563eb;
   --cp-gain: #059669;
   --cp-loss: #dc2626;
+  --cp-accent-soft: #eff6ff;
+  --cp-accent-soft-strong: #dbeafe;
+  --cp-accent-border: #bfdbfe;
+  --cp-loss-soft: #fef2f2;
+  --cp-loss-border: #fecaca;
   --cp-radius-sm: 6px;
   --cp-radius: 10px;
   --cp-radius-md: 12px;
@@ -43,6 +48,11 @@
   --cp-text-muted: #9a9fa8;
   --cp-gain: #10b981;
   --cp-loss: #ef4444;
+  --cp-accent-soft: rgba(37, 99, 235, 0.18);
+  --cp-accent-soft-strong: rgba(37, 99, 235, 0.28);
+  --cp-accent-border: rgba(96, 165, 250, 0.35);
+  --cp-loss-soft: rgba(239, 68, 68, 0.15);
+  --cp-loss-border: rgba(239, 68, 68, 0.35);
   --clerk-color-background: #181b21;
   --clerk-color-foreground: #edeef0;
   --clerk-color-muted-foreground: #9a9fa8;
@@ -65,6 +75,11 @@
     --cp-text-muted: #9a9fa8;
     --cp-gain: #10b981;
     --cp-loss: #ef4444;
+    --cp-accent-soft: rgba(37, 99, 235, 0.18);
+    --cp-accent-soft-strong: rgba(37, 99, 235, 0.28);
+    --cp-accent-border: rgba(96, 165, 250, 0.35);
+    --cp-loss-soft: rgba(239, 68, 68, 0.15);
+    --cp-loss-border: rgba(239, 68, 68, 0.35);
     --clerk-color-background: #181b21;
     --clerk-color-foreground: #edeef0;
     --clerk-color-muted-foreground: #9a9fa8;

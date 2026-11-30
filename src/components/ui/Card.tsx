@@ -41,7 +41,7 @@ export const StatsCard = ({ title, value, change, icon, trend = 'up' }: StatsCar
       <div className="flex items-center justify-between mb-4">
         <div className="text-[13px] font-medium text-cp-muted">{title}</div>
         {icon && (
-          <div className="w-9 h-9 rounded-[9px] border border-primary-200 bg-primary-50 flex items-center justify-center text-cp-accent">
+          <div className="w-9 h-9 rounded-[9px] border border-cp-accent-border bg-cp-accent-soft flex items-center justify-center text-cp-accent">
             {icon}
           </div>
         )}

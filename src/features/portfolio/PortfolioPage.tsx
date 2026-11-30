@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { portfolioService } from '@/services/portfolio';
-import { usePortfolio } from '@/contexts/PortfolioContext';
+import { usePortfolio } from '@/contexts/usePortfolio';
 import { getErrorMessage } from '@/lib/api/errors';
 import HoldingsTable from '@/features/portfolio/HoldingsTable';
 import HoldingForm from '@/features/portfolio/HoldingForm';
@@ -114,6 +114,7 @@ const PortfolioPage = () => {
             filters={filters}
             onFilterChange={setFilters}
             totalHoldings={filteredHoldings.length}
+            isLoading={isLoading || portfolioData === null}
           />
         </div>
 
@@ -122,7 +123,7 @@ const PortfolioPage = () => {
             holdings={filteredHoldings}
             onEdit={handleEditHolding}
             onDelete={handleDeleteHolding}
-            isLoading={isLoading}
+            isLoading={isLoading || portfolioData === null}
             sortBy={filters.sortBy}
             onSortChange={(sortBy) => setFilters((prev) => ({ ...prev, sortBy }))}
           />

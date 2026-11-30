@@ -10,6 +10,8 @@ import PlaidConnectionCard from '@/features/brokers/PlaidConnectionCard';
 interface BrokerConnectionProps {
   brokerId?: BrokerId;
   brokerStatus?: BrokerStatusResponse | null;
+  /** True until the page's first status fetch finishes. */
+  statusPending?: boolean;
   onHoldingsSynced?: OnHoldingsSynced;
   onConnectionChange?: OnConnectionChange;
 }
@@ -18,6 +20,7 @@ interface BrokerConnectionProps {
 const BrokerConnection = ({
   brokerId = 'kite',
   brokerStatus = null,
+  statusPending = false,
   onHoldingsSynced,
   onConnectionChange,
 }: BrokerConnectionProps) => {
@@ -33,6 +36,7 @@ const BrokerConnection = ({
       return (
         <KiteConnectionCard
           brokerStatus={brokerStatus}
+          statusPending={statusPending}
           onHoldingsSynced={onHoldingsSynced}
           onConnectionChange={onConnectionChange}
         />

@@ -15,7 +15,7 @@ interface AlertProps {
 }
 
 const variantClasses: Record<AlertVariant, string> = {
-  error: 'bg-red-50 border border-red-200 rounded-cp-md',
+  error: 'bg-cp-loss-soft border border-cp-loss-border rounded-cp-md',
   success: 'bg-cp-canvas border border-cp-border rounded-cp-md',
   info: 'bg-cp-canvas border border-cp-border rounded-cp-md',
 };

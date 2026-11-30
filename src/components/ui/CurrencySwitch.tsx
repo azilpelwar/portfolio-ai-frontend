@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { AppIcon } from '@/design/Icons';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useCurrency } from '@/contexts/useCurrency';
 import type { CurrencyCode } from '@/types/currency';
 import { isCurrencyCode, SUPPORTED_CURRENCY_OPTIONS } from '@/utils/currency';
 

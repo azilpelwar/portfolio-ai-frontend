@@ -290,6 +290,28 @@ export const getAuthHeaders = async (): Promise<AuthHeaders> => {
   }
 };
 
+/**
+ * Clerk session tokens last about 60s. Chat, chart, confirm, conversation,
+ * and memory calls skip the in-memory cache and ask Clerk for a new token.
+ */
+export const getFreshAuthHeaders = async (): Promise<AuthHeaders> => {
+  try {
+    const token = await getAuthToken(true);
+    return {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    };
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      error.message.includes('Clerk not initialized')
+    ) {
+      throw new Error('Authentication not ready. Please wait a moment and try again.');
+    }
+    throw error;
+  }
+};
+
 // Handle API errors with auth retry logic
 // This is a fallback mechanism - primary token refresh happens proactively in getAuthToken()
 export const handleApiError = async <T>(

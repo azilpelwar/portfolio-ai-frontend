@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useMemo } from 'react';
+import { useCurrency } from '@/contexts/useCurrency';
 import { formatCurrency } from '@/utils/formatters';
 import { AppIcon } from '@/design/Icons';
 import { TimeSeriesChart } from '@/design/charts';
 import type { FamilyData } from '@/types/family';
+import type { ConvertAmount, CurrencyAmounts, CurrencyCode } from '@/types/currency';
 import { toDateString } from '@/utils/date';
 import { round2 } from '@/utils/number';
 
@@ -11,23 +12,27 @@ interface FamilyNetWorthProps {
   familyData: FamilyData | null;
 }
 
+function convertNetWorthTotal(
+  totalNetWorth: CurrencyAmounts | undefined,
+  displayCurrency: CurrencyCode,
+  convertAmount: ConvertAmount,
+): number {
+  const amounts = totalNetWorth || { USD: 0 };
+  let total = 0;
+  for (const [currency, amount] of Object.entries(amounts)) {
+    if (amount > 0) {
+      total += convertAmount(amount, currency, displayCurrency);
+    }
+  }
+  return total;
+}
+
 const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
   const { displayCurrency, convertAmount } = useCurrency();
   const totalNetWorth = familyData?.totalNetWorth;
   const monthlyChange = familyData?.monthlyChange || 0;
   const yearlyChange = familyData?.yearlyChange || 0;
-  const [convertedTotal, setConvertedTotal] = useState(0);
-
-  useEffect(() => {
-    const amounts = totalNetWorth || { USD: 0 };
-    let total = 0;
-    for (const [currency, amount] of Object.entries(amounts)) {
-      if (amount > 0) {
-        total += convertAmount(amount, currency, displayCurrency);
-      }
-    }
-    setConvertedTotal(total);
-  }, [totalNetWorth, displayCurrency, convertAmount]);
+  const convertedTotal = convertNetWorthTotal(totalNetWorth, displayCurrency, convertAmount);
 
   const series = useMemo(() => {
     if (convertedTotal <= 0) return [];
@@ -54,8 +59,10 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
     ];
   }, [convertedTotal, monthlyChange, yearlyChange]);
 
-  const isMonthlyPositive = monthlyChange >= 0;
-  const isYearlyPositive = yearlyChange >= 0;
+  const isMonthlyPositive = monthlyChange > 0;
+  const isMonthlyNegative = monthlyChange < 0;
+  const isYearlyPositive = yearlyChange > 0;
+  const isYearlyNegative = yearlyChange < 0;
 
   return (
     <div className="bg-cp-card border border-cp-border rounded-cp-md p-6 sm:p-8">
@@ -86,14 +93,16 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
             This Month
           </p>
           <div className="flex items-center gap-2">
-            <AppIcon
-              name={isMonthlyPositive ? 'arrowUp' : 'arrowDown'}
-              size={18}
-              color={isMonthlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
-            />
+            {isMonthlyPositive || isMonthlyNegative ? (
+              <AppIcon
+                name={isMonthlyPositive ? 'arrowUp' : 'arrowDown'}
+                size={18}
+                color={isMonthlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
+              />
+            ) : null}
             <span
               className={`text-2xl font-medium tabular-nums ${
-                isMonthlyPositive ? 'text-cp-gain' : 'text-cp-loss'
+                isMonthlyPositive ? 'text-cp-gain' : isMonthlyNegative ? 'text-cp-loss' : 'text-cp-muted'
               }`}
             >
               {isMonthlyPositive ? '+' : ''}
@@ -107,14 +116,16 @@ const FamilyNetWorth = ({ familyData }: FamilyNetWorthProps) => {
             This Year
           </p>
           <div className="flex items-center gap-2">
-            <AppIcon
-              name={isYearlyPositive ? 'arrowUp' : 'arrowDown'}
-              size={18}
-              color={isYearlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
-            />
+            {isYearlyPositive || isYearlyNegative ? (
+              <AppIcon
+                name={isYearlyPositive ? 'arrowUp' : 'arrowDown'}
+                size={18}
+                color={isYearlyPositive ? 'var(--cp-gain)' : 'var(--cp-loss)'}
+              />
+            ) : null}
             <span
               className={`text-2xl font-medium tabular-nums ${
-                isYearlyPositive ? 'text-cp-gain' : 'text-cp-loss'
+                isYearlyPositive ? 'text-cp-gain' : isYearlyNegative ? 'text-cp-loss' : 'text-cp-muted'
               }`}
             >
               {isYearlyPositive ? '+' : ''}

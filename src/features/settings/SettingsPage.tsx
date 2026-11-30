@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ProfileSection from '@/features/settings/ProfileSection';
 import PreferencesSection from '@/features/settings/PreferencesSection';
 import NotificationsSection from '@/features/settings/NotificationsSection';
+import { MemoriesSection } from '@/features/settings/MemoriesSection';
+import type { ChatTransportValue } from '@/features/chat/useChatTransport';
 import { PageShell } from '@/design/PageShell';
 import { AppIcon } from '@/design/Icons';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +12,32 @@ import { getErrorMessage } from '@/lib/api/errors';
 
 const SettingsPage = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [searchParams] = useSearchParams();
+  const mockMemories = import.meta.env.DEV ? searchParams.get('mockMemories') : null;
+  const [memoryTransport, setMemoryTransport] = useState<ChatTransportValue>({});
+
+  useEffect(() => {
+    if (mockMemories === null) {
+      return undefined;
+    }
+    let active = true;
+    void import('@/features/settings/memoryMock').then((mod) => {
+      if (!active) {
+        return;
+      }
+      const mode =
+        mockMemories === 'empty' || mockMemories === 'error' ? mockMemories : 'list';
+      setMemoryTransport({
+        fetchImpl: mod.createMemoryMockFetch(mode),
+        getToken: async () => 'dev-mock-token',
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [mockMemories]);
+
+  const memoriesReady = mockMemories === null || memoryTransport.fetchImpl !== undefined;
 
   const handleExportData = async () => {
     try {
@@ -38,6 +67,7 @@ const SettingsPage = () => {
         <ProfileSection />
         <PreferencesSection />
         <NotificationsSection />
+        {memoriesReady ? <MemoriesSection transport={memoryTransport} /> : null}
 
         <div className="bg-cp-card border border-cp-border rounded-cp-md p-6">
           <h2 className="text-xl font-medium text-cp-text tracking-tight mb-6">Data & Privacy</h2>
@@ -61,7 +91,7 @@ const SettingsPage = () => {
               </Button>
             </div>
 
-            <div className="p-4 border border-red-200 bg-red-50 rounded-cp">
+            <div className="p-4 border border-cp-loss-border bg-cp-loss-soft rounded-cp">
               <div className="flex items-start gap-3">
                 <AppIcon name="warning" size={20} color="var(--cp-loss)" />
                 <div className="flex-1">

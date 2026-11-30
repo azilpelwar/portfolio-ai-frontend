@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCurrency } from '@/contexts/CurrencyContext';
+import { useCurrency } from '@/contexts/useCurrency';
 import { formatCurrency } from '@/utils/formatters';
 import { AppIcon } from '@/design/Icons';
 import { IconWell } from '@/design/IconWell';
 import { lightPalette } from '@/design/tokens';
 import { Button } from '@/components/ui/Button';
 import type { FamilyMember } from '@/types/family';
+import type { ConvertAmount, CurrencyCode } from '@/types/currency';
 
 interface FamilyMemberCardProps {
   member: FamilyMember;
@@ -21,26 +21,28 @@ const RELATION_LABELS: Record<string, string> = {
   other: 'Family Member',
 };
 
+function convertMemberTotal(
+  totalValue: FamilyMember['totalValue'] | undefined,
+  displayCurrency: CurrencyCode,
+  convertAmount: ConvertAmount,
+): number {
+  if (!totalValue) {
+    return 0;
+  }
+
+  let total = 0;
+  for (const [currency, amount] of Object.entries(totalValue)) {
+    if (amount > 0) {
+      total += convertAmount(amount, currency, displayCurrency);
+    }
+  }
+  return total;
+}
+
 const FamilyMemberCard = ({ member }: FamilyMemberCardProps) => {
   const navigate = useNavigate();
   const { displayCurrency, convertAmount } = useCurrency();
-  const [convertedTotal, setConvertedTotal] = useState(0);
-
-  // Convert total to display currency
-  useEffect(() => {
-    if (!member.totalValue) {
-      setConvertedTotal(0);
-      return;
-    }
-    
-    let total = 0;
-    for (const [currency, amount] of Object.entries(member.totalValue)) {
-      if (amount > 0) {
-        total += convertAmount(amount, currency, displayCurrency);
-      }
-    }
-    setConvertedTotal(total);
-  }, [member.totalValue, displayCurrency, convertAmount]);
+  const convertedTotal = convertMemberTotal(member.totalValue, displayCurrency, convertAmount);
 
   const getRelationLabel = (relation: string) => {
     return RELATION_LABELS[relation] || relation;
@@ -48,7 +50,7 @@ const FamilyMemberCard = ({ member }: FamilyMemberCardProps) => {
 
   const getRelationChipClass = (relation: string) => {
     if (relation === 'self') {
-      return 'bg-primary-50 text-cp-accent border-primary-200';
+      return 'bg-cp-accent-soft text-cp-accent border-cp-accent-border';
     }
     return 'bg-cp-canvas text-cp-muted border-cp-border';
   };

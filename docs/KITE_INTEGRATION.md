@@ -48,7 +48,6 @@ Register the callback URL with Kite for both local (`http://localhost:3000/auth/
 |----------|------|
 | `REACT_APP_API_BASE_URL` | Backend base (Kite paths appended) |
 | `REACT_APP_CLERK_PUBLISHABLE_KEY` | Required for authenticated calls |
-| `REACT_APP_AI_API_URL` | Unrelated to Kite; see [CONFIGURATION.md](./CONFIGURATION.md) |
 
 Dev server port is **3000** (`vite.config.ts` `strictPort`).
 

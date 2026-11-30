@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SummaryStatsCards from '@/features/overview/components/SummaryStatsCards';
-import NetWorthTrendChart from '@/features/overview/components/NetWorthTrendChart';
+import NetWorthTrendChart, {
+  NET_WORTH_CHART_HEIGHT,
+} from '@/features/overview/components/NetWorthTrendChart';
 import AllocationCharts from '@/features/overview/components/AllocationCharts';
 import PerformanceCharts from '@/features/overview/components/PerformanceCharts';
 import TopHoldingsChart from '@/features/overview/components/TopHoldingsChart';
 import ExportButtons from '@/features/overview/components/ExportButtons';
-import LoadingSkeleton, { SkeletonCard } from '@/components/ui/LoadingSkeleton';
+import { SkeletonCard } from '@/components/ui/LoadingSkeleton';
 import { Alert } from '@/components/ui/Alert';
 import CurrencySwitch from '@/components/ui/CurrencySwitch';
 import { Button } from '@/components/ui/Button';
@@ -17,36 +19,80 @@ import { fetchAllAnalytics } from '@/services/analytics';
 import type { AnalyticsBundle } from '@/types/analytics';
 import type { CurrencyCode } from '@/types/currency';
 
+type AnalyticsLoadSetters = {
+  setAnalyticsData: (data: AnalyticsBundle | null) => void;
+  setError: (message: string | null) => void;
+  setIsLoading: (loading: boolean) => void;
+  setShowEmpty: (empty: boolean) => void;
+};
+
+/**
+ * Shared analytics load for mount and Refresh / Try again.
+ * An aborted request leaves loading in place so a newer request can finish.
+ */
+async function loadOverviewAnalytics(
+  setters: AnalyticsLoadSetters,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    const data = await fetchAllAnalytics(signal);
+    if (signal?.aborted) return;
+    if (data) {
+      setters.setAnalyticsData(data);
+      setters.setShowEmpty(false);
+    } else {
+      setters.setAnalyticsData(null);
+      setters.setShowEmpty(true);
+    }
+  } catch (err: unknown) {
+    if (isAbortError(err) || signal?.aborted) return;
+    console.error('Failed to load analytics:', err);
+    setters.setError(getErrorMessage(err, 'Failed to load analytics data'));
+    setters.setShowEmpty(false);
+  } finally {
+    if (!signal?.aborted) {
+      setters.setIsLoading(false);
+    }
+  }
+}
+
 const OverviewPage = () => {
   const navigate = useNavigate();
   const [analyticsData, setAnalyticsData] = useState<AnalyticsBundle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [overviewCurrency, setOverviewCurrency] = useState<CurrencyCode>('USD');
+  const [showEmpty, setShowEmpty] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const loadAnalytics = async (signal?: AbortSignal) => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const data = await fetchAllAnalytics(signal);
-      setAnalyticsData(data);
-    } catch (err: unknown) {
-      if (isAbortError(err)) return;
-      console.error('Failed to load analytics:', err);
-      setError(getErrorMessage(err, 'Failed to load analytics data'));
-    } finally {
-      setIsLoading(false);
-    }
+  const beginLoad = () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    return controller.signal;
   };
 
+  const loadAnalytics = async () => {
+    setIsLoading(true);
+    setError(null);
+    setShowEmpty(false);
+    await loadOverviewAnalytics(
+      { setAnalyticsData, setError, setIsLoading, setShowEmpty },
+      beginLoad(),
+    );
+  };
+
+  // Mount path: isLoading already starts true. Avoid sync setState in the effect;
+  // updates run after fetchAllAnalytics settles via the shared helper.
   useEffect(() => {
-    const abortController = new AbortController();
-    loadAnalytics(abortController.signal);
+    const signal = beginLoad();
+    void loadOverviewAnalytics(
+      { setAnalyticsData, setError, setIsLoading, setShowEmpty },
+      signal,
+    );
     return () => {
-      abortController.abort();
+      abortRef.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -86,7 +132,7 @@ const OverviewPage = () => {
       )}
 
       {isLoading ? (
-        <>
+        <div data-testid="overview-loading">
           <div className="mb-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <SkeletonCard />
@@ -95,10 +141,22 @@ const OverviewPage = () => {
               <SkeletonCard />
             </div>
           </div>
-          <div className="mb-8">
-            <LoadingSkeleton />
+          <div className="mb-8 rounded-cp-md border border-cp-border bg-cp-card p-6">
+            <div className="mb-4 h-6 w-40 animate-pulse rounded bg-cp-canvas" />
+            <div
+              className="animate-pulse rounded-cp bg-cp-canvas"
+              style={{ height: NET_WORTH_CHART_HEIGHT }}
+            />
           </div>
-        </>
+          <div className="rounded-cp-md border border-cp-border bg-cp-card p-6">
+            <div className="mb-6 h-6 w-52 animate-pulse rounded bg-cp-canvas" />
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              <div className="h-40 animate-pulse rounded-cp bg-cp-canvas" />
+              <div className="h-40 animate-pulse rounded-cp bg-cp-canvas" />
+              <div className="h-40 animate-pulse rounded-cp bg-cp-canvas" />
+            </div>
+          </div>
+        </div>
       ) : analyticsData ? (
         <>
           <div className="mb-8">
@@ -155,14 +213,14 @@ const OverviewPage = () => {
             </div>
           )}
         </>
-      ) : (
+      ) : showEmpty ? (
         <div className="text-center py-12">
           <p className="text-cp-muted">No data available</p>
           <Button className="mt-4" size="sm" onClick={() => loadAnalytics()}>
             Load Data
           </Button>
         </div>
-      )}
+      ) : null}
     </PageShell>
   );
 };
