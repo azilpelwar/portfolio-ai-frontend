@@ -121,7 +121,10 @@ export function MemoriesSection({
       ) : null}
 
       {status === 'ready' && items.length === 0 ? (
-        <p className="mt-6 text-sm text-cp-muted">Nothing saved yet.</p>
+        <p className="mt-6 text-sm text-cp-muted">
+          Nothing saved yet. When you tell AI Chat something worth keeping, like the currency you
+          prefer, it asks before saving it here.
+        </p>
       ) : null}
 
       {status === 'ready' && items.length > 0 ? (

@@ -93,8 +93,8 @@ const HoldingsTable = ({
           <h3 className="text-lg font-medium text-cp-text tracking-tight">Portfolio Holdings</h3>
         </div>
         <div className="text-center py-12">
-          <div className="text-cp-muted mb-2">No holdings found</div>
-          <div className="text-sm text-cp-muted">Add your first investment to get started</div>
+          <div className="text-cp-muted mb-2">No holdings match these filters</div>
+          <div className="text-sm text-cp-muted">Clear the search or pick a different asset type or currency.</div>
         </div>
       </div>
     );

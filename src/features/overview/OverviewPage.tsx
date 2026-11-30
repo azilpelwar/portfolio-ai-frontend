@@ -14,6 +14,7 @@ import CurrencySwitch from '@/components/ui/CurrencySwitch';
 import { Button } from '@/components/ui/Button';
 import { PageShell } from '@/design/PageShell';
 import { AppIcon } from '@/design/Icons';
+import { GetStarted } from '@/components/onboarding/GetStarted';
 import { getErrorMessage, isAbortError } from '@/lib/api/errors';
 import { fetchAllAnalytics } from '@/services/analytics';
 import type { AnalyticsBundle } from '@/types/analytics';
@@ -98,7 +99,7 @@ const OverviewPage = () => {
   return (
     <PageShell
       title="Overview"
-      description="Your complete portfolio snapshot with insights and analytics"
+      description="Your total net worth across every currency, with allocation, performance and top holdings"
       actions={
         <>
           <CurrencySwitch value={overviewCurrency} onChange={setOverviewCurrency} />
@@ -157,6 +158,8 @@ const OverviewPage = () => {
             </div>
           </div>
         </div>
+      ) : showEmpty || analyticsData?.summary?.holdingsCount === 0 ? (
+        <GetStarted />
       ) : analyticsData ? (
         <>
           <div className="mb-8">
@@ -213,13 +216,6 @@ const OverviewPage = () => {
             </div>
           )}
         </>
-      ) : showEmpty ? (
-        <div className="text-center py-12">
-          <p className="text-cp-muted">No data available</p>
-          <Button className="mt-4" size="sm" onClick={() => loadAnalytics()}>
-            Load Data
-          </Button>
-        </div>
       ) : null}
     </PageShell>
   );

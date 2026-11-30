@@ -6,4 +6,15 @@ export const STARTER_QUESTIONS = [
   'What did I spend last week?',
 ] as const;
 
+/**
+ * Shown instead when the user has no holdings yet: general questions the
+ * knowledge base can answer without portfolio data.
+ */
+export const STARTER_QUESTIONS_NO_HOLDINGS = [
+  'What is a TFSA?',
+  'How does CapitalPulse convert currencies?',
+  "What's the difference between NRE and NRO accounts?",
+  'What can you help me with?',
+] as const;
+
 export type StarterQuestion = (typeof STARTER_QUESTIONS)[number];

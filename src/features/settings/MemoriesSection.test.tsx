@@ -47,7 +47,7 @@ describe('MemoriesSection', () => {
 
   it('shows the empty state', async () => {
     renderSection('empty');
-    expect(await screen.findByText('Nothing saved yet.')).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing saved yet./)).toBeInTheDocument();
   });
 
   it('shows an error and retries into the list', async () => {

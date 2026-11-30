@@ -10,7 +10,8 @@ import type { StreamEvent } from '@/features/chat/contract';
 import { createMockFetch } from '@/features/chat/mocks/mockFetch';
 import { netWorthChart, makePendingAction } from '@/features/chat/mocks/fixtures';
 import { TOOL_LABELS } from '@/features/chat/mocks/events';
-import { STARTER_QUESTIONS } from '@/features/chat/starterQuestions';
+import { STARTER_QUESTIONS, STARTER_QUESTIONS_NO_HOLDINGS } from '@/features/chat/starterQuestions';
+import { PortfolioContext, type PortfolioContextValue } from '@/contexts/usePortfolio';
 import { useChat } from '@/features/chat/useChat';
 
 vi.mock('@/hooks/useDisplayCurrency', () => ({
@@ -140,6 +141,38 @@ describe('ChatView accessibility and empty state', () => {
     expect(buttons).toHaveLength(4);
     expect(buttons.map((b) => b.textContent)).toEqual([...STARTER_QUESTIONS]);
     expect(group.textContent).not.toMatch(/sell|buy/i);
+  });
+
+  it('swaps to general starters and explains why when the user has no holdings', () => {
+    const transport = { fetchImpl: createMockFetch('text', { chunking: 'burst' }), getToken: async () => 'test-token' };
+    const portfolio: PortfolioContextValue = {
+      portfolioData: { holdings: [], totalValue: { USD: 0, CAD: 0, INR: 0 } } as unknown as PortfolioContextValue['portfolioData'],
+      isLoading: false,
+      error: null,
+      loadPortfolio: vi.fn(async () => null),
+      refreshPortfolio: vi.fn(async () => null),
+    };
+    function WithPortfolio() {
+      const chat = useChat(transport);
+      return (
+        <PortfolioContext.Provider value={portfolio}>
+          <ChatTransportProvider value={transport}>
+            <ChatView {...chat} />
+          </ChatTransportProvider>
+        </PortfolioContext.Provider>
+      );
+    }
+    render(
+      <MemoryRouter>
+        <WithPortfolio />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('chat-no-holdings')).toHaveTextContent(/haven.t added any holdings/i);
+    const group = screen.getByRole('group', { name: /try asking/i });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      ...STARTER_QUESTIONS_NO_HOLDINGS,
+    ]);
+    expect(portfolio.loadPortfolio).toHaveBeenCalled();
   });
 
   it('sends a starter on click with no conversationId and hides starters', async () => {

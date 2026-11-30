@@ -81,7 +81,7 @@ const PlaidConnectionCard = ({
 
       <div className="mt-4 pt-4 border-t border-cp-border">
         <p className="text-xs text-cp-muted text-center">
-          Connect your US/Canadian investment accounts including TD Ameritrade, Charles Schwab, Wealthsimple, Questrade, and many more.
+          Connect US and Canadian investment accounts such as Charles Schwab, Fidelity, Wealthsimple and Questrade.
         </p>
       </div>
     </div>

@@ -125,11 +125,14 @@ const BrokersPage = () => {
   return (
     <PageShell
       title="Broker Connections"
-      description="Connect and manage your trading accounts"
+      description="Import holdings automatically from your brokerage accounts"
       actions={
         <div className="flex items-center gap-3">
           {env.plaidEnv === 'sandbox' && (
-            <span className="px-2.5 py-1 bg-cp-canvas text-cp-muted text-[11px] font-medium tracking-wide rounded-md border border-cp-border">
+            <span
+              title="Plaid is in test mode: connections use Plaid's demo institutions, not real accounts."
+              className="px-2.5 py-1 bg-cp-canvas text-cp-muted text-[11px] font-medium tracking-wide rounded-md border border-cp-border"
+            >
               SANDBOX MODE
             </span>
           )}
@@ -172,6 +175,39 @@ const BrokersPage = () => {
           <p className="text-cp-loss font-medium text-sm">{error}</p>
         </div>
       )}
+
+      <section
+        aria-labelledby="brokers-how-title"
+        className="mb-8 rounded-cp-md border border-cp-border bg-cp-card p-5"
+        data-testid="brokers-how-it-works"
+      >
+        <h2 id="brokers-how-title" className="text-[15px] font-medium text-cp-text">
+          How broker connections work
+        </h2>
+        <ul className="mt-3 grid grid-cols-1 gap-2 text-sm leading-relaxed text-cp-muted md:grid-cols-3">
+          <li>
+            <span className="font-medium text-cp-text">Read-only.</span> You sign in on your
+            broker's own page. We never see your password and cannot place trades or move money.
+          </li>
+          <li>
+            <span className="font-medium text-cp-text">Two options.</span> Kite for Zerodha (India),
+            and Plaid for US and Canadian brokerages.
+          </li>
+          <li>
+            <span className="font-medium text-cp-text">After connecting,</span> your holdings appear
+            on Holdings and Overview. Press Sync any time to refresh them.
+          </li>
+        </ul>
+        {env.plaidEnv === 'sandbox' && (
+          <p className="mt-3 text-sm leading-relaxed text-cp-muted" data-testid="plaid-sandbox-note">
+            Plaid is in test mode for now, so it connects to Plaid's demo banks, not your real
+            account. To try it, pick any institution and sign in with{' '}
+            <code className="text-cp-text">custom_user</code> /{' '}
+            <code className="text-cp-text">pass_good</code>. To track your real holdings today, add
+            them on the Holdings page.
+          </p>
+        )}
+      </section>
 
       <div className="mb-8">
         <h2 className="text-xl font-medium text-cp-text mb-4 tracking-tight">

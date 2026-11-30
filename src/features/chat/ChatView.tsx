@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -16,7 +17,8 @@ import { ConfirmCard } from '@/features/chat/confirm/ConfirmCard';
 import type { DecideAction } from '@/features/chat/confirm/useConfirmCard';
 import { Markdown } from '@/features/chat/markdown/Markdown';
 import { followUpsForTools } from '@/features/chat/followUps';
-import { STARTER_QUESTIONS } from '@/features/chat/starterQuestions';
+import { STARTER_QUESTIONS, STARTER_QUESTIONS_NO_HOLDINGS } from '@/features/chat/starterQuestions';
+import { PortfolioContext } from '@/contexts/usePortfolio';
 import { ToolTracePanel } from '@/features/chat/trace/ToolTracePanel';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/useChat';
 import { AppIcon } from '@/design/Icons';
@@ -348,6 +350,13 @@ export function ChatView({
   const [theme] = useSystemTheme();
   const palette = getPalette(theme);
   const startersHeadingId = useId();
+  // Optional: tests and DEV previews render ChatView without a PortfolioProvider.
+  const portfolioContext = useContext(PortfolioContext);
+  const loadPortfolio = portfolioContext?.loadPortfolio;
+  useEffect(() => {
+    // Cached for 30s in the provider, so this is cheap when Holdings was just open.
+    void loadPortfolio?.();
+  }, [loadPortfolio]);
   const counterId = useId();
   const inputErrorId = useId();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -432,6 +441,10 @@ export function ChatView({
   const charCount = inputMessage.length;
   const overLimit = charCount > MAX_MESSAGE_LENGTH;
   const showStarters = !isOpeningConversation && !hasUserMessage(messages);
+  const hasNoHoldings =
+    portfolioContext?.portfolioData != null &&
+    (portfolioContext.portfolioData.holdings?.length ?? 0) === 0;
+  const starterQuestions = hasNoHoldings ? STARTER_QUESTIONS_NO_HOLDINGS : STARTER_QUESTIONS;
   const latestUserText = lastUserMessageText(messages);
   const followUpMessageId = latestFollowUpMessageId(messages);
   const compactComposer = useCompactComposer();
@@ -586,6 +599,22 @@ export function ChatView({
             role="group"
             aria-labelledby={startersHeadingId}
           >
+            {hasNoHoldings ? (
+              <p className="text-sm text-cp-muted mb-3" data-testid="chat-no-holdings">
+                You haven&apos;t added any holdings yet, so there&apos;s nothing to analyse.{' '}
+                <Link
+                  to="/portfolio?add=1"
+                  className="text-cp-accent underline underline-offset-2"
+                >
+                  Add a holding
+                </Link>{' '}
+                or{' '}
+                <Link to="/brokers" className="text-cp-accent underline underline-offset-2">
+                  connect a broker
+                </Link>{' '}
+                to ask about your portfolio. General questions work now.
+              </p>
+            ) : null}
             <p
               id={startersHeadingId}
               className="text-sm text-cp-muted mb-3"
@@ -593,7 +622,7 @@ export function ChatView({
               Try asking
             </p>
             <div className="flex flex-wrap gap-2">
-              {STARTER_QUESTIONS.map((question) => (
+              {starterQuestions.map((question) => (
                 <button
                   key={question}
                   type="button"
