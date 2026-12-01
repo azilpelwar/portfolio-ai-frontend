@@ -52,4 +52,15 @@ describe('ProductTour', () => {
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /watch the full tour/i })).not.toBeInTheDocument();
   });
+
+  it('clicking the silent loop opens the narrated tour', async () => {
+    render(<ProductTour {...chrome} />);
+    await userEvent.click(screen.getByRole('button', { name: /play the tour with sound/i }));
+    const video = screen.getByTestId('product-tour-video') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('/media/capitalpulse-tour.mp4');
+    expect(video.controls).toBe(true);
+    expect(video.muted).toBe(false);
+    expect(screen.queryByTestId('product-tour-overlay')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /watch the full tour/i })).not.toBeInTheDocument();
+  });
 });

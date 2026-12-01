@@ -17,13 +17,14 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Landing "Product tour": a silent ~30s loop of real app screens plays inline;
- * "Watch the full tour" swaps the same player to the narrated ~90s tour with
- * controls and captions.
+ * "Watch the full tour" (or clicking the loop itself) swaps the same player to the
+ * narrated ~90s tour with controls and captions.
  */
 export function ProductTour({ p, btnPrimary }: LandingChromeProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mode, setMode] = useState<'loop' | 'tour'>('loop');
   const [reducedMotion] = useState(prefersReducedMotion);
+  const [overlayHover, setOverlayHover] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -91,6 +92,7 @@ export function ProductTour({ p, btnPrimary }: LandingChromeProps) {
           overflow: 'hidden',
           boxShadow: `0 30px 80px -40px ${withAlpha(p.textPrimary, 0.35)}`,
           aspectRatio: '16 / 9',
+          position: 'relative',
         }}
       >
         <video
@@ -114,6 +116,53 @@ export function ProductTour({ p, btnPrimary }: LandingChromeProps) {
         >
           {isTour && <track kind="captions" src={CAPTIONS_SRC} srcLang="en" label="English" />}
         </video>
+        {!isTour && (
+          <button
+            type="button"
+            data-testid="product-tour-overlay"
+            aria-label="Play the tour with sound"
+            onClick={() => setMode('tour')}
+            onMouseEnter={() => setOverlayHover(true)}
+            onMouseLeave={() => setOverlayHover(false)}
+            onFocus={() => setOverlayHover(true)}
+            onBlur={() => setOverlayHover(false)}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              padding: 0,
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: overlayHover ? withAlpha(p.textPrimary, 0.08) : 'transparent',
+              transition: 'background 160ms ease',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 72,
+                height: 72,
+                borderRadius: '50%',
+                background: withAlpha(p.textPrimary, overlayHover ? 0.78 : 0.6),
+                color: p.card,
+                fontSize: 26,
+                paddingLeft: 4,
+                boxShadow: `0 10px 30px -10px ${withAlpha(p.textPrimary, 0.5)}`,
+                transform: overlayHover ? 'scale(1.06)' : 'scale(1)',
+                transition: 'transform 160ms ease, background 160ms ease',
+              }}
+            >
+              ▶
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );
