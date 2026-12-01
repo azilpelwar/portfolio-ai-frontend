@@ -77,7 +77,7 @@ docs/           Config, data formats, design-system guide, agent-build-log.md, m
 - Planning and specs: Claude Project + Notion (spec, API contract, milestones, decision log).
 - AI chat UI (milestones M0–M10): first built by a four-bot Grok team (Lead, Backend, Frontend, Tester) via milestone PRs into `feat/ai-agent`; when those credits ran out, Cursor finished the remaining milestones on the same branch.
 - Claude reviewed and ran live QA; Ankur reviewed and merged `feat/ai-agent → main` and deployed.
-- Log: `docs/agent-build-log.md`. TS migration plan: `docs/TS_MIGRATION_PLAN.md`.
+- Log: `docs/agent-build-log.md`.
 
 ## More docs
 
