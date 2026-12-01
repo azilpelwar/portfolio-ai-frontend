@@ -12,7 +12,6 @@ export function Hero({
   p,
   mounted,
   handleJoinWaitlist,
-  scrollToHow,
   btnPrimary,
   btnSecondary,
 }: LandingChromeProps) {
@@ -129,8 +128,14 @@ export function Hero({
             <button type="button" onClick={handleJoinWaitlist} style={btnPrimary}>
               Join the waitlist
             </button>
-            <button type="button" onClick={scrollToHow} style={btnSecondary}>
-              See how it works
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('product-tour')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              style={btnSecondary}
+            >
+              ▶&nbsp; Watch the tour
             </button>
           </div>
           <p style={{ fontSize: 13, lineHeight: 1.55, color: p.textSecondary, maxWidth: 480 }}>

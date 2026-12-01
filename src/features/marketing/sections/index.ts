@@ -1,4 +1,5 @@
 export { Hero } from '@/features/marketing/sections/Hero';
+export { ProductTour } from '@/features/marketing/sections/ProductTour';
 export { Problem } from '@/features/marketing/sections/Problem';
 export { NetWorthDemo } from '@/features/marketing/sections/NetWorthDemo';
 export { Features } from '@/features/marketing/sections/Features';

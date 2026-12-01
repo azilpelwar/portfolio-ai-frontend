@@ -14,6 +14,7 @@ import {
   HowItWorks,
   NetWorthDemo,
   Problem,
+  ProductTour,
   PromptsAndCaps,
   Roadmap,
   Security,
@@ -98,6 +99,7 @@ const LandingPage = ({ onNavigate }: LandingPageProps) => {
       }}
     >
       <Hero {...chrome} />
+      <ProductTour {...chrome} />
       <Problem />
       <NetWorthDemo {...chrome} />
       <Features {...chrome} />
